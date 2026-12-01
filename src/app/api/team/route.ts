@@ -6,6 +6,7 @@
 //          { action: "removeMember", teamId, userId }  (coach of team)
 //          { action: "rename", teamId, name }     (coach of team)
 import { NextResponse } from "next/server";
+import { syncTeamSeats } from "@/lib/billing";
 import { getSupabaseServer } from "@/lib/supabase/server";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { getCaller, canCoach, coachedTeamIds, teamMembers, randomJoinCode } from "@/lib/training";
@@ -81,15 +82,28 @@ export async function POST(req: Request) {
       const sb = await getSupabaseServer();
       const { data, error } = await sb.rpc("siq_join_team", { p_code: code });
       if (error) return NextResponse.json({ error: /invalid/i.test(error.message) ? "That code doesn't match a team" : error.message }, { status: 400 });
-      return NextResponse.json({ ok: true, team: Array.isArray(data) ? data[0] : data });
+      const joinedTeam = Array.isArray(data) ? data[0] : data;
+      // Team plans are per player — keep the coach's seat count in step.
+      const tid = (joinedTeam as { id?: string; team_id?: string } | null)?.id ?? (joinedTeam as { team_id?: string } | null)?.team_id;
+      const { data: t } = tid ? await admin.from("siq_teams").select("coach_id").eq("id", tid).single() : { data: null };
+      if (t?.coach_id) await syncTeamSeats(t.coach_id as string);
+      else {
+        const { data: mine } = await admin.from("siq_team_members").select("team_id").eq("user_id", me.id);
+        const { data: ts } = await admin.from("siq_teams").select("coach_id").in("id", (mine ?? []).map((m) => m.team_id));
+        for (const c of new Set((ts ?? []).map((x) => x.coach_id as string))) await syncTeamSeats(c);
+      }
+      return NextResponse.json({ ok: true, team: joinedTeam });
     }
     case "leave": {
       await admin.from("siq_team_members").delete().eq("team_id", body.teamId).eq("user_id", me.id);
+      const { data: lt } = await admin.from("siq_teams").select("coach_id").eq("id", body.teamId).single();
+      if (lt?.coach_id) await syncTeamSeats(lt.coach_id as string);
       return NextResponse.json({ ok: true });
     }
     case "removeMember": {
       if (!(await coachedTeamIds(me.id)).includes(body.teamId)) return NextResponse.json({ error: "Not your team" }, { status: 403 });
       await admin.from("siq_team_members").delete().eq("team_id", body.teamId).eq("user_id", body.userId);
+      await syncTeamSeats(me.id);
       return NextResponse.json({ ok: true });
     }
     case "rename": {

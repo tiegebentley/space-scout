@@ -10,7 +10,13 @@ import { NextResponse, type NextRequest } from "next/server";
 // The Android APK must also stay public — it's downloaded straight from the
 // login screen by people who don't have an account yet.
 // /api/cron is called by Vercel Cron (no user session) and checks CRON_SECRET itself.
-const PUBLIC_PREFIXES = ["/login", "/auth", "/privacy", "/terms", "/api/cron"];
+// /api/billing/webhook is called by Stripe (no session) and verifies its signature.
+const PUBLIC_PREFIXES = ["/login", "/auth", "/privacy", "/terms", "/api/cron", "/api/billing/webhook"];
+
+// Features that need an active trial or subscription. Everything else (home,
+// Team & Training — so a player can join a coach-paid team — the subscribe page,
+// admin, legal pages, APIs) stays reachable after the trial ends.
+const PAID_PREFIXES = ["/learn", "/play", "/games", "/drills", "/progress"];
 
 // Public downloadable files that must never be auth-gated (otherwise the
 // request gets redirected to /login and the user downloads the HTML login
@@ -52,6 +58,20 @@ export async function proxy(request: NextRequest) {
     url.pathname = "/login";
     url.searchParams.set("next", path);
     return NextResponse.redirect(url);
+  }
+
+  // Free trial / subscription gate. The rule lives in the database
+  // (siq_my_access); if that check fails for any reason we let the user through
+  // rather than lock out paying customers.
+  if (user && PAID_PREFIXES.some((p) => path === p || path.startsWith(p + "/"))) {
+    const { data, error } = await supabase.rpc("siq_my_access");
+    if (!error && (data as { status?: string } | null)?.status === "expired") {
+      const url = request.nextUrl.clone();
+      url.pathname = "/subscribe";
+      url.search = "";
+      url.searchParams.set("expired", "1");
+      return NextResponse.redirect(url);
+    }
   }
 
   // Already signed in but sitting on /login → send home.

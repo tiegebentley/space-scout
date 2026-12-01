@@ -18,6 +18,12 @@ export default function HomePage() {
       setNextSession(upcoming[0] ?? null);
     }).catch(() => {});
   }, []);
+  // Trial / subscription status for the plan banner.
+  const [plan, setPlan] = useState<{ status: string; trial_ends_at?: string } | null>(null);
+  useEffect(() => {
+    fetch("/api/billing", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((d) => setPlan(d?.access ?? null)).catch(() => {});
+  }, []);
+  const trialDays = plan?.trial_ends_at ? Math.max(0, Math.ceil((new Date(plan.trial_ends_at).getTime() - Date.now()) / 86400000)) : 0;
 
   return (
     <main className="flex-1 flex items-center justify-center p-4">
@@ -39,6 +45,24 @@ export default function HomePage() {
           <h1 className="font-[Fredoka] font-bold text-3xl text-[#16241c]">Soccer IQ Lab</h1>
           <p className="text-sm font-bold text-[#5d6f63] mt-1">Train your soccer brain</p>
         </div>
+
+        {/* Plan banner: trial countdown / trial ended */}
+        {plan?.status === "trial" && plan.trial_ends_at && (
+          <Link href="/subscribe" className="block mb-4">
+            <div className={`rounded-2xl px-4 py-3 flex items-center justify-between gap-3 shadow ${trialDays <= 3 ? "bg-[#FFC531] text-[#16241c]" : "bg-white border border-[rgba(20,60,35,.1)] text-[#16241c]"}`}>
+              <span className="text-[13px] font-extrabold">Free trial · {trialDays} day{trialDays === 1 ? "" : "s"} left</span>
+              <span className="text-[12px] font-extrabold text-[#2E6FE0]">Subscribe →</span>
+            </div>
+          </Link>
+        )}
+        {plan?.status === "expired" && (
+          <Link href="/subscribe" className="block mb-4">
+            <div className="rounded-2xl px-4 py-3 bg-[#E0463B] text-white shadow">
+              <p className="text-[13px] font-extrabold">Your free trial has ended</p>
+              <p className="text-[12px] font-bold opacity-90">Subscribe to keep training →</p>
+            </div>
+          </Link>
+        )}
 
         {/* Next training banner */}
         {nextSession && (

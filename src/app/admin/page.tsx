@@ -13,6 +13,19 @@ interface Row {
   id: string; email: string; role: Role; displayName: string | null;
   createdAt: string | null; lastSignIn: string | null; pending: boolean;
   teamIds: string[]; coachesTeamIds: string[];
+  access: { status: "staff" | "comped" | "paid" | "trial" | "expired" | "unknown"; via?: string; trial_ends_at?: string } | null;
+}
+
+function planBadge(a: Row["access"]): [string, string] | null {
+  if (!a) return null;
+  if (a.status === "trial") {
+    const d = a.trial_ends_at ? Math.max(0, Math.ceil((new Date(a.trial_ends_at).getTime() - Date.now()) / 86400000)) : 0;
+    return [`Trial · ${d}d left`, "bg-[#e8f0ff] text-[#2E6FE0]"];
+  }
+  if (a.status === "expired") return ["Trial ended", "bg-[#fdecea] text-[#E0463B]"];
+  if (a.status === "paid") return [a.via === "team" ? "Paid · team" : "Paid", "bg-[#eafaef] text-[#1F6E3D]"];
+  if (a.status === "comped") return ["Free access", "bg-[#f3efff] text-[#6D3FD8]"];
+  return null; // staff — no badge needed
 }
 interface Team { id: string; name: string; coachId: string }
 const ROLES: Role[] = ["master", "coach", "player"];
@@ -143,6 +156,7 @@ export default function AdminPage() {
                         {r.displayName || r.email.split("@")[0]}
                         {isSelf && <span className="ml-2 text-[10px] font-extrabold text-[#2E6FE0]">(you)</span>}
                         {r.pending && <span className="ml-2 text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-[#fff3e0] text-[#8a5a00]">Invite sent</span>}
+                        {(() => { const b = planBadge(r.access); return b ? <span className={clsx("ml-2 text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded", b[1])}>{b[0]}</span> : null; })()}
                       </p>
                       <p className="text-[11px] font-semibold text-[#5d6f63] truncate">{r.email}</p>
                       <p className="text-[10px] font-bold text-[#9aa79f]">
@@ -305,6 +319,27 @@ function EditUser({ row, teams, isSelf, onSaved, onDeleted, onError }: {
         className="self-start rounded-xl bg-[#2B8A4E] text-white font-extrabold text-sm px-5 py-2 cursor-pointer disabled:opacity-40">
         {busy === "save" ? "Saving…" : "Save changes"}
       </button>
+
+      {row.role === "player" && (
+        <div className="rounded-xl border border-[rgba(20,60,35,.1)] bg-white p-3">
+          <p className="text-[11px] font-extrabold tracking-wide text-[#5d6f63] uppercase mb-1.5">Plan</p>
+          <p className="text-[12.5px] font-bold text-[#33433a] mb-2">
+            {row.access?.status === "trial" ? `Free trial until ${row.access.trial_ends_at ? new Date(row.access.trial_ends_at).toLocaleDateString() : "?"}`
+              : row.access?.status === "expired" ? "Trial ended — can't open lessons or games until they subscribe"
+              : row.access?.status === "paid" ? (row.access.via === "team" ? "Covered by their coach's team plan" : "Paying subscriber")
+              : row.access?.status === "comped" ? "Free access (never expires)"
+              : "Plan status unavailable"}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button disabled={busy !== null}
+              onClick={() => run("trial", () => api({ action: "update", userId: row.id, extendTrialDays: 14 }), "Trial extended by 14 days")}
+              className={SMALLBTN + " py-1.5"}>{busy === "trial" ? "…" : "+14 days trial"}</button>
+            <button disabled={busy !== null}
+              onClick={() => run("comp", () => api({ action: "update", userId: row.id, comped: row.access?.status !== "comped" }), row.access?.status === "comped" ? "Free access removed" : "Free access granted")}
+              className={SMALLBTN + " py-1.5"}>{busy === "comp" ? "…" : row.access?.status === "comped" ? "Remove free access" : "Give free access"}</button>
+          </div>
+        </div>
+      )}
 
       <div className="rounded-xl border border-[rgba(20,60,35,.1)] bg-white p-3">
         <p className="text-[11px] font-extrabold tracking-wide text-[#5d6f63] uppercase mb-1.5">Password</p>

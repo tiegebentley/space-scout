@@ -14,6 +14,7 @@ import { createClient } from "@supabase/supabase-js";
 import { getSupabaseServer } from "@/lib/supabase/server";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import type { Role } from "@/lib/auth/roles";
+import { accessFor, syncTeamSeats } from "@/lib/billing";
 
 const ROLES: Role[] = ["master", "coach", "player"];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -50,6 +51,8 @@ export async function GET() {
   if (pErr || aErr) return bad((pErr || aErr)?.message ?? "Failed", 500);
 
   const authById = new Map(authList.users.map((u) => [u.id, u]));
+  // Plan status per user (trial / paid / expired …). Empty until migration 0004 runs.
+  const accessById = new Map(await Promise.all((profiles ?? []).map(async (p) => [p.id, await accessFor(p.id)] as const)));
   const teamIdsByUser = new Map<string, string[]>();
   for (const m of members ?? []) teamIdsByUser.set(m.user_id, [...(teamIdsByUser.get(m.user_id) ?? []), m.team_id]);
   const users = (profiles ?? []).map((p) => {
@@ -64,6 +67,7 @@ export async function GET() {
       // Invited but hasn't set a password / signed in yet.
       pending: !!a && !a.last_sign_in_at && !!a.invited_at,
       teamIds: teamIdsByUser.get(p.id) ?? [],
+      access: accessById.get(p.id) ?? null,
       coachesTeamIds: (teams ?? []).filter((t) => t.coach_id === p.id).map((t) => t.id),
     };
   }).sort((a, b) => a.email.localeCompare(b.email));
@@ -150,6 +154,17 @@ export async function POST(req: Request) {
       const { error } = await admin.from("profiles").update(patch).eq("id", userId);
       if (error) return bad(error.message, 500);
     }
+    // Trial / free-access controls.
+    if (typeof body.extendTrialDays === "number" && body.extendTrialDays > 0 && body.extendTrialDays <= 365) {
+      const { data: cur } = await admin.from("profiles").select("trial_ends_at").eq("id", userId).single();
+      const base = Math.max(Date.now(), cur?.trial_ends_at ? new Date(cur.trial_ends_at as string).getTime() : 0);
+      const { error } = await admin.from("profiles").update({ trial_ends_at: new Date(base + body.extendTrialDays * 86400000).toISOString() }).eq("id", userId);
+      if (error) return bad(error.message.includes("trial_ends_at") ? "Run the billing database update (migration 0004) first" : error.message, 500);
+    }
+    if (typeof body.comped === "boolean") {
+      const { error } = await admin.from("profiles").update({ comped: body.comped }).eq("id", userId);
+      if (error) return bad(error.message.includes("comped") ? "Run the billing database update (migration 0004) first" : error.message, 500);
+    }
     if (Array.isArray(body.teamIds)) {
       const want = new Set((body.teamIds as unknown[]).filter((t): t is string => typeof t === "string"));
       const { data: have } = await admin.from("siq_team_members").select("team_id").eq("user_id", userId);
@@ -163,6 +178,10 @@ export async function POST(req: Request) {
       if (del.length) {
         const { error } = await admin.from("siq_team_members").delete().eq("user_id", userId).in("team_id", del);
         if (error) return bad(error.message, 500);
+      }
+      if (add.length || del.length) {
+        const { data: ts } = await admin.from("siq_teams").select("coach_id").in("id", [...add, ...del]);
+        for (const c of new Set((ts ?? []).map((t) => t.coach_id as string))) await syncTeamSeats(c);
       }
     }
     return NextResponse.json({ ok: true });

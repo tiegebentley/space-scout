@@ -101,10 +101,14 @@ export function editedIdFor(builtinId: string): string {
 // what the course shows. getLesson() stays pristine for "revert to original".
 export function resolveLesson(id: string, customLessons: Lesson[]): Lesson | undefined {
   const builtin = getLesson(id);
-  if (builtin) {
-    return customLessons.find((l) => l.id === editedIdFor(id)) ?? builtin;
-  }
-  return customLessons.find((l) => l.id === id);
+  const found = builtin
+    ? customLessons.find((l) => l.id === editedIdFor(id)) ?? builtin
+    : customLessons.find((l) => l.id === id);
+  // The editor names forks "… (edited)" so authors can tell them apart; players
+  // should just see the lesson's real title.
+  return found && /\s*\(edited\)\s*$/i.test(found.title)
+    ? { ...found, title: found.title.replace(/\s*\(edited\)\s*$/i, "") }
+    : found;
 }
 
 // True when this id is a saved edit of a built-in (so the Learn page can avoid

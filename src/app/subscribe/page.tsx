@@ -1,0 +1,213 @@
+"use client";
+// Subscribe / billing page: trial status, the player plan, the coach team plan,
+// and "Manage billing" (Stripe portal: cancel, change card, invoices).
+import { Suspense, useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { clsx } from "clsx";
+
+interface Status {
+  access: { status: "staff" | "comped" | "paid" | "trial" | "expired" | "unknown"; via?: "self" | "team"; trial_ends_at?: string };
+  configured: boolean;
+  priceLabel: string;
+  role: string;
+  subscription: { kind: string; status: string; quantity: number; current_period_end: string | null; cancel_at_period_end: boolean } | null;
+  hasCustomer: boolean;
+  teamSeats: number | null;
+}
+
+const fmtDate = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" }) : "");
+const daysLeft = (iso?: string) => (iso ? Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / 86400000)) : 0);
+
+function Subscribe() {
+  const q = useSearchParams();
+  const [st, setSt] = useState<Status | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    const r = await fetch("/api/billing");
+    if (!r.ok) { setErr("Couldn't load your plan. Please refresh."); return; }
+    setSt(await r.json());
+  }, []);
+  useEffect(() => { void load(); }, [load]);
+
+  // After Stripe Checkout the webhook can take a few seconds — poll briefly.
+  useEffect(() => {
+    if (q.get("success") !== "1") return;
+    let n = 0;
+    const t = setInterval(() => { n++; void load(); if (n > 10) clearInterval(t); }, 2000);
+    return () => clearInterval(t);
+  }, [q, load]);
+
+  const go = async (body: Record<string, string>, key: string) => {
+    setBusy(key); setErr(null);
+    try {
+      const r = await fetch("/api/billing", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.url) throw new Error(j.error ?? "Something went wrong");
+      window.location.href = j.url;
+    } catch (e) { setErr((e as Error).message); setBusy(null); }
+  };
+
+  const a = st?.access;
+  const isCoach = st?.role === "coach" || st?.role === "master";
+  const sub = st?.subscription;
+
+  return (
+    <main className="flex-1 flex flex-col items-center p-4">
+      <div className="w-full max-w-xl">
+        <Link href="/" className="text-xs font-extrabold text-[#5d6f63] hover:underline">← Home</Link>
+        <h1 className="font-[Fredoka] font-bold text-3xl text-[#16241c] mt-2 mb-1">
+          {a?.status === "expired" ? "Your free trial has ended" : "Your plan"}
+        </h1>
+        <p className="text-sm font-bold text-[#5d6f63] mb-5">
+          {a?.status === "expired"
+            ? "Subscribe to keep training — lessons, live games, rondos and progress tracking."
+            : "Soccer IQ Lab: lessons, live games, rondos and progress tracking."}
+        </p>
+
+        {q.get("success") === "1" && a?.status !== "paid" && (
+          <Note tone="good">Payment received — activating your subscription… this takes a few seconds.</Note>
+        )}
+        {q.get("success") === "1" && a?.status === "paid" && <Note tone="good">🎉 You&apos;re subscribed. Enjoy!</Note>}
+        {q.get("canceled") === "1" && <Note>Checkout canceled — you haven&apos;t been charged.</Note>}
+        {err && <Note tone="warn">{err}</Note>}
+
+        {!st ? (
+          <p className="text-sm font-bold text-[#5d6f63]">Loading…</p>
+        ) : (
+          <>
+            {/* Current status */}
+            <div className="rounded-2xl bg-white border-2 border-[rgba(20,60,35,.1)] shadow-sm p-4 mb-4">
+              <p className="text-[11px] font-extrabold tracking-wide text-[#5d6f63] uppercase">Status</p>
+              {a?.status === "trial" && (
+                <p className="font-[Fredoka] font-semibold text-xl text-[#16241c]">
+                  Free trial · {daysLeft(a.trial_ends_at)} day{daysLeft(a.trial_ends_at) === 1 ? "" : "s"} left
+                  <span className="block text-sm font-bold text-[#5d6f63] font-sans">Full access until {fmtDate(a.trial_ends_at)}. No card needed.</span>
+                </p>
+              )}
+              {a?.status === "expired" && (
+                <p className="font-[Fredoka] font-semibold text-xl text-[#E0463B]">Trial ended {fmtDate(a.trial_ends_at)}</p>
+              )}
+              {a?.status === "paid" && a.via === "team" && (
+                <p className="font-[Fredoka] font-semibold text-xl text-[#1F6E3D]">Covered by your coach&apos;s team plan ✓</p>
+              )}
+              {a?.status === "paid" && a.via !== "team" && (
+                <p className="font-[Fredoka] font-semibold text-xl text-[#1F6E3D]">
+                  Subscribed ✓
+                  {sub && (
+                    <span className="block text-sm font-bold text-[#5d6f63] font-sans">
+                      {sub.status === "trialing" ? `First charge ${fmtDate(sub.current_period_end)}`
+                        : sub.cancel_at_period_end ? `Ends ${fmtDate(sub.current_period_end)} (canceled)`
+                        : sub.status === "past_due" ? "Payment failed — please update your card"
+                        : `Renews ${fmtDate(sub.current_period_end)}`}
+                    </span>
+                  )}
+                </p>
+              )}
+              {a?.status === "staff" && (
+                <p className="font-[Fredoka] font-semibold text-xl text-[#1F6E3D]">
+                  Coach access — free ✓
+                  {sub?.kind === "team" && (
+                    <span className="block text-sm font-bold text-[#5d6f63] font-sans">
+                      Team plan: {sub.quantity} player{sub.quantity === 1 ? "" : "s"} · {sub.cancel_at_period_end ? `ends ${fmtDate(sub.current_period_end)}` : `renews ${fmtDate(sub.current_period_end)}`}
+                    </span>
+                  )}
+                </p>
+              )}
+              {a?.status === "comped" && <p className="font-[Fredoka] font-semibold text-xl text-[#1F6E3D]">Free access ✓</p>}
+              {a?.status === "unknown" && <p className="font-[Fredoka] font-semibold text-xl text-[#16241c]">Full access</p>}
+            </div>
+
+            {!st.configured && (a?.status === "trial" || a?.status === "expired" || isCoach) && (
+              <Note>Subscriptions are opening very soon. {a?.status === "expired" ? "If your coach covers your team, join their team on Team & Training to keep playing." : ""}</Note>
+            )}
+
+            {/* Player plan */}
+            {st.role === "player" && a?.status !== "paid" && a?.status !== "comped" && (
+              <Plan
+                title="Player"
+                price={`${st.priceLabel}`}
+                per="/ month"
+                points={["Every lesson, live game and rondo", "Progress tracking & skill ratings", "Cancel anytime in one tap"]}
+                foot={a?.status === "trial" ? `Subscribe now and you won't be charged until your trial ends on ${fmtDate(a.trial_ends_at)}.` : undefined}
+                cta={busy === "player" ? "Opening checkout…" : "Subscribe"}
+                disabled={!st.configured || busy !== null}
+                onClick={() => go({ action: "checkout", plan: "player" }, "player")}
+              />
+            )}
+
+            {/* Team plan (coaches) */}
+            {isCoach && sub?.kind !== "team" && (
+              <Plan
+                title="Team plan"
+                price={`${st.priceLabel}`}
+                per="per player / month"
+                points={[
+                  `Covers every player on your teams (${st.teamSeats ?? 1} right now)`,
+                  "Price adjusts automatically as players join or leave",
+                  "Players join with your team code on Team & Training",
+                ]}
+                foot={`About $${((st.teamSeats ?? 1) * 7.99).toFixed(2)}/month today.`}
+                cta={busy === "team" ? "Opening checkout…" : "Start team plan"}
+                disabled={!st.configured || busy !== null}
+                onClick={() => go({ action: "checkout", plan: "team" }, "team")}
+              />
+            )}
+
+            {st.role === "player" && a?.status !== "paid" && (
+              <p className="text-[12.5px] font-semibold text-[#5d6f63] mt-3">
+                Is your coach paying for your team? <Link href="/team" className="font-extrabold text-[#2E6FE0] underline">Join their team</Link> with the code they gave you.
+              </p>
+            )}
+
+            {st.hasCustomer && st.configured && (
+              <button onClick={() => go({ action: "portal" }, "portal")} disabled={busy !== null}
+                className="mt-4 w-full rounded-xl bg-white border-2 border-[rgba(20,60,35,.15)] text-[#1F6E3D] font-extrabold text-sm py-2.5 cursor-pointer disabled:opacity-40">
+                {busy === "portal" ? "Opening…" : "Manage billing — cancel, change card, receipts"}
+              </button>
+            )}
+
+            {(a?.status === "paid" || a?.status === "trial" || a?.status === "staff" || a?.status === "comped") && (
+              <Link href="/" className="btn-primary block text-center mt-4">Go train →</Link>
+            )}
+          </>
+        )}
+      </div>
+    </main>
+  );
+}
+
+function Plan({ title, price, per, points, foot, cta, disabled, onClick }: {
+  title: string; price: string; per: string; points: string[]; foot?: string; cta: string; disabled: boolean; onClick: () => void;
+}) {
+  return (
+    <div className="rounded-2xl bg-white border-2 border-[#2E6FE0] shadow-sm p-5 mb-3">
+      <p className="font-[Fredoka] font-semibold text-lg text-[#16241c]">{title}</p>
+      <p className="mt-1"><span className="font-[Fredoka] font-bold text-4xl text-[#2E6FE0]">{price}</span> <span className="text-sm font-bold text-[#5d6f63]">{per}</span></p>
+      <ul className="mt-3 flex flex-col gap-1 text-[13.5px] font-semibold text-[#33433a]">
+        {points.map((p) => <li key={p}>✓ {p}</li>)}
+      </ul>
+      {foot && <p className="text-[12px] font-bold text-[#5d6f63] mt-3">{foot}</p>}
+      <button onClick={onClick} disabled={disabled} className="btn-primary w-full mt-4 disabled:opacity-40 disabled:cursor-not-allowed">{cta}</button>
+    </div>
+  );
+}
+
+function Note({ children, tone }: { children: React.ReactNode; tone?: "good" | "warn" }) {
+  return (
+    <p className={clsx("mb-4 rounded-xl border px-3 py-2 text-[13px] font-bold",
+      tone === "good" ? "bg-[#2B8A4E14] border-[#2B8A4E55] text-[#1e5e36]" : tone === "warn" ? "bg-[#fff3e0] border-[#f0b657] text-[#8a5a00]" : "bg-white border-[rgba(20,60,35,.15)] text-[#33433a]")}>
+      {children}
+    </p>
+  );
+}
+
+export default function SubscribePage() {
+  return (
+    <Suspense fallback={<main className="flex-1 p-4" />}>
+      <Subscribe />
+    </Suspense>
+  );
+}
