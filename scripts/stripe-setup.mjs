@@ -13,21 +13,27 @@ if (!key) { console.error("Set STRIPE_SECRET_KEY first."); process.exit(1); }
 const stripe = new Stripe(key);
 const mode = key.startsWith("sk_live") ? "LIVE" : "TEST";
 
-// Product + price
-const LOOKUP = "siq_monthly_799";
-let price = (await stripe.prices.list({ lookup_keys: [LOOKUP], limit: 1 })).data[0];
-if (!price) {
-  const product = await stripe.products.create({
+// Product + monthly ($7.99) and annual ($79.99 — two months free) prices
+const lookup = async (key) => (await stripe.prices.list({ lookup_keys: [key], limit: 1 })).data[0];
+let price = await lookup("siq_monthly_799");
+let annual = await lookup("siq_annual_7999");
+let productId = price?.product ?? annual?.product;
+if (!productId) {
+  productId = (await stripe.products.create({
     name: "Soccer IQ Lab",
     description: "Lessons, live games and rondos that train a player's soccer brain. Billed per player.",
-  });
+  })).id;
+}
+if (!price) {
   price = await stripe.prices.create({
-    product: product.id,
-    currency: "usd",
-    unit_amount: 799,
-    recurring: { interval: "month" },
-    lookup_key: LOOKUP,
-    nickname: "Monthly — per player",
+    product: productId, currency: "usd", unit_amount: 799,
+    recurring: { interval: "month" }, lookup_key: "siq_monthly_799", nickname: "Monthly — per player",
+  });
+}
+if (!annual) {
+  annual = await stripe.prices.create({
+    product: productId, currency: "usd", unit_amount: 7999,
+    recurring: { interval: "year" }, lookup_key: "siq_annual_7999", nickname: "Annual — per player",
   });
 }
 
@@ -53,6 +59,8 @@ if (!portals.some((p) => p.is_default && p.active)) {
     features: {
       subscription_cancel: { enabled: true, mode: "at_period_end" },
       payment_method_update: { enabled: true },
+      subscription_update: { enabled: true, default_allowed_updates: ["price"], proration_behavior: "create_prorations",
+        products: [{ product: typeof productId === "string" ? productId : productId.id, prices: [price.id, annual.id] }] },
       invoice_history: { enabled: true },
       customer_update: { enabled: true, allowed_updates: ["email", "name"] },
     },
@@ -62,4 +70,5 @@ if (!portals.some((p) => p.is_default && p.active)) {
 console.log(`\n✓ Stripe ${mode} mode is set up. Add these in Vercel → Settings → Environment Variables:\n`);
 console.log(`STRIPE_SECRET_KEY=${key.slice(0, 8)}…   (the key you just used)`);
 console.log(`STRIPE_PRICE_ID=${price.id}`);
+console.log(`STRIPE_PRICE_ID_ANNUAL=${annual.id}`);
 console.log(`STRIPE_WEBHOOK_SECRET=${secret ?? "(copy from Stripe dashboard → Webhooks)"}`);

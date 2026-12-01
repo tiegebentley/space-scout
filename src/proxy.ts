@@ -21,7 +21,7 @@ const PAID_PREFIXES = ["/learn", "/play", "/games", "/drills", "/progress"];
 // Public downloadable files that must never be auth-gated (otherwise the
 // request gets redirected to /login and the user downloads the HTML login
 // page renamed as the file instead of the real binary).
-const PUBLIC_FILES = ["/soccer-iq-lab.apk"];
+const PUBLIC_FILES = ["/soccer-iq-lab.apk", "/manifest.webmanifest"];
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });

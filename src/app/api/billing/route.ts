@@ -1,11 +1,11 @@
 // Billing API for the signed-in user.
 //   GET  → { access, configured, priceLabel, role, subscription, teamSeats }
-//   POST → { action: "checkout", plan: "player" | "team" } → { url }  (Stripe Checkout)
+//   POST → { action: "checkout", plan: "player" | "team", interval?: "month" | "year" } → { url }  (Stripe Checkout)
 //        → { action: "portal" } → { url }                             (Stripe billing portal: cancel, card, invoices)
 import { NextResponse } from "next/server";
 import { getSupabaseServer } from "@/lib/supabase/server";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
-import { accessFor, billingConfigured, customerFor, PRICE_LABEL, stripe, teamSeatCount } from "@/lib/billing";
+import { accessFor, annualAvailable, ANNUAL_PRICE_LABEL, billingConfigured, customerFor, PRICE_LABEL, priceIdFor, stripe, teamSeatCount, type Interval } from "@/lib/billing";
 
 const bad = (msg: string, status = 400) => NextResponse.json({ error: msg }, { status });
 const origin = (req: Request) => {
@@ -30,13 +30,14 @@ export async function GET() {
   if (!u) return bad("Not signed in", 401);
   const access = await accessFor(u.id);
   const { data: subs } = await getSupabaseAdmin().from("subscriptions")
-    .select("id, kind, status, quantity, current_period_end, cancel_at_period_end")
+    .select("id, kind, status, quantity, current_period_end, cancel_at_period_end, billing_interval")
     .eq("user_id", u.id).order("updated_at", { ascending: false });
   const live = (subs ?? []).find((s) => ["active", "trialing", "past_due"].includes(s.status as string)) ?? null;
   return NextResponse.json({
     access,
     configured: billingConfigured(),
     priceLabel: PRICE_LABEL,
+    annualPriceLabel: annualAvailable() ? ANNUAL_PRICE_LABEL : null,
     role: u.role,
     subscription: live,
     hasCustomer: !!u.customer,
@@ -56,7 +57,7 @@ export async function POST(req: Request) {
 async function handlePost(req: Request) {
   const u = await me();
   if (!u) return bad("Not signed in", 401);
-  const body = (await req.json().catch(() => ({}))) as { action?: string; plan?: string };
+  const body = (await req.json().catch(() => ({}))) as { action?: string; plan?: string; interval?: string };
   const s = stripe();
   if (!s || !billingConfigured()) return bad("Payments aren't switched on yet — check back soon.", 503);
 
@@ -68,6 +69,9 @@ async function handlePost(req: Request) {
 
   if (body.action === "checkout") {
     const plan = body.plan === "team" ? "team" : "player";
+    const interval: Interval = body.interval === "year" ? "year" : "month";
+    const price = priceIdFor(interval);
+    if (!price) return bad("Annual billing isn't available yet — choose monthly.");
     if (plan === "team" && !(u.role === "coach" || u.role === "master")) return bad("Team plans are for coaches");
     if (plan === "player" && u.role !== "player") return bad("Coaches don't need a player subscription");
 
@@ -85,12 +89,12 @@ async function handlePost(req: Request) {
       const t = Math.floor(new Date(access.trial_ends_at).getTime() / 1000);
       if (t - Date.now() / 1000 > 48 * 3600) trialEnd = t; // Stripe needs ≥ 48h of trial
     }
-    const meta = { user_id: u.id, kind: plan };
+    const meta = { user_id: u.id, kind: plan, interval };
     const session = await s.checkout.sessions.create({
       mode: "subscription",
       customer,
       client_reference_id: u.id,
-      line_items: [{ price: process.env.STRIPE_PRICE_ID!, quantity, ...(plan === "team" ? { adjustable_quantity: { enabled: false } } : {}) }],
+      line_items: [{ price, quantity }],
       subscription_data: { metadata: meta, ...(trialEnd ? { trial_end: trialEnd } : {}) },
       metadata: meta,
       allow_promotion_codes: true,

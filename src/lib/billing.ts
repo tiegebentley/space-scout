@@ -8,6 +8,7 @@ import "server-only";
 // Env:
 //   STRIPE_SECRET_KEY       sk_test_… / sk_live_…
 //   STRIPE_PRICE_ID         the $7.99/month price (scripts/stripe-setup.mjs creates it)
+//   STRIPE_PRICE_ID_ANNUAL  the $79.99/year price (optional — annual is hidden without it)
 //   STRIPE_WEBHOOK_SECRET   whsec_… for /api/billing/webhook
 import Stripe from "stripe";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
@@ -16,6 +17,12 @@ export type AccessStatus = "staff" | "comped" | "paid" | "trial" | "expired" | "
 export interface Access { status: AccessStatus; via?: "self" | "team"; trial_ends_at?: string }
 
 export const PRICE_LABEL = "$7.99";
+export const ANNUAL_PRICE_LABEL = "$79.99";
+export const MONTHLY_CENTS = 799;
+export const ANNUAL_CENTS = 7999;
+export type Interval = "month" | "year";
+export const priceIdFor = (i: Interval) => (i === "year" ? process.env.STRIPE_PRICE_ID_ANNUAL : process.env.STRIPE_PRICE_ID);
+export const annualAvailable = () => !!process.env.STRIPE_PRICE_ID_ANNUAL;
 
 let _stripe: Stripe | null | undefined;
 export function stripe(): Stripe | null {
@@ -94,6 +101,7 @@ export async function saveSubscription(sub: Stripe.Subscription): Promise<void> 
     kind,
     status: sub.status,
     quantity: item?.quantity ?? 1,
+    billing_interval: item?.price?.recurring?.interval ?? null,
     current_period_end: periodEnd ? new Date(periodEnd * 1000).toISOString() : null,
     cancel_at_period_end: !!sub.cancel_at_period_end,
     stripe_customer_id: typeof sub.customer === "string" ? sub.customer : sub.customer?.id ?? null,

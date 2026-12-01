@@ -47,11 +47,13 @@ create table if not exists public.subscriptions (
   kind                 text not null check (kind in ('player', 'team')),
   status               text not null,               -- Stripe status: active, trialing, past_due, canceled…
   quantity             integer not null default 1,
+  billing_interval     text,                        -- month | year
   current_period_end   timestamptz,
   cancel_at_period_end boolean not null default false,
   stripe_customer_id   text,
   updated_at           timestamptz not null default now()
 );
+alter table public.subscriptions add column if not exists billing_interval text;
 create index if not exists subscriptions_user_idx on public.subscriptions (user_id);
 alter table public.subscriptions enable row level security;
 drop policy if exists subs_select_own on public.subscriptions;

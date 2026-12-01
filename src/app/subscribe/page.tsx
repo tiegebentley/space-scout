@@ -10,8 +10,9 @@ interface Status {
   access: { status: "staff" | "comped" | "paid" | "trial" | "expired" | "unknown"; via?: "self" | "team"; trial_ends_at?: string };
   configured: boolean;
   priceLabel: string;
+  annualPriceLabel: string | null;
   role: string;
-  subscription: { kind: string; status: string; quantity: number; current_period_end: string | null; cancel_at_period_end: boolean } | null;
+  subscription: { kind: string; status: string; quantity: number; current_period_end: string | null; cancel_at_period_end: boolean; billing_interval: string | null } | null;
   hasCustomer: boolean;
   teamSeats: number | null;
 }
@@ -24,6 +25,7 @@ function Subscribe() {
   const [st, setSt] = useState<Status | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [yearly, setYearly] = useState(true); // annual is the better deal — show it first
 
   const load = useCallback(async () => {
     const r = await fetch("/api/billing");
@@ -53,6 +55,9 @@ function Subscribe() {
   const a = st?.access;
   const isCoach = st?.role === "coach" || st?.role === "master";
   const sub = st?.subscription;
+  const annual = !!st?.annualPriceLabel && yearly;
+  const interval = annual ? "year" : "month";
+  const showPlans = (st?.role === "player" && a?.status !== "paid" && a?.status !== "comped") || (isCoach && sub?.kind !== "team");
 
   return (
     <main className="flex-1 flex flex-col items-center p-4">
@@ -98,6 +103,7 @@ function Subscribe() {
                   Subscribed ✓
                   {sub && (
                     <span className="block text-sm font-bold text-[#5d6f63] font-sans">
+                      {sub.billing_interval === "year" ? "Annual plan · " : sub.billing_interval === "month" ? "Monthly plan · " : ""}
                       {sub.status === "trialing" ? `First charge ${fmtDate(sub.current_period_end)}`
                         : sub.cancel_at_period_end ? `Ends ${fmtDate(sub.current_period_end)} (canceled)`
                         : sub.status === "past_due" ? "Payment failed — please update your card"
@@ -124,17 +130,28 @@ function Subscribe() {
               <Note>Subscriptions are opening very soon. {a?.status === "expired" ? "If your coach covers your team, join their team on Team & Training to keep playing." : ""}</Note>
             )}
 
+            {/* Monthly / Annual toggle */}
+            {showPlans && st.annualPriceLabel && (
+              <div className="flex items-center justify-center gap-1 mb-3 rounded-xl bg-white border-2 border-[rgba(20,60,35,.1)] p-1">
+                {([[false, "Monthly"], [true, "Annual · 2 months free"]] as const).map(([y, l]) => (
+                  <button key={l} onClick={() => setYearly(y)} className={clsx("flex-1 rounded-lg py-2 text-[13px] font-extrabold cursor-pointer",
+                    yearly === y ? "bg-[#16241c] text-white" : "text-[#5d6f63]")}>{l}</button>
+                ))}
+              </div>
+            )}
+
             {/* Player plan */}
             {st.role === "player" && a?.status !== "paid" && a?.status !== "comped" && (
               <Plan
                 title="Player"
-                price={`${st.priceLabel}`}
-                per="/ month"
+                price={annual ? st.annualPriceLabel! : st.priceLabel}
+                per={annual ? "/ year" : "/ month"}
+                badge={annual ? "Save $15.89 vs monthly" : undefined}
                 points={["Every lesson, live game and rondo", "Progress tracking & skill ratings", "Cancel anytime in one tap"]}
                 foot={a?.status === "trial" ? `Subscribe now and you won't be charged until your trial ends on ${fmtDate(a.trial_ends_at)}.` : undefined}
                 cta={busy === "player" ? "Opening checkout…" : "Subscribe"}
                 disabled={!st.configured || busy !== null}
-                onClick={() => go({ action: "checkout", plan: "player" }, "player")}
+                onClick={() => go({ action: "checkout", plan: "player", interval }, "player")}
               />
             )}
 
@@ -142,17 +159,18 @@ function Subscribe() {
             {isCoach && sub?.kind !== "team" && (
               <Plan
                 title="Team plan"
-                price={`${st.priceLabel}`}
-                per="per player / month"
+                price={annual ? st.annualPriceLabel! : st.priceLabel}
+                per={annual ? "per player / year" : "per player / month"}
+                badge={annual ? "2 months free per player" : undefined}
                 points={[
                   `Covers every player on your teams (${st.teamSeats ?? 1} right now)`,
                   "Price adjusts automatically as players join or leave",
                   "Players join with your team code on Team & Training",
                 ]}
-                foot={`About $${((st.teamSeats ?? 1) * 7.99).toFixed(2)}/month today.`}
+                foot={`About $${((st.teamSeats ?? 1) * (annual ? 79.99 : 7.99)).toFixed(2)}/${annual ? "year" : "month"} today.`}
                 cta={busy === "team" ? "Opening checkout…" : "Start team plan"}
                 disabled={!st.configured || busy !== null}
-                onClick={() => go({ action: "checkout", plan: "team" }, "team")}
+                onClick={() => go({ action: "checkout", plan: "team", interval }, "team")}
               />
             )}
 
@@ -179,12 +197,15 @@ function Subscribe() {
   );
 }
 
-function Plan({ title, price, per, points, foot, cta, disabled, onClick }: {
-  title: string; price: string; per: string; points: string[]; foot?: string; cta: string; disabled: boolean; onClick: () => void;
+function Plan({ title, price, per, badge, points, foot, cta, disabled, onClick }: {
+  title: string; price: string; per: string; badge?: string; points: string[]; foot?: string; cta: string; disabled: boolean; onClick: () => void;
 }) {
   return (
     <div className="rounded-2xl bg-white border-2 border-[#2E6FE0] shadow-sm p-5 mb-3">
-      <p className="font-[Fredoka] font-semibold text-lg text-[#16241c]">{title}</p>
+      <p className="font-[Fredoka] font-semibold text-lg text-[#16241c] flex items-center justify-between gap-2">
+        {title}
+        {badge && <span className="text-[10px] font-extrabold uppercase tracking-wide px-2 py-0.5 rounded-full bg-[#FFC531] text-[#16241c] font-sans">{badge}</span>}
+      </p>
       <p className="mt-1"><span className="font-[Fredoka] font-bold text-4xl text-[#2E6FE0]">{price}</span> <span className="text-sm font-bold text-[#5d6f63]">{per}</span></p>
       <ul className="mt-3 flex flex-col gap-1 text-[13.5px] font-semibold text-[#33433a]">
         {points.map((p) => <li key={p}>✓ {p}</li>)}
