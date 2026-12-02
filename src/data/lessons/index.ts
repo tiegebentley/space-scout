@@ -57,17 +57,14 @@ export function getLesson(id: string): Lesson | undefined {
 }
 
 // ── Course access gating ──────────────────────────────────────────────────
-// For now only the 5v5 Pilot is open to everyone; every other course is
-// master-only (admin). This is a UI/UX gate — the master role is the single
-// flag we check. (Lesson DATA isn't secret, so this isn't a security boundary;
-// it just controls what non-admins can browse/play.)
-export const FREE_COURSE_IDS = ["5v5-pilot"] as const;
-
-// True if a course is playable by a user with the given role.
-// master → everything; everyone else → only the free course(s).
+// Every finished course is open to everyone (players need an active trial or
+// subscription to reach /learn at all — that's enforced by the proxy). Courses
+// marked comingSoon stay locked for everyone except the master, who can preview
+// them. (Lesson DATA isn't secret, so this isn't a security boundary.)
 export function canAccessCourse(courseId: string, isMaster: boolean): boolean {
   if (isMaster) return true;
-  return (FREE_COURSE_IDS as readonly string[]).includes(courseId);
+  const course = COURSES.find((c) => c.id === courseId);
+  return !!course && !course.comingSoon;
 }
 
 // The course a given lesson id belongs to (first match), or undefined for
