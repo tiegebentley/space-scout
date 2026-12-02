@@ -100,7 +100,8 @@ function LoginInner() {
   // Direct Android download (sideload). Served from /public; overridable via env.
   const androidApkUrl = process.env.NEXT_PUBLIC_ANDROID_APK_URL || "/soccer-iq-lab.apk";
 
-  const [mode, setMode] = useState<"login" | "signup" | "forgot">("login");
+  // ?mode=signup (from the marketing site's "Start free trial" buttons) opens the sign-up form.
+  const [mode, setMode] = useState<"login" | "signup" | "forgot">(() => (params.get("mode") === "signup" ? "signup" : "login"));
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPw, setShowPw] = useState(false);

@@ -34,7 +34,12 @@ export default function HomePage() {
             {displayName ?? "Signed in"}
             {role && <span className="ml-2 rounded-full bg-[#16241c] text-white px-2 py-0.5 font-extrabold uppercase tracking-wide">{ROLE_LABEL[role]}</span>}
           </span>
-          <button onClick={() => signOut()} className="font-bold text-[#2E6FE0] hover:underline cursor-pointer">Sign out</button>
+          <span className="flex items-center gap-3">
+            <Link href="/subscribe" className="font-bold text-[#2E6FE0] hover:underline">
+              {plan?.status === "paid" ? "My plan" : role === "coach" || role === "master" ? "Team plan" : plan?.status === "trial" || plan?.status === "expired" ? "Subscribe" : "My plan"}
+            </Link>
+            <button onClick={() => signOut()} className="font-bold text-[#2E6FE0] hover:underline cursor-pointer">Sign out</button>
+          </span>
         </div>
 
         {/* Logo */}
