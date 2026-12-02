@@ -131,7 +131,7 @@ async function send(to, data, tag) {
 
 // Who gets it: players whose trial started at the billing launch (Dec 2, 2026),
 // i.e. accounts created before then, not test accounts, not subscribed.
-async function recipients() {
+async function recipients(createdBefore = new Date("2026-12-02T00:00:00Z")) {
   const h = { apikey: env.SUPABASE_SERVICE_ROLE_KEY, Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}` };
   const users = (await (await fetch(`${env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/admin/users?per_page=1000`, { headers: h })).json()).users;
   const profs = await (await fetch(`${env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/profiles?select=id,role,display_name,trial_ends_at,comped`, { headers: h })).json();
@@ -139,7 +139,7 @@ async function recipients() {
   const paying = new Set(subs.filter((s) => ["active", "trialing", "past_due"].includes(s.status)).map((s) => s.user_id));
   const byId = new Map(profs.map((p) => [p.id, p]));
   return users
-    .filter((u) => u.email && !u.email.endsWith(".test") && new Date(u.created_at) < new Date("2026-12-02T00:00:00Z"))
+    .filter((u) => u.email && !u.email.endsWith(".test") && new Date(u.created_at) < createdBefore)
     .map((u) => ({ id: u.id, email: u.email, p: byId.get(u.id) }))
     .filter((x) => x.p && x.p.role === "player" && !x.p.comped && !paying.has(x.id))
     .map((x) => ({ id: x.id, email: x.email, name: x.p.display_name, trialEnds: x.p.trial_ends_at }));
@@ -155,10 +155,12 @@ if (args[0] === "--test") {
   console.log(`${list.length} recipients:`);
   for (const r of list) console.log(" ", r.email, "| trial ends", fmtDate(r.trialEnds));
 } else if (args[0] === "--set-trials" && args.includes("--yes")) {
-  // Everyone on the list gets access now through launch + 14 days.
+  // Every non-paying player who signed up before launch gets access through
+  // launch + 14 days. Only ever extends a trial. Safe to re-run (e.g. on launch day).
   if (!TRIAL_END) { console.error("Set LAUNCH_DATE (YYYY-MM-DD) first."); process.exit(1); }
   const h = { apikey: env.SUPABASE_SERVICE_ROLE_KEY, Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`, "Content-Type": "application/json", Prefer: "return=minimal" };
-  for (const r of await recipients()) {
+  for (const r of await recipients(LAUNCH)) {
+    if (r.trialEnds && new Date(r.trialEnds) >= TRIAL_END) continue;
     const res = await fetch(`${env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/profiles?id=eq.${r.id}`, { method: "PATCH", headers: h, body: JSON.stringify({ trial_ends_at: TRIAL_END.toISOString() }) });
     console.log(res.ok ? "trial →" : "FAILED", fmtDate(TRIAL_END), r.email, res.ok ? "" : await res.text());
   }

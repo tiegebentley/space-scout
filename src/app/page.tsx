@@ -23,6 +23,14 @@ export default function HomePage() {
   useEffect(() => {
     fetch("/api/billing", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((d) => setPlan(d?.access ?? null)).catch(() => {});
   }, []);
+  // Put new accounts on the newsletter list right away (once per browser; idempotent server-side).
+  useEffect(() => {
+    try {
+      if (localStorage.getItem("siq_nl_synced")) return;
+      fetch("/api/newsletter", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "sync" }) })
+        .then((r) => { if (r.ok) localStorage.setItem("siq_nl_synced", "1"); }).catch(() => {});
+    } catch { /* storage unavailable */ }
+  }, []);
   const trialDays = plan?.trial_ends_at ? Math.max(0, Math.ceil((new Date(plan.trial_ends_at).getTime() - Date.now()) / 86400000)) : 0;
 
   return (

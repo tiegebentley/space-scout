@@ -5,6 +5,7 @@
 import { NextResponse } from "next/server";
 import type Stripe from "stripe";
 import { saveSubscription, stripe } from "@/lib/billing";
+import { syncUser } from "@/lib/newsletter";
 
 export async function POST(req: Request) {
   const s = stripe();
@@ -33,6 +34,7 @@ export async function POST(req: Request) {
       case "customer.subscription.updated":
       case "customer.subscription.deleted":
         await saveSubscription(event.data.object as Stripe.Subscription);
+        { const uid = (event.data.object as Stripe.Subscription).metadata?.user_id; if (uid) await syncUser(uid); } // newsletter Plan label
         break;
     }
   } catch (e) {

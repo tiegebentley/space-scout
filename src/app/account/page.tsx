@@ -28,6 +28,7 @@ function Account() {
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ key: string; text: string; tone: "good" | "bad" } | null>(null);
   const [plan, setPlan] = useState<{ access: Access; subscription: Sub; hasCustomer: boolean; configured: boolean } | null>(null);
+  const [news, setNews] = useState<{ configured: boolean; subscribed: boolean } | null>(null);
   const [delOpen, setDelOpen] = useState(false);
   const [delText, setDelText] = useState("");
 
@@ -36,6 +37,20 @@ function Account() {
   useEffect(() => {
     fetch("/api/billing", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((d) => d && setPlan(d)).catch(() => {});
   }, []);
+
+  useEffect(() => {
+    fetch("/api/newsletter", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((d) => d && setNews(d)).catch(() => {});
+  }, []);
+  const toggleNews = async () => {
+    if (!news) return;
+    setBusy("news");
+    const want = !news.subscribed;
+    const r = await fetch("/api/newsletter", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "set", subscribed: want }) });
+    setBusy(null);
+    if (!r.ok) return say("news", (await r.json().catch(() => ({}))).error ?? "Something went wrong.", "bad");
+    setNews({ ...news, subscribed: want });
+    say("news", want ? "You're on the newsletter." : "You're unsubscribed. You'll still get account emails like password resets and receipts.");
+  };
 
   // Coming back from the "confirm your new email" link.
   useEffect(() => {
@@ -168,6 +183,20 @@ function Account() {
         </Card>
 
         {/* Teams */}
+        {news?.configured && (
+          <Card title="Newsletter">
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-[13px] font-semibold text-[#33433a]">Soccer IQ tips, new lessons and app updates.</p>
+              <button onClick={toggleNews} disabled={busy === "news"} role="switch" aria-checked={news.subscribed}
+                aria-label="Newsletter"
+                className={clsx("shrink-0 relative w-12 h-7 rounded-full transition-colors cursor-pointer disabled:opacity-50", news.subscribed ? "bg-[#2B8A4E]" : "bg-[#c9d3cc]")}>
+                <span className={clsx("absolute top-1 left-1 w-5 h-5 rounded-full bg-white shadow transition-transform", news.subscribed && "translate-x-5")} />
+              </button>
+            </div>
+            <Msg m={msg} k="news" />
+          </Card>
+        )}
+
         <Card title="Team">
           <p className="text-[14px] font-semibold text-[#33433a]">{isStaff ? "Create teams, share join codes and schedule training." : "Join your coach's team with their code to see training and get covered by a team plan."}</p>
           <Link href="/team" className="inline-block mt-2 text-sm font-extrabold text-[#2E6FE0] hover:underline">Team &amp; Training →</Link>

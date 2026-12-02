@@ -7,6 +7,7 @@ import { NextResponse } from "next/server";
 import { getSupabaseServer } from "@/lib/supabase/server";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { stripe } from "@/lib/billing";
+import { unsubscribe, newsletterConfigured } from "@/lib/newsletter";
 
 const bad = (msg: string, status = 400) => NextResponse.json({ error: msg }, { status });
 
@@ -36,6 +37,8 @@ export async function DELETE(req: Request) {
     }
   }
 
+  // A deleted account comes off the newsletter too.
+  if (newsletterConfigured() && user.email) await unsubscribe(user.email).catch((e) => console.error("[newsletter] unsubscribe on delete", e));
   await admin.from("siq_team_members").delete().eq("user_id", user.id);
   const { error } = await admin.auth.admin.deleteUser(user.id); // profile, progress, lessons cascade
   if (error) return bad(error.message, 500);

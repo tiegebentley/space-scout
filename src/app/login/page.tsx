@@ -217,6 +217,11 @@ function LoginInner() {
             </button>
           )}
 
+          {mode === "signup" && (
+            <p className="text-[11px] leading-snug font-semibold text-[#5d6f63]">
+              Your account includes the Soccer IQ Lab newsletter: tips, new lessons and app updates. Unsubscribe anytime.
+            </p>
+          )}
           {err && <p className="text-xs font-bold text-[#E0463B]">{err}</p>}
           {info && <p className="text-xs font-bold text-[#1e5e36]">{info}</p>}
 
