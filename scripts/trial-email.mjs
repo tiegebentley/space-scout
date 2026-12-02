@@ -1,4 +1,5 @@
-// "Your free trial starts today" email for accounts created before billing launched.
+// "Why we went quiet + your free trial starts today" email, from Marcus, for
+// accounts created before billing launched.
 //
 //   node scripts/trial-email.mjs --test you@example.com [more@example.com]   send test copies
 //   node scripts/trial-email.mjs --list                                      show who would get it
@@ -12,7 +13,7 @@ const env = Object.fromEntries(fs.readFileSync(new URL("../.env.local", import.m
   .filter((l) => l.includes("=") && !l.startsWith("#"))
   .map((l) => { const i = l.indexOf("="); return [l.slice(0, i), l.slice(i + 1).trim().replace(/^["']|["']$/g, "")]; }));
 const APP = "https://app.thesocceriqlab.com";
-const FROM = `Soccer IQ Lab <${env.RESEND_FROM_EMAIL}>`;
+const FROM = `Marcus at Soccer IQ Lab <${env.RESEND_FROM_EMAIL}>`;
 const REPLY_TO = process.env.REPLY_TO || "";          // set before the real send
 const POSTAL = process.env.POSTAL_ADDRESS || "";      // required by US law (CAN-SPAM) for the real send
 const SENT_LOG = new URL("./.trial-email-sent.json", import.meta.url);
@@ -30,12 +31,14 @@ function greeting(name, email) {
 
 function render({ name, email, trialEnds }) {
   const ends = fmtDate(trialEnds);
-  const subject = "Your free Soccer IQ Lab trial starts today ⚽";
-  const preheader = "14 days of full access — new rondos, smoother games and 9 courses. No card needed.";
+  const subject = "A quick update from Soccer IQ Lab (and your free trial)";
+  const preheader = "Why we went quiet, and what we built while we were heads-down.";
   const footerAddr = POSTAL ? esc(POSTAL) : `<span style="background:#fff3cd;color:#8a5a00;padding:1px 4px;border-radius:3px;">[Your mailing address goes here — required before sending to customers]</span>`;
   const unsub = REPLY_TO
     ? `Don't want these emails? <a href="mailto:${esc(REPLY_TO)}?subject=Unsubscribe" style="color:#5d6f63;">Unsubscribe</a>.`
     : `<span style="background:#fff3cd;color:#8a5a00;padding:1px 4px;border-radius:3px;">[Unsubscribe link goes here]</span>`;
+  const NEWSLETTER = "https://thesocceriqlab.com/#launch";
+  const li = (icon, bold, rest) => `<tr><td style="padding:4px 10px 4px 0;vertical-align:top;">${icon}</td><td style="padding:4px 0;"><b>${bold}</b> ${rest}</td></tr>`;
   const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(subject)}</title></head>
 <body style="margin:0;padding:0;background:#E6F5EA;">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;">${esc(preheader)}</div>
@@ -48,22 +51,25 @@ function render({ name, email, trialEnds }) {
   </td></tr>
   <tr><td style="padding:28px;font-size:15px;line-height:1.6;">
     <p style="margin:0 0 14px;">${greeting(name, email)}</p>
-    <p style="margin:0 0 14px;">Thanks for signing up for Soccer IQ Lab. We've spent the last few weeks making it a lot better, and <b>your 14-day free trial starts today</b>, so you get to try all of it.</p>
-    <p style="margin:18px 0 8px;font-weight:bold;">What's new</p>
+    <p style="margin:0 0 14px;">You signed up for Soccer IQ Lab a little while ago, so thank you. You may also have noticed we went quiet after that, and I want to be upfront about why.</p>
+    <p style="margin:0 0 14px;">Over the past few weeks we've been heads-down on two things: the business side of getting Soccer IQ Lab ready to launch properly, and the product itself. That meant fixing bugs, tightening up how everything runs, and rebuilding the parts that weren't good enough yet. We'd rather earn your time than fill your inbox, so we waited until it was ready.</p>
+    <p style="margin:0 0 8px;"><b>It's ready now.</b> Here's what changed:</p>
     <table role="presentation" cellpadding="0" cellspacing="0" style="font-size:15px;line-height:1.5;">
-      <tr><td style="padding:4px 10px 4px 0;vertical-align:top;">🔺</td><td style="padding:4px 0;"><b>Rondos &amp; small-sided games</b>: 3v1, 4v2, neutrals and bumpers, or build your own.</td></tr>
-      <tr><td style="padding:4px 10px 4px 0;vertical-align:top;">🎮</td><td style="padding:4px 0;"><b>Smoother live games</b>: players move and react like the real thing.</td></tr>
-      <tr><td style="padding:4px 10px 4px 0;vertical-align:top;">📚</td><td style="padding:4px 0;"><b>9 courses, 54 lessons</b>: wingers, the #10, the #6, the #9, 3v3 basics, 7v7 and more.</td></tr>
+      ${li("🎮", "Smarter live games:", "players move, press and support like real teammates.")}
+      ${li("🔺", "Rondos &amp; small-sided games:", "3v1, 4v2, neutrals and bumpers, or build your own.")}
+      ${li("📚", "9 courses, 54 lessons:", "every position, from 3v3 basics to 7v7.")}
+      ${li("🔧", "Lots of fixes:", "smoother touch controls, reliable progress tracking, password reset, and a proper account page.")}
     </table>
-    <table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0;"><tr><td style="background:#2E6FE0;border-radius:12px;">
-      <a href="${APP}/" style="display:inline-block;padding:14px 28px;color:#ffffff;font-weight:bold;font-size:16px;text-decoration:none;">Start training →</a>
-    </td></tr></table>
-    <div style="background:#F3F7F2;border-radius:12px;padding:14px 16px;font-size:14px;line-height:1.55;">
-      <b>Your free trial:</b> full access until <b>${esc(ends)}</b>. No card needed.<br>
-      After that, keep going for <b>$7.99/month</b> or <b>$79.99/year</b>. Or don't, and nothing is charged.
+    <div style="background:#F3F7F2;border-radius:12px;padding:14px 16px;font-size:14.5px;line-height:1.55;margin:20px 0 0;">
+      Because you signed up before all this, <b>your 14-day free trial starts today</b>: full access until <b>${esc(ends)}</b>, no card needed.
     </div>
-    <p style="margin:18px 0 0;font-size:14px;color:#33433a;"><b>Tip:</b> 10–15 minutes a few times a week is all it takes. On iPhone, open the link in Safari and tap Share → <i>Add to Home Screen</i> to keep it one tap away.</p>
-    <p style="margin:22px 0 0;">See you on the pitch,<br>The Soccer IQ Lab team</p>
+    <table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0;"><tr><td style="background:#2E6FE0;border-radius:12px;">
+      <a href="${APP}/" style="display:inline-block;padding:14px 28px;color:#ffffff;font-weight:bold;font-size:16px;text-decoration:none;">Jump back in →</a>
+    </td></tr></table>
+    <p style="margin:0 0 14px;font-size:14px;color:#33433a;">After the trial it's $7.99/month or $79.99/year, or nothing at all if it's not for you.</p>
+    <p style="margin:0 0 14px;">If anything feels off, or you have an idea, just reply to this email. It comes straight to me, and I read every one.</p>
+    <p style="margin:18px 0 0;">Thanks for your patience,<br><b>Marcus</b><br><span style="color:#5d6f63;font-size:14px;">Founder, Soccer IQ Lab</span></p>
+    <p style="margin:20px 0 0;font-size:13.5px;color:#33433a;"><b>P.S.</b> We're starting a short newsletter with soccer-IQ tips for players and parents. If you'd like it, <a href="${NEWSLETTER}" style="color:#2E6FE0;font-weight:bold;">join here</a>.</p>
   </td></tr>
   <tr><td style="padding:16px 28px 24px;font-size:11.5px;line-height:1.6;color:#5d6f63;border-top:1px solid #e5ece3;">
     You're receiving this because you created a Soccer IQ Lab account with ${esc(email)}.<br>
@@ -74,19 +80,29 @@ function render({ name, email, trialEnds }) {
 </body></html>`;
   const text = `${greeting(name, email).replace(/&#39;/g, "'")}
 
-Thanks for signing up for Soccer IQ Lab. We've spent the last few weeks making it a lot better, and your 14-day free trial starts today.
+You signed up for Soccer IQ Lab a little while ago, so thank you. You may also have noticed we went quiet after that, and I want to be upfront about why.
 
-What's new:
+Over the past few weeks we've been heads-down on two things: the business side of getting Soccer IQ Lab ready to launch properly, and the product itself. That meant fixing bugs, tightening up how everything runs, and rebuilding the parts that weren't good enough yet. We'd rather earn your time than fill your inbox, so we waited until it was ready.
+
+It's ready now. Here's what changed:
+- Smarter live games: players move, press and support like real teammates.
 - Rondos & small-sided games: 3v1, 4v2, neutrals and bumpers, or build your own.
-- Smoother live games: players move and react like the real thing.
-- 9 courses, 54 lessons: wingers, the #10, the #6, the #9, 3v3 basics, 7v7 and more.
+- 9 courses, 54 lessons: every position, from 3v3 basics to 7v7.
+- Lots of fixes: smoother touch controls, reliable progress tracking, password reset, and a proper account page.
 
-Start training: ${APP}/
+Because you signed up before all this, your 14-day free trial starts today: full access until ${ends}, no card needed.
 
-Your free trial: full access until ${ends}. No card needed. After that, keep going for $7.99/month or $79.99/year. Or don't, and nothing is charged.
+Jump back in: ${APP}/
 
-See you on the pitch,
-The Soccer IQ Lab team
+After the trial it's $7.99/month or $79.99/year, or nothing at all if it's not for you.
+
+If anything feels off, or you have an idea, just reply to this email. It comes straight to me, and I read every one.
+
+Thanks for your patience,
+Marcus
+Founder, Soccer IQ Lab
+
+P.S. We're starting a short newsletter with soccer-IQ tips for players and parents. If you'd like it, join here: ${NEWSLETTER}
 
 You're receiving this because you created a Soccer IQ Lab account with ${email}.
 ${REPLY_TO ? `Unsubscribe: reply with "unsubscribe" or email ${REPLY_TO}` : "[Unsubscribe link goes here]"}
