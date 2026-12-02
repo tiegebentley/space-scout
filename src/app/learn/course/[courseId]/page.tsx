@@ -95,7 +95,7 @@ export default function CoursePage({ params }: { params: Promise<{ courseId: str
                 <Link href={`/learn/${id}`} className="flex-1 min-w-0">
                   <p className="text-sm font-bold text-[#16241c]">
                     {title}
-                    {edited && <span className="ml-2 align-middle text-[9px] font-extrabold uppercase tracking-wide text-[#2B8A4E] bg-[#2B8A4E14] rounded px-1.5 py-0.5">Your edit</span>}
+                    {edited && can("lesson:editBuiltin") && <span className="ml-2 align-middle text-[9px] font-extrabold uppercase tracking-wide text-[#2B8A4E] bg-[#2B8A4E14] rounded px-1.5 py-0.5">Your edit</span>}
                   </p>
                   {lesson?.description && <p className="text-[11px] font-semibold text-[#5d6f63]">{lesson.description}</p>}
                 </Link>
