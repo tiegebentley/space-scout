@@ -11,7 +11,7 @@ const key = process.env.STRIPE_SECRET_KEY;
 const site = (process.argv[2] || "https://app.thesocceriqlab.com").replace(/\/$/, "");
 if (!key) { console.error("Set STRIPE_SECRET_KEY first."); process.exit(1); }
 const stripe = new Stripe(key);
-const mode = key.startsWith("sk_live") ? "LIVE" : "TEST";
+const mode = /^(sk|rk)_live_/.test(key) ? "LIVE" : "TEST";
 
 // Product + monthly ($7.99) and annual ($79.99 — two months free) prices
 const lookup = async (key) => (await stripe.prices.list({ lookup_keys: [key], limit: 1 })).data[0];
