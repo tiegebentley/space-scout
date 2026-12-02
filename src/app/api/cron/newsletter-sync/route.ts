@@ -3,7 +3,7 @@
 //  2. Every other subscriber (website sign-ups without an account) → Audience=lead.
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
-import { newsletterConfigured, syncUser, upsertSub, type Sub } from "@/lib/newsletter";
+import { newsletterConfigured, syncUser, upsertSub, bh, type Sub } from "@/lib/newsletter";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -27,20 +27,18 @@ export async function GET(req: Request) {
 
   const appEmails = new Set(users.map((u) => (u.email ?? "").toLowerCase()));
   let leads = 0;
-  const pub = `https://api.beehiiv.com/v2/publications/${process.env.BEEHIIV_PUBLICATION_ID}`;
-  for (let page = 1; page <= 50; page++) {
-    const r = await fetch(`${pub}/subscriptions?limit=100&page=${page}&expand[]=custom_fields`, {
-      headers: { Authorization: `Bearer ${process.env.BEEHIIV_API_KEY}` }, cache: "no-store",
-    });
-    if (!r.ok) break;
-    const j = (await r.json()) as { data: Sub[]; total_pages?: number };
+  let cursor: string | undefined;
+  for (let n = 0; n < 50; n++) {
+    const { body: j } = await bh<{ data: Sub[]; has_more?: boolean; next_cursor?: string }>(
+      `/subscriptions?limit=100&expand[]=custom_fields${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`);
     for (const s of j.data ?? []) {
       if (appEmails.has(s.email.toLowerCase())) continue;
       const aud = s.custom_fields?.find((f) => f.name === "Audience")?.value;
       if (aud === "lead") continue;
       try { await upsertSub(s.email, { Audience: "lead" }); leads++; } catch (e) { console.error("[newsletter] lead tag failed", (e as Error).message); }
     }
-    if (!j.total_pages || page >= j.total_pages) break;
+    if (!j.has_more || !j.next_cursor) break;
+    cursor = j.next_cursor;
   }
   return NextResponse.json({ members: users.length, newlyLabelledLeads: leads });
 }

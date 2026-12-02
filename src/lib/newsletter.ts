@@ -19,12 +19,20 @@ type Labels = Partial<Record<(typeof FIELDS)[number] | "First Name", string>>;
 export const newsletterConfigured = () => !!(process.env.BEEHIIV_API_KEY && process.env.BEEHIIV_PUBLICATION_ID);
 const pub = () => `${API}/publications/${process.env.BEEHIIV_PUBLICATION_ID}`;
 
-async function bh<T = unknown>(path: string, init: RequestInit = {}): Promise<{ status: number; body: T }> {
-  const r = await fetch(`${pub()}${path}`, {
-    ...init,
-    headers: { Authorization: `Bearer ${process.env.BEEHIIV_API_KEY}`, "Content-Type": "application/json", ...(init.headers || {}) },
-    cache: "no-store",
-  });
+// Beehiiv allows ~30 requests a minute; wait and retry when it says slow down.
+export async function bh<T = unknown>(path: string, init: RequestInit = {}): Promise<{ status: number; body: T }> {
+  let r: Response;
+  for (let attempt = 0; ; attempt++) {
+    r = await fetch(`${pub()}${path}`, {
+      ...init,
+      headers: { Authorization: `Bearer ${process.env.BEEHIIV_API_KEY}`, "Content-Type": "application/json", ...(init.headers || {}) },
+      cache: "no-store",
+    });
+    if (r.status !== 429 || attempt >= 6) break;
+    const reset = Number(r.headers.get("ratelimit-reset"));
+    const wait = reset > 1e9 ? reset * 1000 - Date.now() : (reset || 10) * 1000;
+    await new Promise((res) => setTimeout(res, Math.min(Math.max(wait, 2000), 30000) + 250));
+  }
   const body = (await r.json().catch(() => ({}))) as T;
   if (!r.ok && r.status !== 404) throw new Error(`Beehiiv ${init.method || "GET"} ${path.split("?")[0]} → ${r.status} ${JSON.stringify(body).slice(0, 200)}`);
   return { status: r.status, body };
