@@ -22,6 +22,7 @@ import { THREE_V_THREE_LESSONS } from "./3v3-fundamentals";
 import { CB6_MODULE_LESSONS } from "./cb-6-module";
 import { ST9_MODULE_LESSONS } from "./st-9-module";
 import { SEVEN_V_SEVEN_LESSONS } from "./7v7-intro";
+import { PILOT_SCAN_TURN_LESSON, PILOT_SWITCH_LESSON } from "./pilot-2-3";
 
 // Position + small-sided modules register as id→lesson entries like everything else.
 const POSITION_MODULE_LESSONS = Object.fromEntries(
@@ -42,6 +43,8 @@ export const LESSONS: Record<string, Lesson> = {
   [SPACING_LESSON.id]: SPACING_LESSON,
   [RESTARTS_LESSON.id]: RESTARTS_LESSON,
   [PLAYING_OUT_BACK_LESSON.id]: PLAYING_OUT_BACK_LESSON,
+  [PILOT_SCAN_TURN_LESSON.id]: PILOT_SCAN_TURN_LESSON,
+  [PILOT_SWITCH_LESSON.id]: PILOT_SWITCH_LESSON,
   [RONDO_WHAT_LESSON.id]: RONDO_WHAT_LESSON,
   [GROUND_CONTROL_LESSON.id]: GROUND_CONTROL_LESSON,
   [RONDO_3V1_LESSON.id]: RONDO_3V1_LESSON,
