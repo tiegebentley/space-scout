@@ -66,6 +66,8 @@ export async function GET() {
       lastSignIn: a?.last_sign_in_at ?? null,
       // Invited but hasn't set a password / signed in yet.
       pending: !!a && !a.last_sign_in_at && !!a.invited_at,
+      // Picked "I'm a coach" at sign-up; a master turns them into a coach here.
+      wantsCoach: p.role === "player" && a?.user_metadata?.signup_as === "coach",
       teamIds: teamIdsByUser.get(p.id) ?? [],
       access: accessById.get(p.id) ?? null,
       coachesTeamIds: (teams ?? []).filter((t) => t.coach_id === p.id).map((t) => t.id),

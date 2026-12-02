@@ -11,7 +11,7 @@ import { ROLE_LABEL, type Role } from "@/lib/auth/roles";
 
 interface Row {
   id: string; email: string; role: Role; displayName: string | null;
-  createdAt: string | null; lastSignIn: string | null; pending: boolean;
+  createdAt: string | null; lastSignIn: string | null; pending: boolean; wantsCoach?: boolean;
   teamIds: string[]; coachesTeamIds: string[];
   access: { status: "staff" | "comped" | "paid" | "trial" | "expired" | "unknown"; via?: string; trial_ends_at?: string } | null;
 }
@@ -119,6 +119,10 @@ export default function AdminPage() {
           Add people, set their role and teams, and manage their sign-in. Coaches can author their own lessons; players can only play.
         </p>
 
+        {(() => { const n = (rows ?? []).filter((r) => r.wantsCoach).length; return n > 0 && (
+          <p className="mb-3 rounded-lg bg-[#fff3e0] border border-[#f0b657] text-[#8a5a00] text-xs font-bold px-3 py-2">
+            {n === 1 ? "1 person" : `${n} people`} signed up as a coach. Open them below (marked "Wants coach access") and change their role to Coach to approve.
+          </p>); })()}
         {err && <p className="mb-3 rounded-lg bg-[#fff3e0] border border-[#f0b657] text-[#8a5a00] text-xs font-bold px-3 py-2">{err}</p>}
         {flash && <p className="mb-3 rounded-lg bg-[#2B8A4E14] border border-[#2B8A4E55] text-[#1e5e36] text-xs font-bold px-3 py-2">{flash}</p>}
 
@@ -155,6 +159,7 @@ export default function AdminPage() {
                       <p className="text-sm font-bold text-[#16241c] truncate">
                         {r.displayName || r.email.split("@")[0]}
                         {isSelf && <span className="ml-2 text-[10px] font-extrabold text-[#2E6FE0]">(you)</span>}
+                        {r.wantsCoach && <span className="ml-2 text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-[#fff3e0] text-[#8a5a00]">Wants coach access</span>}
                         {r.pending && <span className="ml-2 text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-[#fff3e0] text-[#8a5a00]">Invite sent</span>}
                         {(() => { const b = planBadge(r.access); return b ? <span className={clsx("ml-2 text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded", b[1])}>{b[0]}</span> : null; })()}
                       </p>

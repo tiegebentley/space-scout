@@ -106,6 +106,7 @@ function LoginInner() {
   const [password, setPassword] = useState("");
   const [showPw, setShowPw] = useState(false);
   const [displayName, setDisplayName] = useState("");
+  const [signupAs, setSignupAs] = useState<"player" | "coach">(() => (params.get("as") === "coach" ? "coach" : "player"));
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
@@ -159,13 +160,15 @@ function LoginInner() {
       if (mode === "signup") {
         const { error } = await supabase.auth.signUp({
           email, password,
-          options: { data: { display_name: displayName || email.split("@")[0] } },
+          options: { data: { display_name: displayName || email.split("@")[0], signup_as: signupAs } },
         });
         if (error) throw error;
         // New accounts default to the "player" role (DB trigger). If email
         // confirmation is on, there's no session yet.
         const { data: s } = await supabase.auth.getSession();
-        if (!s.session) { setInfo("Account created. Check your email to confirm, then sign in."); setMode("login"); return; }
+        const coachNote = signupAs === "coach" ? " We'll switch on your coach tools within a day. Until then you can use everything as a player." : "";
+        if (!s.session) { setInfo(`Account created. Check your email to confirm, then sign in.${coachNote}`); setMode("login"); return; }
+        if (coachNote) { setInfo(`Account created.${coachNote}`); await new Promise((r) => setTimeout(r, 3500)); }
         router.replace(next); router.refresh();
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
@@ -189,6 +192,18 @@ function LoginInner() {
         </div>
 
         <form onSubmit={submit} className="flex flex-col gap-3">
+          {mode === "signup" && (
+            <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="I am a">
+              {(["player", "coach"] as const).map((k) => (
+                <button key={k} type="button" role="radio" aria-checked={signupAs === k} onClick={() => setSignupAs(k)}
+                  className={signupAs === k
+                    ? "rounded-xl border-2 border-[#2B8A4E] bg-[#2B8A4E14] text-[#1e5e36] text-sm font-extrabold py-2 cursor-pointer"
+                    : "rounded-xl border-2 border-[rgba(20,60,35,.15)] text-[#5d6f63] text-sm font-bold py-2 cursor-pointer"}>
+                  {k === "player" ? "I'm a player" : "I'm a coach"}
+                </button>
+              ))}
+            </div>
+          )}
           {mode === "signup" && (
             <input value={displayName} onChange={(e) => setDisplayName(e.target.value)}
               placeholder="Display name" autoComplete="name"
@@ -239,7 +254,7 @@ function LoginInner() {
         ) : (
           <button onClick={() => { setMode(mode === "login" ? "signup" : "login"); setErr(null); setInfo(null); }}
             className="w-full mt-3 text-xs font-bold text-[#2E6FE0] hover:underline cursor-pointer">
-            {mode === "login" ? "No account? Sign up (as a player)" : "Have an account? Sign in"}
+            {mode === "login" ? "No account? Sign up" : "Have an account? Sign in"}
           </button>
         )}
 
