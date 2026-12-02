@@ -30,10 +30,10 @@ export default function HomePage() {
       <div className="w-full max-w-md">
         {/* Account bar (top inset handled globally by `main` padding). */}
         <div className="flex items-center justify-between mb-4 text-xs">
-          <span className="font-bold text-[#5d6f63]">
-            {displayName ?? "Signed in"}
+          <Link href="/account" className="font-bold text-[#5d6f63] hover:text-[#16241c]" title="Account & settings">
+            ⚙ {displayName ?? "Account"}
             {role && <span className="ml-2 rounded-full bg-[#16241c] text-white px-2 py-0.5 font-extrabold uppercase tracking-wide">{ROLE_LABEL[role]}</span>}
-          </span>
+          </Link>
           <span className="flex items-center gap-3">
             <Link href="/subscribe" className="font-bold text-[#2E6FE0] hover:underline">
               {plan?.status === "paid" ? "My plan" : role === "coach" || role === "master" ? "Team plan" : plan?.status === "trial" || plan?.status === "expired" ? "Subscribe" : "My plan"}
@@ -168,6 +168,13 @@ export default function HomePage() {
             <div className="bg-white text-[#16241c] rounded-2xl p-5 shadow-lg border border-[rgba(20,60,35,.1)] active:translate-y-[2px] transition-transform cursor-pointer">
               <h2 className="font-[Fredoka] font-semibold text-xl text-[#B07E00]">My Progress</h2>
               <p className="text-sm font-semibold text-[#5d6f63] mt-0.5">Stats, achievements &amp; skill ratings</p>
+            </div>
+          </Link>
+
+          <Link href="/account" className="block">
+            <div className="bg-white text-[#16241c] rounded-2xl p-5 shadow-lg border border-[rgba(20,60,35,.1)] active:translate-y-[2px] transition-transform cursor-pointer">
+              <h2 className="font-[Fredoka] font-semibold text-xl text-[#2E6FE0]">Account &amp; Plan</h2>
+              <p className="text-sm font-semibold text-[#5d6f63] mt-0.5">Your plan &amp; billing, name, email and password</p>
             </div>
           </Link>
 
