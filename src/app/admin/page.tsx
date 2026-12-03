@@ -67,6 +67,11 @@ export default function AdminPage() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [q, setQ] = useState("");
+  // Team filter: "all", "none" (on no team) or a team id. Paged list.
+  const [teamFilter, setTeamFilter] = useState("all");
+  const [page, setPage] = useState(0);
+  const [addQ, setAddQ] = useState("");
+  const PAGE_SIZE = 10;
 
   const notify = (m: string) => { setFlash(m); setErr(null); setTimeout(() => setFlash(null), 2500); };
 
@@ -87,10 +92,30 @@ export default function AdminPage() {
     setSavingId(null);
   };
 
-  const shown = useMemo(() => {
+  const filtered = useMemo(() => {
     const s = q.trim().toLowerCase();
-    return (rows ?? []).filter((r) => !s || r.email.toLowerCase().includes(s) || (r.displayName ?? "").toLowerCase().includes(s));
-  }, [rows, q]);
+    return (rows ?? []).filter((r) =>
+      (!s || r.email.toLowerCase().includes(s) || (r.displayName ?? "").toLowerCase().includes(s)) &&
+      (teamFilter === "all" || (teamFilter === "none" ? r.teamIds.length === 0 : r.teamIds.includes(teamFilter))));
+  }, [rows, q, teamFilter]);
+  const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const pageIdx = Math.min(page, pages - 1);
+  const shown = filtered.slice(pageIdx * PAGE_SIZE, pageIdx * PAGE_SIZE + PAGE_SIZE);
+  useEffect(() => { setPage(0); }, [q, teamFilter]);
+  const activeTeam = teams.find((t) => t.id === teamFilter) ?? null;
+
+  // Add / remove one person on one team (keeps their other teams).
+  const setOnTeam = async (r: Row, teamId: string, on: boolean) => {
+    const teamIds = on ? [...new Set([...r.teamIds, teamId])] : r.teamIds.filter((t) => t !== teamId);
+    const teamName = teams.find((t) => t.id === teamId)?.name ?? "the team";
+    setSavingId(r.id); setErr(null);
+    try {
+      await api({ action: "update", userId: r.id, teamIds });
+      setRows((p) => p?.map((x) => (x.id === r.id ? { ...x, teamIds } : x)) ?? null);
+      notify(on ? `Added ${r.displayName || r.email} to ${teamName}` : `Removed ${r.displayName || r.email} from ${teamName}`);
+    } catch (e) { setErr((e as Error).message); }
+    setSavingId(null);
+  };
 
   if (!authLoading && !can("roles:manage")) {
     return (
@@ -136,9 +161,46 @@ export default function AdminPage() {
           />
         )}
 
-        {rows && rows.length > 4 && (
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name or email"
-            className="w-full mb-3 rounded-xl border-2 border-[rgba(20,60,35,.12)] bg-white px-3 py-2 text-sm font-bold" />
+        {rows && (
+          <div className="flex gap-2 mb-3">
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name or email"
+              className="flex-1 min-w-0 rounded-xl border-2 border-[rgba(20,60,35,.12)] bg-white px-3 py-2 text-sm font-bold" />
+            <select value={teamFilter} onChange={(e) => setTeamFilter(e.target.value)} aria-label="Filter by team"
+              className="shrink-0 max-w-[45%] rounded-xl border-2 border-[rgba(20,60,35,.12)] bg-white px-2 py-2 text-sm font-bold text-[#16241c]">
+              <option value="all">All teams</option>
+              {teams.map((t) => <option key={t.id} value={t.id}>{t.name} ({(rows ?? []).filter((r) => r.teamIds.includes(t.id)).length})</option>)}
+              <option value="none">No team</option>
+            </select>
+          </div>
+        )}
+
+        {/* Team view: who coaches it, and add people straight onto it. */}
+        {rows && activeTeam && (
+          <div className="mb-3 rounded-xl bg-white border-2 border-[#2B8A4E55] p-3">
+            <p className="text-sm font-extrabold text-[#16241c]">{activeTeam.name}</p>
+            <p className="text-[11px] font-semibold text-[#5d6f63] mb-2">
+              Coach: {(() => { const c = rows.find((r) => r.id === activeTeam.coachId); return c ? (c.displayName || c.email) : "none"; })()}
+              {" · "}{rows.filter((r) => r.teamIds.includes(activeTeam.id)).length} on the team
+            </p>
+            <input value={addQ} onChange={(e) => setAddQ(e.target.value)} placeholder="Add someone: type a name or email"
+              className="w-full rounded-lg border-2 border-[rgba(20,60,35,.12)] px-3 py-1.5 text-sm font-bold" />
+            {addQ.trim().length > 0 && (
+              <div className="mt-1.5 flex flex-col gap-1">
+                {rows.filter((r) => !r.teamIds.includes(activeTeam.id) && r.id !== activeTeam.coachId &&
+                    (r.email.toLowerCase().includes(addQ.trim().toLowerCase()) || (r.displayName ?? "").toLowerCase().includes(addQ.trim().toLowerCase())))
+                  .slice(0, 6).map((r) => (
+                    <div key={r.id} className="flex items-center justify-between gap-2 rounded-lg bg-[#f3f7f2] px-3 py-1.5">
+                      <span className="min-w-0 truncate text-[12px] font-bold text-[#16241c]">{r.displayName || r.email.split("@")[0]} <span className="font-semibold text-[#5d6f63]">{r.email}</span></span>
+                      <button disabled={savingId === r.id} onClick={async () => { await setOnTeam(r, activeTeam.id, true); setAddQ(""); }}
+                        className="shrink-0 rounded-md bg-[#2B8A4E] text-white text-[11px] font-extrabold px-2.5 py-1 cursor-pointer disabled:opacity-50">+ Add</button>
+                    </div>
+                  ))}
+                {rows.every((r) => r.teamIds.includes(activeTeam.id) || r.id === activeTeam.coachId ||
+                  !(r.email.toLowerCase().includes(addQ.trim().toLowerCase()) || (r.displayName ?? "").toLowerCase().includes(addQ.trim().toLowerCase()))) &&
+                  <p className="text-[11px] font-semibold text-[#5d6f63] px-1">No one else matches.</p>}
+              </div>
+            )}
+          </div>
         )}
         {rows && (
           <p className="text-[11px] font-extrabold tracking-wide text-[#5d6f63] mb-2">
@@ -185,6 +247,12 @@ export default function AdminPage() {
                         );
                       })}
                     </div>
+                    {activeTeam && r.teamIds.includes(activeTeam.id) && (
+                      <button disabled={savingId === r.id} onClick={() => setOnTeam(r, activeTeam.id, false)}
+                        className="rounded-lg px-3 py-1 text-[11px] font-extrabold border border-[#E0463B55] text-[#C0392B] bg-white cursor-pointer disabled:opacity-50">
+                        Remove from team
+                      </button>
+                    )}
                     <button onClick={() => { setOpenId(open ? null : r.id); setAdding(false); }}
                       className="rounded-lg px-3 py-1 text-[11px] font-extrabold border border-[rgba(20,60,35,.15)] text-[#1F6E3D] bg-[#f3f7f2] cursor-pointer">
                       {open ? "Close" : "Edit"}
@@ -201,7 +269,16 @@ export default function AdminPage() {
                 </div>
               );
             })}
-            {shown.length === 0 && <p className="text-sm font-bold text-[#5d6f63]">{rows.length ? "No one matches that search." : "No users yet."}</p>}
+            {shown.length === 0 && <p className="text-sm font-bold text-[#5d6f63]">{rows.length ? (activeTeam && !q ? "No one on this team yet. Add people above." : "No one matches.") : "No users yet."}</p>}
+            {pages > 1 && (
+              <div className="flex items-center justify-between gap-2 mt-2">
+                <button disabled={pageIdx === 0} onClick={() => { setPage(pageIdx - 1); setOpenId(null); }}
+                  className="rounded-lg px-3 py-1.5 text-sm font-extrabold border-2 border-[rgba(20,60,35,.15)] bg-white text-[#1F6E3D] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">‹ Prev</button>
+                <span className="text-[12px] font-extrabold text-[#5d6f63]">Page {pageIdx + 1} of {pages} · {filtered.length} people</span>
+                <button disabled={pageIdx >= pages - 1} onClick={() => { setPage(pageIdx + 1); setOpenId(null); }}
+                  className="rounded-lg px-3 py-1.5 text-sm font-extrabold border-2 border-[rgba(20,60,35,.15)] bg-white text-[#1F6E3D] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">Next ›</button>
+              </div>
+            )}
           </div>
         )}
       </div>
