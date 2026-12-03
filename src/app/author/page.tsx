@@ -28,7 +28,8 @@ import type { SsgConfig } from "@/engine/ssg/types";
 import { SSG_PRESETS, sanitizeSsg, ssgSummary } from "@/engine/ssg/presets";
 import { SsgPreview } from "@/components/ssg/SsgPreview";
 import { SsgConfigForm } from "@/components/ssg/SsgConfigForm";
-import type { ZoneRule, EngineRect, ZoneCondition, ZoneMovement, ZoneAction, ZoneOffBall, ScenarioSetup } from "@/types/game";
+import type { ZoneRule, EngineRect, ZoneCondition, ZoneMovement, ZoneAction, ZoneOffBall, ScenarioSetup, PresetSetup, RulePreset } from "@/types/game";
+import { describeSetup } from "@/types/game";
 
 type Mode = "move" | "choice" | "arrow" | "info";
 // The three lesson modes a step can be.
@@ -96,7 +97,7 @@ const nid = (p: string) => `${p}-${Date.now().toString(36)}-${seq++}`;
 
 function blankScenario(kind: StepKind = "instructional"): DraftScenario {
   return {
-    id: nid("sc"), stepKind: kind, buildoutLines: false, offside: false, offsideLine: false, boardFormat: "5v5-1-2-1",
+    id: nid("sc"), stepKind: kind, buildoutLines: false, offside: false, offsideLine: true, boardFormat: "5v5-1-2-1",
     questionType: "positioning", difficulty: "beginner", youAre: "home", attackDir: "right",
     question: "", instruction: "", optimalNote: "", explanation: "",
     mode: "move", objects: [], answerIds: [], arrowId: null, zones: {}, choices: [
@@ -205,7 +206,7 @@ function matchExtras(d: DraftScenario) {
   return {
     ...(d.buildoutLines ? { buildoutLines: true } : {}),
     ...(d.offside ? { offside: true } : {}),
-    ...(d.offsideLine ? { offsideLine: true } : {}),
+    ...(d.offside && !d.offsideLine ? { offsideLine: false } : {}),
   };
 }
 
@@ -288,7 +289,7 @@ function lessonToDrafts(lesson: Lesson): DraftScenario[] {
       d.aiDifficulty = st.matchConfig.aiDifficulty ?? "medium";
       d.zoneRules = st.matchConfig.zoneRules ?? [];
       d.buildoutLines = !!st.matchConfig.buildoutLines;
-      d.offside = !!st.matchConfig.offside; d.offsideLine = !!st.matchConfig.offsideLine;
+      d.offside = !!st.matchConfig.offside; d.offsideLine = st.matchConfig.offsideLine !== false;
       d.forcedRestart = st.scenarioSetup?.forcedRestart ?? "";
       d.restartTeam = st.scenarioSetup?.restartTeam ?? "us";
       d.repSeconds = st.scenarioSetup?.repSeconds ?? 0;
@@ -315,7 +316,7 @@ function lessonToDrafts(lesson: Lesson): DraftScenario[] {
       d.aiDifficulty = st.matchConfig.aiDifficulty ?? "medium";
       d.zoneRules = st.matchConfig.zoneRules ?? [];
       d.buildoutLines = !!st.matchConfig.buildoutLines;
-      d.offside = !!st.matchConfig.offside; d.offsideLine = !!st.matchConfig.offsideLine;
+      d.offside = !!st.matchConfig.offside; d.offsideLine = st.matchConfig.offsideLine !== false;
       // Play steps nest start positions in matchConfig.scenarioSetup.
       d.startPositions = st.matchConfig.scenarioSetup?.startPositions ?? {};
       drafts.push(d);
@@ -350,7 +351,7 @@ export default function AuthorPage() {
 function AuthorEditor() {
   const { role, can, loading: authLoading } = useAuth();
   const saveCustomLesson = useGameStore((s) => s.saveCustomLesson);
-  const deleteCustomLesson = useGameStore((s) => s.deleteCustomLesson);
+  const savePreset = useGameStore((s) => s.savePreset);
   const customLessons = useGameStore((s) => s.customLessons) ?? [];
   // The persisted store rehydrates from localStorage asynchronously after mount.
   // We must wait for that before loading ?edit=<id>, otherwise customLessons is
@@ -576,7 +577,35 @@ function AuthorEditor() {
     if (!presetId) { patch({ zoneRules: [] }); return; }
     const p = allPresets.find((x) => x.id === presetId);
     if (!p) return;
-    patch({ zoneRules: p.rules.map((r) => ({ ...r, id: nid("zr") })) });
+    patch({ zoneRules: p.rules.map((r) => ({ ...r, id: nid("zr") })), ...setupPatch(p.setup) });
+  };
+  // Settings a saved Game Setup applies to a Scenario/Game step.
+  const setupPatch = (su: PresetSetup | undefined): Partial<DraftScenario> => su ? {
+    format: su.format,
+    ...(su.userRole ? { userRole: su.userRole } : {}),
+    ...(su.oppTacticId ? { oppTacticId: su.oppTacticId } : {}),
+    ...(su.duration ? { duration: su.duration } : {}),
+    ...(su.aiDifficulty ? { aiDifficulty: su.aiDifficulty } : {}),
+    offside: !!su.offside, offsideLine: su.offsideLine !== false,
+    buildoutLines: !!su.buildoutLines,
+    startPositions: su.startPositions ?? {},
+  } : {};
+  // Save this step's whole match setup (+ zone rules) as a named Game Setup.
+  // Same list as Play Match presets, synced to the account.
+  const saveSetup = () => {
+    const name = window.prompt("Name this game setup", "")?.trim();
+    if (!name) return;
+    const existing = customPresets.find((x) => x.name.toLowerCase() === name.toLowerCase());
+    if (existing && !window.confirm(`Replace your setup "${existing.name}"?`)) return;
+    const setup: PresetSetup = {
+      format: cur.format, userRole: cur.userRole, oppTacticId: cur.oppTacticId, duration: cur.duration,
+      aiDifficulty: cur.aiDifficulty, offside: cur.offside, offsideLine: cur.offsideLine,
+      buildoutLines: cur.buildoutLines,
+      ...(Object.keys(cur.startPositions).length ? { startPositions: cur.startPositions } : {}),
+    };
+    const rules: RulePreset["rules"] = cur.zoneRules.map((r) => { const c: Partial<ZoneRule> = { ...r }; delete c.id; return c as RulePreset["rules"][number]; });
+    savePreset({ id: existing?.id ?? crypto.randomUUID(), name, description: describeSetup(setup, rules.length), rules, setup });
+    toast(`Saved setup "${name}" — pick it in any Scenario/Game step or in Play Match`);
   };
   const delScenario = () => {
     if (scenarios.length <= 1) { toast("A lesson needs at least one scenario"); return; }
@@ -742,6 +771,18 @@ function AuthorEditor() {
 
   // BOUNDARIES & RULES group (shared by Scenario + Game) — apply a saved zone-rule
   // preset built on /play. Which preset is selected is inferred from the rule set.
+  const setupPresets = customPresets.filter((p) => p.setup);
+  const setupControl = (
+    <div className="flex items-center gap-1.5 mb-2">
+      <select value="" onChange={(e) => { if (e.target.value) { applyPreset(e.target.value); toast("Setup loaded"); } }}
+        className="flex-1 min-w-0 rounded-md border border-[rgba(20,60,35,.15)] px-2 py-1.5 text-xs font-bold bg-white">
+        <option value="">{setupPresets.length ? "⚙ Load a saved game setup…" : "No saved game setups yet"}</option>
+        {setupPresets.map((p) => <option key={p.id} value={p.id}>{p.name} — {p.description}</option>)}
+      </select>
+      <button onClick={saveSetup} title="Save format, position, difficulty, offside, build-out lines, starting spots and zone rules"
+        className="shrink-0 rounded-md px-2.5 py-1.5 text-[11px] font-extrabold bg-[#2B8A4E] text-white cursor-pointer">💾 Save as setup</button>
+    </div>
+  );
   const rulesGroup = (
     <div className={GROUP}>
       <p className={GLABEL}>BOUNDARIES &amp; RULES</p>
@@ -857,22 +898,7 @@ function AuthorEditor() {
         {/* Editing a course lesson — your saved version becomes the active one. */}
         {forkedFromBuiltin && (
           <div className="rounded-xl bg-[#eef4ff] border border-[#9cc0f5] px-3 py-2 mb-3 text-[12px] font-semibold text-[#274b86]">
-            Editing this course lesson. <b>{editingOwnId ? "Update lesson" : "Save"}</b> saves your changes and they become the version played in the course. (The original ships with the app, so you can always reset.)
-            {editingOwnId && (
-              <button
-                onClick={() => {
-                  const orig = getLesson(forkedFromBuiltin);
-                  if (!orig || !confirm(`Delete your edited version and go back to the original "${orig.title}"?`)) return;
-                  deleteCustomLesson(editingOwnId);
-                  const loaded = lessonToDrafts(orig);
-                  setScenarios(loaded); seedHistory(loaded); setIdx(0); setSelectedId(null);
-                  setTitle(`${orig.title} (edited)`); setEditingOwnId(null);
-                  toast(`Reset — the course plays the original "${orig.title}" again`);
-                }}
-                className="block mt-1.5 rounded-lg bg-white border border-[#9cc0f5] px-2.5 py-1 text-[11px] font-extrabold text-[#274b86] cursor-pointer">
-                ↺ Reset to the original
-              </button>
-            )}
+            Editing this course lesson. <b>{editingOwnId ? "Update lesson" : "Save"}</b> saves your changes and they become the version played in the course.
           </div>
         )}
 
@@ -991,8 +1017,9 @@ function AuthorEditor() {
               <>
                 <div className={GROUP}>
                   <p className={GLABEL}>MATCH SETUP</p>
+                  {setupControl}
                   <MatchSetupControls
-                    value={{ format: cur.format, userRole: cur.userRole, oppTacticId: cur.oppTacticId, duration: cur.duration, aiDifficulty: cur.aiDifficulty }}
+                    value={{ format: cur.format, userRole: cur.userRole, oppTacticId: cur.oppTacticId, duration: cur.duration, aiDifficulty: cur.aiDifficulty, offside: cur.offside, offsideLine: cur.offsideLine }}
                     onChange={(p) => patch(p as Partial<DraftScenario>)}
                   />
                   <StartPositionsControl positionMode={positionMode} setPositionMode={setPositionMode}
@@ -1116,8 +1143,9 @@ function AuthorEditor() {
               <>
                 <div className={GROUP}>
                   <p className={GLABEL}>MATCH SETUP</p>
+                  {setupControl}
                   <MatchSetupControls
-                    value={{ format: cur.format, userRole: cur.userRole, oppTacticId: cur.oppTacticId, duration: cur.duration, aiDifficulty: cur.aiDifficulty }}
+                    value={{ format: cur.format, userRole: cur.userRole, oppTacticId: cur.oppTacticId, duration: cur.duration, aiDifficulty: cur.aiDifficulty, offside: cur.offside, offsideLine: cur.offsideLine }}
                     onChange={(p) => patch(p as Partial<DraftScenario>)}
                   />
                   <StartPositionsControl positionMode={positionMode} setPositionMode={setPositionMode}
