@@ -368,6 +368,39 @@ export interface RulePreset {
   description: string;
   builtin?: boolean;
   rules: Omit<ZoneRule, "id">[];
+  // Optional full game setup saved with the preset ("Game Setup"). Loading the
+  // preset applies these too, in Play Match and in lesson Scenario/Game steps.
+  // Older presets have no setup and only carry zone rules.
+  setup?: PresetSetup;
+}
+
+export interface PresetSetup {
+  format: "3v3" | "5v5" | "7v7";
+  userRole?: string;
+  oppTacticId?: string;
+  duration?: number;
+  aiDifficulty?: "easy" | "medium" | "hard" | "elite";
+  offside?: boolean;
+  offsideLine?: boolean;
+  buildoutLines?: boolean;
+  startPositions?: Record<string, { fx: number; fy: number }>;
+}
+
+// One-line summary of a setup for preset descriptions ("5v5 · #6 · build-out lines").
+export function describeSetup(setup: PresetSetup | undefined, ruleCount: number): string {
+  const parts: string[] = [];
+  if (setup) {
+    parts.push(setup.format);
+    const num: Record<string, number> = { gk: 1, hold: 6, lw: 11, rw: 7, fwd: 10, am: 10, lcb: 5, rcb: 4, lcm: 8, rcm: 10 };
+    if (setup.userRole) parts.push(`you: #${num[setup.userRole] ?? setup.userRole}`);
+    if (setup.aiDifficulty) parts.push(setup.aiDifficulty);
+    if (setup.buildoutLines) parts.push("build-out lines");
+    if (setup.offside) parts.push("offside");
+    const np = setup.startPositions ? Object.keys(setup.startPositions).length : 0;
+    if (np) parts.push(`${np} placed`);
+  }
+  parts.push(ruleCount ? `${ruleCount} zone rule${ruleCount !== 1 ? "s" : ""}` : "no zone rules");
+  return parts.join(" · ");
 }
 
 export type GameMode = "match" | "drill" | "free-play";

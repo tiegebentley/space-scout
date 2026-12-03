@@ -25,9 +25,12 @@ interface Props {
   // for coach/player roles, who play the Admin-configured game but can't change
   // its setup (they still control speed, handled elsewhere).
   disabled?: boolean;
+  // Show the BUILD-OUT LINES on/off control (Play Match). The lesson editor has
+  // its own switch under STEP TYPE, so it hides this one.
+  showBuildoutLines?: boolean;
 }
 
-export function MatchSetupControls({ value, onChange, disabled = false }: Props) {
+export function MatchSetupControls({ value, onChange, disabled = false, showBuildoutLines = false }: Props) {
   const format = value.format || "5v5";
   const roleKeys = Object.keys(FORMATIONS[format] || FORMATIONS["5v5"]);
   const selectedRole = value.userRole || DEFAULT_USER_ROLE[format];
@@ -127,6 +130,23 @@ export function MatchSetupControls({ value, onChange, disabled = false }: Props)
           </>
         )}
       </div>
+
+      {/* Build-out lines */}
+      {showBuildoutLines && (
+        <div>
+          <p className="text-xs font-extrabold tracking-wide text-[#5d6f63] mb-2.5">BUILD-OUT LINES</p>
+          <div className="grid grid-cols-2 gap-2">
+            {([[false, "Off"], [true, "On"]] as const).map(([v, label]) => (
+              <button key={label} onClick={() => onChange({ buildoutLines: v })}
+                className={clsx("rounded-xl py-3 border-2 font-[Fredoka] font-semibold text-sm cursor-pointer transition-all",
+                  !!value.buildoutLines === v ? "border-[#2B8A4E] bg-[#eafaef] shadow-md" : "border-[rgba(20,60,35,.1)] bg-white hover:border-[#2B8A4E]/40")}>
+                {label}
+              </button>
+            ))}
+          </div>
+          <p className="text-[11px] font-semibold text-[#5d6f63] mt-2">On goal kicks and keeper saves, the other team must wait behind the line.</p>
+        </div>
+      )}
 
       {/* AI difficulty */}
       <div>

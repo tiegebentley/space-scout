@@ -8,7 +8,8 @@ import { clsx } from "clsx";
 import { FORMATIONS, DEFAULT_USER_ROLE, JERSEY_NUMBERS, ROLE_LABELS } from "@/engine/constants";
 import { MatchSetupControls } from "@/components/game/MatchSetupControls";
 import { BUILTIN_PRESETS } from "@/data/zonePresets";
-import type { ZoneRule, RulePreset, ZoneCondition, ZoneMovement, ZoneAction, ZoneOffBall } from "@/types/game";
+import type { ZoneRule, RulePreset, ZoneCondition, ZoneMovement, ZoneAction, ZoneOffBall, PresetSetup } from "@/types/game";
+import { describeSetup } from "@/types/game";
 
 const ZONE_COLORS: Record<string, string> = {
   us: "rgb(46,111,224)",
@@ -151,9 +152,22 @@ export default function PlayPage() {
     const preset = [...BUILTIN_PRESETS, ...customPresets].find((p) => p.id === presetId);
     if (preset) {
       commit(hydrateRules(preset.rules));
-      setZonesOpen(true);
+      setZonesOpen(preset.rules.length > 0);
+      const su = preset.setup;
+      if (su) {
+        setMatchConfig({
+          format: su.format,
+          ...(su.userRole ? { userRole: su.userRole } : {}),
+          ...(su.oppTacticId ? { oppTacticId: su.oppTacticId } : {}),
+          ...(su.duration ? { duration: su.duration } : {}),
+          ...(su.aiDifficulty ? { aiDifficulty: su.aiDifficulty } : {}),
+          offside: !!su.offside, offsideLine: su.offsideLine !== false,
+          buildoutLines: !!su.buildoutLines,
+          scenarioSetup: su.startPositions ? { startPositions: su.startPositions } : undefined,
+        });
+      }
     }
-  }, [customPresets, commit]);
+  }, [customPresets, commit, setMatchConfig]);
 
   const flashSaved = useCallback(() => {
     setJustSaved(true);
@@ -187,11 +201,20 @@ export default function PlayPage() {
   // same-named custom preset that shadows it (built-ins can't be mutated).
   const saveOver = useCallback((name: string) => {
     const existing = customPresets.find((p) => p.name.toLowerCase() === name.toLowerCase());
+    const sp = matchConfig.scenarioSetup?.startPositions;
+    const setup: PresetSetup = {
+      format: matchConfig.format, userRole: matchConfig.userRole, oppTacticId: matchConfig.oppTacticId,
+      duration: matchConfig.duration, aiDifficulty: matchConfig.aiDifficulty,
+      offside: !!matchConfig.offside, offsideLine: matchConfig.offsideLine !== false,
+      buildoutLines: !!matchConfig.buildoutLines,
+      ...(sp && Object.keys(sp).length ? { startPositions: sp } : {}),
+    };
     const preset: RulePreset = {
       id: existing ? existing.id : crypto.randomUUID(),
       name,
-      description: `${zoneRules.length} rule${zoneRules.length > 1 ? "s" : ""} — custom`,
+      description: describeSetup(setup, zoneRules.length),
       rules: zoneRules.map(({ id, ...rest }) => rest),
+      setup,
     };
     savePreset(preset); // upserts by id
     setSelectedPresetId(preset.id);
@@ -200,21 +223,20 @@ export default function PlayPage() {
     setNamingNew(false);
     setSaveName("");
     flashSaved();
-  }, [customPresets, zoneRules, savePreset, flashSaved]);
+  }, [customPresets, zoneRules, savePreset, flashSaved, matchConfig]);
 
   // Save from the name field. Upserts by name (typing an existing preset's name
   // overwrites it rather than duplicating).
   const handleSavePreset = useCallback(() => {
     const name = saveName.trim();
-    if (!name || zoneRules.length === 0) return;
+    if (!name) return;
     saveOver(name);
-  }, [saveName, zoneRules, saveOver]);
+  }, [saveName, saveOver]);
 
   // Primary Save button: overwrite the preset being edited (custom OR built-in)
   // with no prompt. Only when there's nothing to overwrite (free-draw) does it
   // open the name field.
   const handleSave = useCallback(() => {
-    if (zoneRules.length === 0) return;
     if (overwriteName) {
       saveOver(overwriteName);
     } else {
@@ -226,12 +248,11 @@ export default function PlayPage() {
         (f as HTMLInputElement | null)?.focus();
       });
     }
-  }, [zoneRules, overwriteName, saveOver]);
+  }, [overwriteName, saveOver]);
 
   // "Save as new…" — always opens the name field, even when editing a preset, so
   // you can branch a copy under a different name.
   const handleSaveAsNew = useCallback(() => {
-    if (zoneRules.length === 0) return;
     setNamingNew(true);
     setZonesOpen(true);
     requestAnimationFrame(() => {
@@ -240,7 +261,7 @@ export default function PlayPage() {
       (f as HTMLInputElement | null)?.focus();
       (f as HTMLInputElement | null)?.select();
     });
-  }, [zoneRules]);
+  }, []);
 
   const addZoneRule = useCallback((team: "us" | "them") => {
     const defaultRole = roleKeys[0];
@@ -356,7 +377,7 @@ export default function PlayPage() {
         {/* Match settings (shared with the lesson author's Scenario/Game steps).
             In Play Match every role configures freely. */}
         <div className="mb-6">
-          <MatchSetupControls value={matchConfig} onChange={setMatchConfig} />
+          <MatchSetupControls value={matchConfig} onChange={setMatchConfig} showBuildoutLines />
         </div>
 
         {/* Zone Rules — open to all roles in Play Match. */}
@@ -387,8 +408,7 @@ export default function PlayPage() {
                 </button>
                 <button
                   onClick={handleSave}
-                  disabled={zoneRules.length === 0}
-                  title={overwriteName ? `Save over "${overwriteName}"` : "Save these zones as a preset"}
+                  title={overwriteName ? `Save over "${overwriteName}"` : "Save this match setup (and any zones) as a preset"}
                   className="rounded-md px-2.5 py-1 text-[10px] font-extrabold border bg-[#2B8A4E] border-[#2B8A4E] text-white cursor-pointer hover:bg-[#247a44] transition-colors disabled:opacity-35 disabled:cursor-default"
                 >
                   {justSaved ? "Saved ✓" : overwriteName ? "Save" : "💾 Save"}
@@ -498,7 +518,7 @@ export default function PlayPage() {
                 "Save as new…" / a flow that needs a name (namingNew). When
                 editing a preset, Save overwrites silently, so this stays hidden
                 unless namingNew. */}
-            {zoneRules.length > 0 && (namingNew || !overwriteName) && (
+            {(namingNew || (!overwriteName && zoneRules.length > 0)) && (
               <div className="flex gap-2 pt-1">
                 <input
                   id="preset-name-input"
@@ -507,7 +527,7 @@ export default function PlayPage() {
                   autoFocus={namingNew}
                   onChange={(e) => setSaveName(e.target.value)}
                   onKeyDown={(e) => { if (e.key === "Enter") handleSavePreset(); if (e.key === "Escape") setNamingNew(false); }}
-                  placeholder={`Save these ${zoneRules.length} zone${zoneRules.length !== 1 ? "s" : ""} as a preset…`}
+                  placeholder={zoneRules.length ? `Save this setup + ${zoneRules.length} zone${zoneRules.length !== 1 ? "s" : ""} as a preset…` : "Name this game setup…"}
                   className="flex-1 rounded-lg border border-[rgba(20,60,35,.15)] px-2.5 py-1.5 text-xs font-bold bg-white"
                 />
                 <button
