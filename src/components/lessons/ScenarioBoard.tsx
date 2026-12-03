@@ -350,6 +350,18 @@ export function ScenarioBoard({ scenario, onResult }: Props) {
         <rect x={VIEW_W / 2 - 130} y={6} width={260} height={110} fill="none" stroke="rgba(255,255,255,.55)" strokeWidth={3} />
         <rect x={VIEW_W / 2 - 130} y={VIEW_H - 116} width={260} height={110} fill="none" stroke="rgba(255,255,255,.55)" strokeWidth={3} />
         <BoardGoals />
+        {/* 7v7 build-out lines (thirds), drawn when the scenario asks for them */}
+        {scenario.buildoutLines &&
+          [PW / 3, (PW * 2) / 3].map((lx) => {
+            const sy = labToScreen(lx, 0).sy;
+            return (
+              <g key={lx}>
+                <line x1={6} y1={sy} x2={VIEW_W - 6} y2={sy} stroke="#FFD166" strokeWidth={4} strokeDasharray="14 9" />
+                <text x={VIEW_W - 14} y={sy - 8} textAnchor="end" fontSize={15} fontWeight={800} fill="#FFD166"
+                  style={{ paintOrder: "stroke", stroke: "rgba(0,0,0,.45)", strokeWidth: 3 }}>BUILD-OUT LINE</text>
+              </g>
+            );
+          })}
 
 
         {/* Arrow target zone on reveal (arrow mode) */}

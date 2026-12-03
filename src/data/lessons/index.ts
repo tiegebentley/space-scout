@@ -23,6 +23,7 @@ import { CB6_MODULE_LESSONS } from "./cb-6-module";
 import { ST9_MODULE_LESSONS } from "./st-9-module";
 import { SEVEN_V_SEVEN_LESSONS } from "./7v7-intro";
 import { PILOT_SCAN_TURN_LESSON, PILOT_SWITCH_LESSON } from "./pilot-2-3";
+import { BUILD_OUT_LINE_LESSON } from "./build-out-line";
 
 // Position + small-sided modules register as id→lesson entries like everything else.
 const POSITION_MODULE_LESSONS = Object.fromEntries(
@@ -53,6 +54,7 @@ export const LESSONS: Record<string, Lesson> = {
   [WIN_IT_BACK_LESSON.id]: WIN_IT_BACK_LESSON,
   [TALK_AND_SHAPES_LESSON.id]: TALK_AND_SHAPES_LESSON,
   [ITS_A_RONDO_LESSON.id]: ITS_A_RONDO_LESSON,
+  [BUILD_OUT_LINE_LESSON.id]: BUILD_OUT_LINE_LESSON,
 };
 
 export function getLesson(id: string): Lesson | undefined {
@@ -242,9 +244,10 @@ export const COURSES: Course[] = [
     icon: "🟦",
     level: "intermediate",
     description:
-      "Step up to 7v7! Seven lessons on the bigger game: the 2-3-1 shape, the back two, the midfield three, width from the fullbacks, wide overloads, pressing as a unit, and transition — what all seven do the instant the ball changes hands.",
+      "Step up to 7v7! Eight lessons on the bigger game: the build-out line, the 2-3-1 shape, the back two, the midfield three, width from the fullbacks, wide overloads, pressing as a unit, and transition — what all seven do the instant the ball changes hands.",
     lessonIds: [
       "7v7-welcome",
+      "7v7-build-out-line",
       "7v7-back-two",
       "7v7-midfield-three",
       "7v7-width-fullbacks",

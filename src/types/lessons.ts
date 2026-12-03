@@ -72,6 +72,8 @@ export interface Scenario {
   difficulty?: "beginner" | "intermediate" | "advanced";
   youAre?: "home" | "away";
   attackDir?: "left" | "right";
+  // 7v7: draw the two build-out lines (on the thirds) on the board.
+  buildoutLines?: boolean;
   question: string;
   instruction?: string;
   optimalNote?: string; // shown when the answer is revealed/correct
