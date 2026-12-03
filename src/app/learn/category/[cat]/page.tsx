@@ -5,7 +5,7 @@ import { use } from "react";
 import Link from "next/link";
 import { BackButton } from "@/components/ui/BackButton";
 import { CourseCard } from "@/components/lessons/CourseCard";
-import { COURSES, COURSE_CATEGORIES } from "@/data/lessons";
+import { COURSES, COURSE_CATEGORIES, isEditOfBuiltin } from "@/data/lessons";
 import { useGameStore } from "@/stores/gameStore";
 import { useAuth } from "@/lib/auth/AuthProvider";
 
@@ -13,6 +13,7 @@ export default function CategoryPage({ params }: { params: Promise<{ cat: string
   const { cat } = use(params);
   const completed = useGameStore((s) => s.progress.completedLessons) ?? [];
   const { role } = useAuth();
+  const customLessons = useGameStore((s) => s.customLessons) ?? [];
   const group = COURSE_CATEGORIES.find((c) => c.id === cat);
 
   if (!group) {
@@ -24,6 +25,7 @@ export default function CategoryPage({ params }: { params: Promise<{ cat: string
     );
   }
   const courses = COURSES.filter((c) => c.category === group.id);
+  const extra = customLessons.filter((l) => !isEditOfBuiltin(l.id) && l.learnCategory === group.id);
 
   return (
     <main className="flex-1 flex flex-col items-center p-4">
@@ -37,6 +39,20 @@ export default function CategoryPage({ params }: { params: Promise<{ cat: string
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
           {courses.map((course) => <CourseCard key={course.id} course={course} completed={completed} isMaster={role === "master"} />)}
         </div>
+
+        {extra.length > 0 && (
+          <div className="mt-7">
+            <h2 className="font-[Fredoka] font-semibold text-xl text-[#16241c] mb-2">More {group.title} lessons</h2>
+            <div className="flex flex-col gap-2">
+              {extra.map((l) => (
+                <Link key={l.id} href={`/learn/${l.id}`} className="flex items-center justify-between gap-2 rounded-xl bg-white border border-[rgba(20,60,35,.1)] shadow-sm px-4 py-3 hover:border-[#2E6FE0]">
+                  <span className="text-sm font-bold text-[#16241c] truncate">{l.title}</span>
+                  <span className="shrink-0 text-[11px] font-semibold text-[#5d6f63]">{completed.includes(l.id) ? "✓ done" : `${l.steps.length} steps`}</span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </main>
   );

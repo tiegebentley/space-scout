@@ -16,14 +16,14 @@ import { MatchSetupControls } from "@/components/game/MatchSetupControls";
 import { LessonPlayer } from "@/components/lessons/LessonPlayer";
 import { useGameStore } from "@/stores/gameStore";
 import { useAuth } from "@/lib/auth/AuthProvider";
-import { getLesson } from "@/data/lessons";
+import { getLesson, COURSE_CATEGORIES } from "@/data/lessons";
 import { W, H, JERSEY_NUMBERS, ROLE_LABELS } from "@/engine/constants";
 import { BUILTIN_PRESETS } from "@/data/zonePresets";
 
 // Jersey-number label for a role key, e.g. "hold" → "#6 Holding Mid (6)".
 const roleLabel = (r: string) => `#${JERSEY_NUMBERS[r] ?? "?"} ${ROLE_LABELS[r] ?? r}`;
 const OBJ_ROLES = ["gk", "hold", "lw", "rw", "fwd", "am", "lcb", "rcb", "lcm", "rcm"];
-import type { BoardObject, Scenario, Zone, Lesson, Choice, InfoCard, LessonStep, ScenarioObjective, SsgGoal } from "@/types/lessons";
+import type { BoardObject, Scenario, Zone, Lesson, Choice, InfoCard, LessonStep, ScenarioObjective, SsgGoal, CourseCategory } from "@/types/lessons";
 import type { SsgConfig } from "@/engine/ssg/types";
 import { SSG_PRESETS, sanitizeSsg, ssgSummary } from "@/engine/ssg/presets";
 import { SsgPreview } from "@/components/ssg/SsgPreview";
@@ -338,6 +338,7 @@ function AuthorEditor() {
   const editParam = searchParams.get("edit");
 
   const [title, setTitle] = useState("My Lesson");
+  const [learnCat, setLearnCat] = useState<CourseCategory | "">("");
   const [scenarios, setScenarios] = useState<DraftScenario[]>([blankScenario()]);
   const [idx, setIdx] = useState(0);
   const [tool, setTool] = useState<AuthorTool>({ kind: "select" });
@@ -387,6 +388,7 @@ function AuthorEditor() {
     if (own) {
       // Editing a saved lesson (a fresh custom one, or a saved fork of a built-in).
       setTitle(own.title);
+      setLearnCat(own.learnCategory ?? "");
       setEditingOwnId(own.id);
       setForkedFromBuiltin(builtin ? editParam : null);
     } else {
@@ -593,9 +595,10 @@ function AuthorEditor() {
       description: base?.description ?? "Custom lesson",
       difficulty: base?.difficulty ?? "beginner",
       category: base?.category ?? "custom",
+      ...(!forkedFromBuiltin && learnCat ? { learnCategory: learnCat } : {}),
       steps: scenarios.map((d) => draftToStep(d)),
     };
-  }, [title, scenarios, editingOwnId, forkedFromBuiltin]);
+  }, [title, learnCat, scenarios, editingOwnId, forkedFromBuiltin]);
 
   const onSave = () => {
     const lesson = buildLesson(true);
@@ -646,6 +649,7 @@ function AuthorEditor() {
           drafts = scns.map(scenarioToDraft);
         }
         if (d.title) setTitle(d.title);
+        if (d.lesson?.learnCategory) setLearnCat(d.lesson.learnCategory);
         setScenarios(drafts); seedHistory(drafts); setIdx(0); setSelectedId(null);
         setEditingOwnId(null); // imported = a new lesson
         toast(`Imported ${drafts.length} steps`);
@@ -800,6 +804,22 @@ function AuthorEditor() {
 
         <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Lesson title"
           className="w-full rounded-xl border-2 border-[rgba(20,60,35,.12)] px-3 py-2 font-[Fredoka] font-bold text-lg mb-3" />
+
+        {/* Where this lesson is listed on the Learn page. Course lessons stay in their course. */}
+        {!forkedFromBuiltin && (
+          <div className="flex items-center gap-2 mb-3 flex-wrap">
+            <span className="text-[11px] font-extrabold tracking-wide text-[#5d6f63] uppercase">Learn category</span>
+            <div className="flex flex-wrap gap-1.5">
+              {([["", "None"], ...COURSE_CATEGORIES.map((c) => [c.id, c.title])] as [string, string][]).map(([id, label]) => (
+                <button key={id || "none"} type="button" onClick={() => setLearnCat(id as CourseCategory | "")}
+                  className={clsx("rounded-full px-3 py-1.5 text-xs font-extrabold border-2 cursor-pointer",
+                    learnCat === id ? "bg-[#1F6E3D] border-[#1F6E3D] text-white" : "bg-white border-[rgba(20,60,35,.15)] text-[#33433a]")}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Editing a course lesson — your saved version becomes the active one. */}
         {forkedFromBuiltin && (

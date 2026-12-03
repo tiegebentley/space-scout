@@ -133,6 +133,8 @@ export interface Lesson {
   description: string;
   difficulty?: "beginner" | "intermediate" | "advanced";
   category?: string;
+  // Custom lessons only: which Learn group (3v3, 5v5, 7v7, Positions) lists it.
+  learnCategory?: CourseCategory;
   steps: LessonStep[];
 }
 

@@ -24,7 +24,7 @@ export function LessonPlayer({ lesson, progressId }: { lesson: Lesson; progressI
   const pid = progressId ?? lesson.id;
   // Back returns to the lesson's course (or Learn for standalone lessons).
   const ownCourse = courseForLesson(pid);
-  const backHref = ownCourse ? `/learn/course/${ownCourse.id}` : "/learn";
+  const backHref = ownCourse ? `/learn/course/${ownCourse.id}` : lesson.learnCategory ? `/learn/category/${lesson.learnCategory}` : "/learn";
   const router = useRouter();
   const searchParams = useSearchParams();
   const setMatchConfig = useGameStore((s) => s.setMatchConfig);

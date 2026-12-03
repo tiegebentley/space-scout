@@ -67,7 +67,7 @@ export default function LearnPage() {
                 <div key={l.id} className="flex items-center gap-2 rounded-xl bg-white border border-[rgba(20,60,35,.1)] shadow-sm px-4 py-3">
                   <Link href={`/learn/${l.id}`} className="flex-1 min-w-0">
                     <p className="text-sm font-bold text-[#16241c] truncate">{l.title}</p>
-                    <p className="text-[11px] font-semibold text-[#5d6f63]">{l.steps.filter((s) => s.kind === "scenario").length} scenarios{completed.includes(l.id) ? " · ✓ done" : ""}</p>
+                    <p className="text-[11px] font-semibold text-[#5d6f63]">{COURSE_CATEGORIES.find((c) => c.id === l.learnCategory)?.title ?? "No category"} · {l.steps.filter((s) => s.kind === "scenario").length} scenarios{completed.includes(l.id) ? " · ✓ done" : ""}</p>
                   </Link>
                   {can("lesson:editOwnCustom") && <>
                     <Link href={`/author?edit=${l.id}`} className="shrink-0 rounded-lg bg-[#2E6FE0] text-white text-[11px] font-extrabold px-2.5 py-1.5">Edit</Link>
