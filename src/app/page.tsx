@@ -38,10 +38,17 @@ export default function HomePage() {
       <div className="w-full max-w-md">
         {/* Account bar (top inset handled globally by `main` padding). */}
         <div className="flex items-center justify-between mb-4 text-xs">
-          <Link href="/account" className="font-bold text-[#5d6f63] hover:text-[#16241c]" title="Account & settings">
-            ⚙ {displayName ?? "Account"}
-            {role && <span className="ml-2 rounded-full bg-[#16241c] text-white px-2 py-0.5 font-extrabold uppercase tracking-wide">{ROLE_LABEL[role]}</span>}
-          </Link>
+          <span className="flex items-center gap-2 min-w-0">
+            <Link href="/account" title={`Account & settings${displayName ? ` for ${displayName}` : ""}`}
+              className="inline-flex items-center gap-1.5 h-9 pl-2.5 pr-3.5 rounded-full bg-white border-2 border-[#2B8A4E] text-[#1F6E3D] text-sm font-extrabold shadow-sm hover:bg-[#2B8A4E] hover:text-white transition-colors">
+              <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="3" />
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+              </svg>
+              Settings
+            </Link>
+            {role && <span className="rounded-full bg-[#16241c] text-white px-2 py-0.5 font-extrabold uppercase tracking-wide">{ROLE_LABEL[role]}</span>}
+          </span>
           <span className="flex items-center gap-3">
             <Link href="/subscribe" className="font-bold text-[#2E6FE0] hover:underline">
               {plan?.status === "paid" ? "My plan" : role === "coach" || role === "master" ? "Team plan" : plan?.status === "trial" || plan?.status === "expired" ? "Subscribe" : "My plan"}
