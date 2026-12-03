@@ -105,7 +105,7 @@ export type GameState = "live" | "dead" | "celebrate";
 export type Possession = "us" | "them";
 
 export interface Restart {
-  type: "kickoff" | "throwin" | "goalkick" | "corner" | "goal";
+  type: "kickoff" | "throwin" | "goalkick" | "corner" | "goal" | "freekick";
   team: "us" | "them";
   x: number;
   y: number;
@@ -173,6 +173,10 @@ export interface MatchConfig {
   aiDifficulty: "easy" | "medium" | "hard" | "elite";
   defensivePressure?: DefensivePressure;
   buildoutLines?: boolean;
+  // Offside rule on/off (off by default), and whether the offside line is drawn
+  // (a dotted yellow line level with the second-to-last defender, GK included).
+  offside?: boolean;
+  offsideLine?: boolean;
   userRole?: string;
   tacticId?: string;     // YOUR team's tactic
   oppTacticId?: string;  // opponent's tactic

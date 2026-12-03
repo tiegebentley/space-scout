@@ -119,6 +119,8 @@ export class GameEngine {
 
   showBuildoutLines = false;
   showZoneEditor = false;
+  // A throw-in, goal kick or corner can't be offside: the taker's first pass is exempt.
+  private offsideExemptTaker: Player | null = null;
   wingerBounds = { lw: { ...WINGER_X_BOUNDS.lw }, rw: { ...WINGER_X_BOUNDS.rw } };
 
   keys: Record<string, boolean> = {};
@@ -880,7 +882,7 @@ export class GameEngine {
 
     const labels: Record<string, string> = {
       kickoff: "Kick off", throwin: "Throw-in",
-      goalkick: "Goal kick", corner: "Corner", goal: "GOAL!",
+      goalkick: "Goal kick", corner: "Corner", goal: "GOAL!", freekick: "Free kick",
     };
     this.emitPill(labels[r.type] || "Restart", r.team);
 
@@ -937,6 +939,8 @@ export class GameEngine {
       // every restart/rep instead of being dragged back to its formation spot.
       const authored = this.startPosFor(p);
       if (authored) { p.x = authored.x; p.y = authored.y; continue; }
+
+      if (r.type === "freekick") continue; // free kick: play on from where everyone stands
 
       if (r.type === "goalkick") {
         // On goalkicks: spread wide and find space to play out from the back
@@ -1178,6 +1182,7 @@ export class GameEngine {
     if (taker && taker !== this.you && type === "throwin") {
       taker.restartHoldTimer = 90; // ~1.5s — play it in, then rejoin from here
     }
+    this.offsideExemptTaker = taker && (type === "throwin" || type === "goalkick" || type === "corner") ? taker : null;
 
     // Restarts begin with a PASS, not a dribble — corners, goal kicks and
     // kickoffs all play a first ball to a teammate. We skip the auto-pass only
@@ -1295,6 +1300,7 @@ export class GameEngine {
   }
 
   private winBall(p: Player) {
+    this.offsideExemptTaker = null;
     const loser = this.ball.owner;
     this.emitCoach(
       p.side === "us"
@@ -1375,6 +1381,57 @@ export class GameEngine {
 
   private attackDir(side: "us" | "them"): number {
     return side === "us" ? -1 : 1;
+  }
+
+  // ---------- Offside ----------
+  /** y of the second-to-last defender (GK included) facing `attSide`'s attack. */
+  private secondLastDefenderY(attSide: "us" | "them"): number | null {
+    const defs = attSide === "us" ? this.teamThem : this.teamUs;
+    if (defs.length < 2) return null;
+    // Blues attack up (toward TOP): the "last" defenders have the smallest y.
+    const ys = defs.map((p) => p.y).sort((a, b) => (attSide === "us" ? a - b : b - a));
+    return ys[1];
+  }
+
+  /** Where the drawn offside line sits: level with the second-to-last defender, never in the attackers' own half. */
+  get offsideLineY(): number | null {
+    if (!this.config.offside || this.config.offsideLine === false) return null;
+    const y = this.secondLastDefenderY(this.poss);
+    if (y == null) return null;
+    return this.poss === "us" ? Math.min(y, H / 2) : Math.max(y, H / 2);
+  }
+
+  /** In an offside position when a pass is played: in the opponents' half, ahead of the ball AND of the second-to-last defender. */
+  private isOffsidePosition(p: Player, passer: Player): boolean {
+    if (!this.config.offside || p.side !== passer.side || p.gk) return false;
+    const line = this.secondLastDefenderY(p.side);
+    if (line == null) return false;
+    const TOL = 4; // level is onside
+    return p.side === "us"
+      ? p.y < H / 2 && p.y < line - TOL && p.y < passer.y - TOL
+      : p.y > H / 2 && p.y > line + TOL && p.y > passer.y + TOL;
+  }
+
+  /** Clamp an attacker's target so it stays level with the line (or the ball). */
+  private onsideY(p: Player, ty: number): number {
+    const line = this.secondLastDefenderY(p.side);
+    if (line == null) return ty;
+    const M = 6;
+    if (p.side === "us") return Math.max(ty, Math.min(line, this.ball.y, H / 2) + M);
+    return Math.min(ty, Math.max(line, this.ball.y, H / 2) - M);
+  }
+
+  private callOffside(p: Player) {
+    const defending: "us" | "them" = p.side === "us" ? "them" : "us";
+    this.ball.flying = false;
+    this.ball.onArrive = null;
+    this.setRestart({ type: "freekick", team: defending, x: clamp(p.x, L + 10, R - 10), y: clamp(p.y, TOP + 10, BOT - 10) });
+    this.emitPill("Offside!", defending);
+    this.emitCoach(p === this.you
+      ? "Offside! You were past the last defender when the pass was played. Stay level with the yellow line, then time your run."
+      : p.side === "us"
+        ? "Offside — our player was too far forward when the pass was played. Free kick to Reds."
+        : "Reds were caught offside. Free kick to you!");
   }
 
   private availability(p: { x: number; y: number; side: "us" | "them"; gk?: boolean }, from: Position & { side?: string }): number {
@@ -1719,6 +1776,8 @@ export class GameEngine {
 
       tx = clamp(tx, L + 10, R - 10);
       ty = clamp(ty, TOP + 10, BOT - 10);
+      // With offside on, attackers off the ball time their runs to stay onside.
+      if (attacking && this.config.offside && m !== ballChaser) ty = this.onsideY(m, ty);
 
       const backoff = m.backoff && m.backoff > 0;
       if (backoff) m.backoff!--;
@@ -2618,6 +2677,14 @@ export class GameEngine {
   }
 
   private launchBall(from: Player, tx: number, ty: number, kind: "pass" | "shot", toPlayer?: Player | null) {
+    // Offside is judged at the moment the pass is played. The taker of a throw-in,
+    // goal kick or corner is exempt on that first pass.
+    const exempt = this.offsideExemptTaker === from;
+    if (kind === "pass") this.offsideExemptTaker = null;
+    const offsideAtPass = kind === "pass" && !exempt && !!toPlayer && this.isOffsidePosition(toPlayer, from);
+    // AI passers look for onside teammates; a pass to YOU still goes, so if you
+    // drift offside you get caught (that's the lesson).
+    if (offsideAtPass && from !== this.you && toPlayer !== this.you) return;
     // Pass accuracy: every pass carries a little error that grows with distance
     // and with pressure on the passer. A wayward pass doesn't reach its man — it
     // runs loose, and if a Red gets there first it's a turnover.
@@ -2669,6 +2736,10 @@ export class GameEngine {
       const reach = toPlayer === this.you ? 34 : toPlayer?.gk ? 60 : 24;
       if (toPlayer && dist(toPlayer, this.ball) > reach) {
         this.looseBall(from);
+        return;
+      }
+      if (toPlayer && offsideAtPass) {
+        this.callOffside(toPlayer);
         return;
       }
       if (toPlayer) {
@@ -3105,6 +3176,7 @@ export class GameEngine {
       goalkick: r.team === "us" ? "Our goal kick. Drop into space to receive." : "Reds goal kick — press high or hold your shape.",
       corner: r.team === "us" ? "Our corner! Find a pocket of space in the box." : "Defending a corner — mark a Red and watch the ball.",
       goal: "",
+      freekick: "", // the offside call writes its own message
     };
     if (msgs[r.type]) this.emitCoach(msgs[r.type]);
   }

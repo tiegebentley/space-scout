@@ -30,12 +30,32 @@ export function renderFrame(ctx: CanvasRenderingContext2D, engine: GameEngine) {
   // pitch stays clean. The rules still fully govern movement (clampToZoneRules /
   // roamInZone in the engine); only their visual overlay is gated to the editor.
   if (engine.showZoneEditor) drawZoneRules(ctx, engine);
+  drawOffsideLine(ctx, engine);
   drawPassLane(ctx, engine);
   drawKeepers(ctx, engine);
   drawOutfield(ctx, engine);
   drawYou(ctx, engine);
   drawBall(ctx, engine);
   if ((engine as any).countdownPhase) drawCountdown(ctx, (engine as any).countdownPhase);
+}
+
+// Offside line: a dotted yellow line across the pitch, level with the
+// second-to-last defender (GK included) of the team defending right now.
+// Only drawn when offside is on and the line is set to visible.
+function drawOffsideLine(ctx: CanvasRenderingContext2D, engine: GameEngine) {
+  const y = engine.offsideLineY;
+  if (y == null) return;
+  ctx.save();
+  ctx.setLineDash([10, 8]);
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = "rgba(255, 214, 10, 0.95)";
+  ctx.shadowColor = "rgba(0,0,0,0.35)";
+  ctx.shadowBlur = 3;
+  ctx.beginPath();
+  ctx.moveTo(L, y);
+  ctx.lineTo(R, y);
+  ctx.stroke();
+  ctx.restore();
 }
 
 // Pulse phase for the receive-zone highlight. Advanced once per rendered frame

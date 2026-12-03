@@ -99,6 +99,35 @@ export function MatchSetupControls({ value, onChange, disabled = false }: Props)
         </div>
       </div>
 
+      {/* Offside */}
+      <div>
+        <p className="text-xs font-extrabold tracking-wide text-[#5d6f63] mb-2.5">OFFSIDE</p>
+        <div className="grid grid-cols-2 gap-2">
+          {([[false, "Off"], [true, "On"]] as const).map(([v, label]) => (
+            <button key={label} onClick={() => onChange({ offside: v })}
+              className={clsx("rounded-xl py-3 border-2 font-[Fredoka] font-semibold text-sm cursor-pointer transition-all",
+                !!value.offside === v ? "border-[#2B8A4E] bg-[#eafaef] shadow-md" : "border-[rgba(20,60,35,.1)] bg-white hover:border-[#2B8A4E]/40")}>
+              {label}
+            </button>
+          ))}
+        </div>
+        {value.offside && (
+          <>
+            <p className="text-xs font-extrabold tracking-wide text-[#5d6f63] mt-3.5 mb-2.5">SHOW OFFSIDE LINE</p>
+            <div className="grid grid-cols-2 gap-2">
+              {([[true, "Show"], [false, "Hide"]] as const).map(([v, label]) => (
+                <button key={label} onClick={() => onChange({ offsideLine: v })}
+                  className={clsx("rounded-xl py-3 border-2 font-[Fredoka] font-semibold text-sm cursor-pointer transition-all",
+                    (value.offsideLine !== false) === v ? "border-[#2B8A4E] bg-[#eafaef] shadow-md" : "border-[rgba(20,60,35,.1)] bg-white hover:border-[#2B8A4E]/40")}>
+                  {label}
+                </button>
+              ))}
+            </div>
+            <p className="text-[11px] font-semibold text-[#5d6f63] mt-2">A dotted yellow line follows the second-to-last defender (keeper included).</p>
+          </>
+        )}
+      </div>
+
       {/* AI difficulty */}
       <div>
         <p className="text-xs font-extrabold tracking-wide text-[#5d6f63] mb-2.5">DEFENDER DIFFICULTY</p>
