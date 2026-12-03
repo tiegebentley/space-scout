@@ -803,8 +803,21 @@ export class GameEngine {
       // Seed at the fixed point if given, else a sensible default. For a throw-in
       // with no authored point, default to the LEFT sideline at mid-depth in our
       // build-up half. setRestart() normalizes type/team/point + sideline snap.
-      const x = setup.restartX ?? (setup.forcedRestart === "throwin" ? L + 18 : W / 2);
-      const y = setup.restartY ?? (team === "us" ? H * 0.62 : H * 0.38);
+      // Default spot per restart type (an authored restartX/restartY wins).
+      // Blues attack UP: our goal is at BOT, theirs at TOP.
+      let dx: number, dy: number;
+      switch (setup.forcedRestart) {
+        case "goalkick": // edge of the taking team's own goal area (same as a natural goal kick)
+          dx = W / 2; dy = team === "us" ? BOT - 40 : TOP + 40; break;
+        case "corner": // the opponent's corner (left side by default)
+          dx = L + 18; dy = team === "us" ? TOP + 18 : BOT - 18; break;
+        case "kickoff":
+          dx = W / 2; dy = H / 2; break;
+        default: // throw-in: LEFT sideline at mid-depth in the taking team's build-up half
+          dx = L + 18; dy = team === "us" ? H * 0.62 : H * 0.38;
+      }
+      const x = setup.restartX ?? dx;
+      const y = setup.restartY ?? dy;
       this.setRestart({ type: setup.forcedRestart, team, x, y }, true);
     } else {
       this.setRestart({ type: "kickoff", team: "us", x: W / 2, y: H / 2 });

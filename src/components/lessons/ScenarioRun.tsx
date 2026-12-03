@@ -73,6 +73,17 @@ export function ScenarioRun({ matchConfig, objective, onComplete, onRetry }: Pro
       return;
     }
 
+    // Rep-based with an event-count objective (passes, goals, win-backs, held
+    // possession): the pure tracker's count is authoritative and accumulates
+    // across reps — the rep timer just keeps re-serving the restart. Only
+    // receiveInZone uses the one-credit-per-rep scoring below.
+    if (objective.type !== "receiveInZone") {
+      progressRef.current = next.progress;
+      setObj(next);
+      if (next.done && !completedRef.current) { completedRef.current = true; onComplete(); }
+      return;
+    }
+
     // Rep-based: progress = number of reps that SCORED. We detect the receive
     // DIRECTLY off the possession event here rather than from the pure tracker —
     // the tracker counts raw receives and freezes once it hits its own target
@@ -107,14 +118,14 @@ export function ScenarioRun({ matchConfig, objective, onComplete, onRetry }: Pro
   useEffect(() => {
     const id = setInterval(() => {
       const next = tracker.current.onTick(100);
-      // For rep-based scenarios the rep count (in onEvent) owns the displayed
-      // progress, so don't clobber it with the tracker's raw count here. The
-      // tracker tick only matters for time-based objectives (keepPossession/
-      // winBack), which aren't rep-based.
-      if (!repActive) {
+      // For receiveInZone reps the rep count (in onEvent) owns the displayed
+      // progress, so don't clobber it with the tracker's raw count here. Every
+      // other objective (incl. time-based keepPossession / winBack) reads the
+      // tracker, rep-based or not.
+      if (!repActive || objective.type !== "receiveInZone") {
         setObj(next);
         if (next.done && !completedRef.current) { completedRef.current = true; onComplete(); return; }
-        return;
+        if (!repActive) return;
       }
       // Per-rep countdown: ticks only while the ball is LIVE (so neither the
       // dead-ball "get set" pause NOR the enter-zone wait burns the rep clock).
@@ -127,7 +138,7 @@ export function ScenarioRun({ matchConfig, objective, onComplete, onRetry }: Pro
       }
     }, 100);
     return () => clearInterval(id);
-  }, [onComplete, repActive, started, resetRep]);
+  }, [onComplete, repActive, started, resetRep, objective.type]);
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
