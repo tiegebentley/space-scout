@@ -1,6 +1,7 @@
 "use client";
 // Subscribe / billing page: trial status, the player plan, the coach team plan,
 // and "Manage billing" (Stripe portal: cancel, change card, invoices).
+import { BackButton } from "@/components/ui/BackButton";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -62,7 +63,7 @@ function Subscribe() {
   return (
     <main className="flex-1 flex flex-col items-center p-4">
       <div className="w-full max-w-xl">
-        <Link href="/" className="text-xs font-extrabold text-[#5d6f63] hover:underline">← Home</Link>
+        <BackButton href="/" label="Home" />
         <h1 className="font-[Fredoka] font-bold text-3xl text-[#16241c] mt-2 mb-1">
           {a?.status === "expired" ? "Your free trial has ended" : "Your plan"}
         </h1>

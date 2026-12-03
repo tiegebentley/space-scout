@@ -1,6 +1,7 @@
 "use client";
 // Account & settings: profile (name, email), password, plan, teams, sign out,
 // and delete account.
+import { BackButton } from "@/components/ui/BackButton";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -126,7 +127,7 @@ function Account() {
   return (
     <main className="flex-1 flex flex-col items-center p-4">
       <div className="w-full max-w-xl">
-        <Link href="/" className="text-xs font-extrabold text-[#5d6f63] hover:underline">← Home</Link>
+        <BackButton href="/" label="Home" />
         <h1 className="font-[Fredoka] font-bold text-3xl text-[#16241c] mt-2 mb-1">Account</h1>
         <p className="text-sm font-bold text-[#5d6f63] mb-5">
           Signed in as {user?.email}

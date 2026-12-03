@@ -1,4 +1,5 @@
 "use client";
+import { BackButton } from "@/components/ui/BackButton";
 import { useRef, useState, useCallback, useEffect } from "react";
 import { TapButton } from "@/components/ui/TapButton";
 import { GameCanvas } from "./GameCanvas";
@@ -134,9 +135,7 @@ export function DrillView({ drill, onExit }: DrillViewProps) {
       {/* Header */}
       <header className="flex items-center justify-between gap-3 px-4 py-2.5 bg-gradient-to-r from-[#1F6E3D] to-[#2B8A4E] text-white">
         <div className="flex items-center gap-2.5">
-          <TapButton onTap={onExit} className="text-white/80 hover:text-white font-bold text-sm">
-            &larr;
-          </TapButton>
+          <BackButton onTap={onExit} label="Drills" tone="dark" />
           <div>
             <h1 className="font-[Fredoka] font-semibold text-lg leading-tight">{drill.name}</h1>
             <p className="text-[10.5px] opacity-85 font-bold -mt-0.5 tracking-wide uppercase">

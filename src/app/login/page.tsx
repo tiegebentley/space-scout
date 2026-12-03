@@ -1,4 +1,5 @@
 "use client";
+import { BackButton } from "@/components/ui/BackButton";
 import { Suspense, useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { getSupabaseBrowser } from "@/lib/supabase/client";
@@ -184,6 +185,13 @@ function LoginInner() {
 
   return (
     <main className="flex-1 flex flex-col items-center justify-center p-4">
+      {(mode === "forgot" || !inApp) && (
+        <div className="w-full max-w-sm mb-2">
+          {mode === "forgot"
+            ? <BackButton label="Sign in" onTap={() => { setMode("login"); setErr(null); setInfo(null); }} />
+            : <BackButton label="Website" href="https://thesocceriqlab.com" />}
+        </div>
+      )}
       <div className="w-full max-w-sm bg-white rounded-2xl shadow-lg border border-[rgba(20,60,35,.08)] p-6">
         <div className="text-center mb-5">
           <div className="text-3xl">&#9917;</div>
@@ -246,12 +254,7 @@ function LoginInner() {
           </button>
         </form>
 
-        {mode === "forgot" ? (
-          <button onClick={() => { setMode("login"); setErr(null); setInfo(null); }}
-            className="w-full mt-3 text-xs font-bold text-[#2E6FE0] hover:underline cursor-pointer">
-            &larr; Back to sign in
-          </button>
-        ) : (
+        {mode === "forgot" ? null : (
           <button onClick={() => { setMode(mode === "login" ? "signup" : "login"); setErr(null); setInfo(null); }}
             className="w-full mt-3 text-xs font-bold text-[#2E6FE0] hover:underline cursor-pointer">
             {mode === "login" ? "No account? Sign up" : "Have an account? Sign in"}

@@ -3,6 +3,7 @@
 // roster, and schedule training sessions — players are emailed when a session is
 // scheduled and reminded the day of. Players: join a team with a code and see
 // their upcoming training.
+import { BackButton } from "@/components/ui/BackButton";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { clsx } from "clsx";
@@ -99,7 +100,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   return (
     <main className="flex-1 flex flex-col items-center p-4">
       <div className="w-full max-w-xl">
-        <Link href="/" className="inline-flex items-center gap-1.5 text-sm font-bold text-[#5d6f63] mb-4 hover:text-[#1F6E3D]">← Home</Link>
+        <BackButton href="/" label="Home" className="mb-4" />
         <h1 className="font-[Fredoka] font-bold text-2xl text-[#16241c] mb-4">Team &amp; Training</h1>
         {children}
       </div>

@@ -1,6 +1,6 @@
 "use client";
+import { BackButton } from "@/components/ui/BackButton";
 import { useState } from "react";
-import Link from "next/link";
 import { clsx } from "clsx";
 import { DrillView } from "@/components/game/DrillView";
 import { getDrill, DRILLS } from "@/engine/drills";
@@ -98,9 +98,7 @@ export default function DrillsPage() {
 
   return (
     <main className="flex-1 p-4 max-w-2xl mx-auto w-full">
-      <Link href="/" className="inline-flex items-center gap-1.5 text-sm font-bold text-[#5d6f63] mb-4 hover:text-[#1F6E3D]">
-        &larr; Home
-      </Link>
+      <BackButton href="/" label="Home" className="mb-4" />
 
       <h1 className="font-[Fredoka] font-bold text-2xl text-[#16241c] mb-1">Tactical Drills</h1>
       <p className="text-sm font-semibold text-[#5d6f63] mb-6">Master one skill at a time. Earn stars and XP.</p>

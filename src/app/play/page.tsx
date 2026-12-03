@@ -1,9 +1,9 @@
 "use client";
+import { BackButton } from "@/components/ui/BackButton";
 import { useState, useCallback, useMemo, useEffect, useRef } from "react";
 import { MatchView } from "@/components/game/MatchView";
 import { ZonePitchEditor } from "@/components/game/ZonePitchEditor";
 import { useGameStore } from "@/stores/gameStore";
-import Link from "next/link";
 import { clsx } from "clsx";
 import { FORMATIONS, DEFAULT_USER_ROLE, JERSEY_NUMBERS, ROLE_LABELS } from "@/engine/constants";
 import { MatchSetupControls } from "@/components/game/MatchSetupControls";
@@ -341,7 +341,7 @@ export default function PlayPage() {
   if (!selecting) {
     return (
       <main className="flex-1 flex items-center justify-center p-2 lg:p-4">
-        <MatchView />
+        <MatchView onBack={() => setSelecting(true)} />
       </main>
     );
   }
@@ -349,9 +349,7 @@ export default function PlayPage() {
   return (
     <main className="flex-1 flex items-center justify-center p-4">
       <div className="w-full max-w-md">
-        <Link href="/" className="inline-flex items-center gap-1.5 text-sm font-bold text-[#5d6f63] mb-6 hover:text-[#1F6E3D]">
-          &larr; Home
-        </Link>
+        <BackButton href="/" label="Home" className="mb-6" />
 
         <h1 className="font-[Fredoka] font-bold text-2xl text-[#16241c] mb-6">Choose your match</h1>
 

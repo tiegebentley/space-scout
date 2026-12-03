@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import { BackButton } from "@/components/ui/BackButton";
 import { useGameStore, LEVEL_NAMES } from "@/stores/gameStore";
 
 export default function ProgressPage() {
@@ -12,9 +12,7 @@ export default function ProgressPage() {
 
   return (
     <main className="flex-1 p-4 max-w-lg mx-auto w-full">
-      <Link href="/" className="inline-flex items-center gap-1.5 text-sm font-bold text-[#5d6f63] mb-4 hover:text-[#1F6E3D]">
-        &larr; Home
-      </Link>
+      <BackButton href="/" label="Home" className="mb-4" />
 
       <h1 className="font-[Fredoka] font-bold text-2xl text-[#16241c] mb-6">My Progress</h1>
 

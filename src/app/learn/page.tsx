@@ -2,6 +2,7 @@
 // Learn home — a GRID of course cards (lab style). Click a course to open its
 // lesson list at /learn/course/<id>. Authored lessons get their own "Your
 // Lessons" section with Edit/Delete. Course cards show completion progress.
+import { BackButton } from "@/components/ui/BackButton";
 import Link from "next/link";
 import { clsx } from "clsx";
 import { COURSES, LESSONS, isEditOfBuiltin, canAccessCourse } from "@/data/lessons";
@@ -29,7 +30,7 @@ export default function LearnPage() {
     <main className="flex-1 flex flex-col items-center p-4">
       <div className="w-full max-w-2xl">
         <div className="flex items-center justify-between mb-4">
-          <Link href="/" className="text-xs font-extrabold text-[#5d6f63] hover:underline">← Home</Link>
+          <BackButton href="/" label="Home" />
         </div>
         <div className="flex items-center justify-between mb-1">
           <h1 className="font-[Fredoka] font-bold text-3xl text-[#16241c]">Learn</h1>

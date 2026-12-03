@@ -4,6 +4,7 @@
 // a space-scout match config and routes to /play. Tracks per-scenario correctness
 // for a score, shows a finish summary with a % + Retry, and records completion
 // (+ best score) in the store.
+import { BackButton } from "@/components/ui/BackButton";
 import { useMemo, useState, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -192,7 +193,7 @@ export function LessonPlayer({ lesson, progressId }: { lesson: Lesson; progressI
       <div className={clsx("w-full", step.kind === "scenario" || step.kind === "live-scenario" ? "max-w-5xl" : "max-w-xl")} data-step={step.kind}>
         {/* Header + progress */}
         <div className="flex items-center justify-between mb-2">
-          <Link href="/learn" className="text-xs font-extrabold text-[#5d6f63] hover:underline">← Lessons</Link>
+          <BackButton href="/learn" label="Lessons" />
           <div className="flex items-center gap-3">
             {scenarioCount > 0 && (
               <span className="text-xs font-extrabold text-[#2B8A4E]">Score {score}/{scenarioCount}</span>

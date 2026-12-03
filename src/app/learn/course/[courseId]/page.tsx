@@ -2,6 +2,7 @@
 // Course detail — the lesson list for one course (reached from a course card on
 // /learn). Built lessons are playable; others show "coming soon". Built-in
 // lessons carry an Edit button that forks an editable copy into the author.
+import { BackButton } from "@/components/ui/BackButton";
 import { use } from "react";
 import Link from "next/link";
 import { clsx } from "clsx";
@@ -64,7 +65,7 @@ export default function CoursePage({ params }: { params: Promise<{ courseId: str
   return (
     <main className="flex-1 flex flex-col items-center p-4">
       <div className="w-full max-w-xl">
-        <Link href="/learn" className="text-xs font-extrabold text-[#5d6f63] hover:underline">← Courses</Link>
+        <BackButton href="/learn" label="Courses" />
         <div className="flex items-center gap-2 mt-2 mb-1">
           <span className="text-2xl">{course.icon}</span>
           <h1 className="font-[Fredoka] font-bold text-2xl text-[#16241c]">{course.title}</h1>

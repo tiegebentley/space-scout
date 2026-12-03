@@ -5,6 +5,7 @@
 // arrow (arrow), or pick info players (info), write the question/explanation,
 // page through multiple scenarios, test-play, and save/export/import. Custom
 // lessons persist in the store and appear under "Your Lessons" on /learn.
+import { BackButton } from "@/components/ui/BackButton";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -793,7 +794,7 @@ function AuthorEditor() {
       <div className="w-full max-w-6xl">
         {/* Top bar */}
         <div className="flex items-center justify-between mb-3">
-          <Link href="/learn" className="text-xs font-extrabold text-[#5d6f63] hover:underline">← Lessons</Link>
+          <BackButton href="/learn" label="Lessons" />
           <span className="text-xs font-extrabold tracking-wide text-[#5d6f63]">{editParam ? "EDITING" : "AUTHOR"}</span>
         </div>
 

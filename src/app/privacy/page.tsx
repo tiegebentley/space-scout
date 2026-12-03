@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { BackButton } from "@/components/ui/BackButton";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -11,12 +11,7 @@ const UPDATED = "June 20, 2026";
 export default function PrivacyPage() {
   return (
     <main className="flex-1 p-4 max-w-2xl mx-auto w-full">
-      <Link
-        href="/"
-        className="inline-flex items-center gap-1.5 text-sm font-bold text-[#5d6f63] mb-4 hover:text-[#1F6E3D]"
-      >
-        &larr; Home
-      </Link>
+      <BackButton href="/" label="Home" className="mb-4" />
 
       <h1 className="font-[Fredoka] font-bold text-3xl text-[#16241c] mb-2">
         Privacy Policy

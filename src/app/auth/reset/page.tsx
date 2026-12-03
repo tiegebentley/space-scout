@@ -1,4 +1,5 @@
 "use client";
+import { BackButton } from "@/components/ui/BackButton";
 import { Suspense, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { getSupabaseBrowser } from "@/lib/supabase/client";
@@ -108,6 +109,7 @@ function ResetInner() {
 
   return (
     <main className="flex-1 flex flex-col items-center justify-center p-4">
+      <div className="w-full max-w-sm mb-2"><BackButton href="/login" label="Sign in" /></div>
       <div className="w-full max-w-sm bg-white rounded-2xl shadow-lg border border-[rgba(20,60,35,.08)] p-6">
         <div className="text-center mb-5">
           <div className="text-3xl">&#9917;</div>
@@ -147,12 +149,6 @@ function ResetInner() {
           </form>
         )}
 
-        <div className="mt-4 pt-4 border-t border-[rgba(20,60,35,.1)] text-center">
-          <a href="/login"
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#5d6f63] hover:text-[#1F6E3D] hover:underline">
-            <span aria-hidden>&larr;</span> Back to sign in
-          </a>
-        </div>
       </div>
     </main>
   );

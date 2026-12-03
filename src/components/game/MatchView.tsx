@@ -1,6 +1,6 @@
 "use client";
+import { BackButton } from "@/components/ui/BackButton";
 import { useRef, useState, useCallback, useEffect } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { GameCanvas } from "./GameCanvas";
 import { Joystick } from "./Joystick";
@@ -18,13 +18,16 @@ import { SPEED_MAP } from "@/engine/constants";
 import { ALL_TACTICS } from "@/engine/tactics/presets";
 import { clsx } from "clsx";
 
-export function MatchView() {
+export function MatchView({ onBack }: { onBack?: () => void } = {}) {
   const router = useRouter();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const matchConfig = useGameStore((s) => s.matchConfig);
   // Set when this match was launched from a lesson's final "play" step — lets the
   // "Full time" overlay route back to the lesson's feedback/rating summary.
   const lessonReturn = matchConfig.lessonReturn;
+  // Back goes to the lesson that launched this match, else to match setup.
+  const backLabel = lessonReturn ? "Lesson" : "Setup";
+  const goBack = () => (lessonReturn ? router.push(`/learn/${lessonReturn.id}`) : onBack ? onBack() : router.push("/"));
   const addXp = useGameStore((s) => s.addXp);
   const recordMatch = useGameStore((s) => s.recordMatch);
 
@@ -160,14 +163,7 @@ export function MatchView() {
       {/* Header (top inset handled globally by `main` padding). */}
       <header className="flex items-center justify-between gap-2 sm:gap-3 px-2.5 sm:px-4 py-2 sm:py-2.5 bg-gradient-to-r from-[#1F6E3D] to-[#2B8A4E] text-white">
         <div className="flex items-center gap-2.5">
-          <Link
-            href="/"
-            title="Return to homepage"
-            className="shrink-0 flex items-center gap-1.5 rounded-[10px] bg-white/[.18] border border-white/[.3] text-white font-[Fredoka] font-bold text-sm px-3 h-[34px] hover:bg-white/[.3] transition-colors cursor-pointer"
-          >
-            <span className="text-base leading-none">&#8962;</span>
-            <span className="hidden sm:inline">Home</span>
-          </Link>
+          <BackButton onTap={goBack} label={backLabel} tone="dark" />
           <div className="hidden sm:block">
             <h1 className="font-[Fredoka] font-semibold text-lg leading-tight">Soccer IQ Lab</h1>
             <p className="text-[10.5px] opacity-85 font-bold -mt-0.5 tracking-wide">
@@ -235,6 +231,7 @@ export function MatchView() {
           {!started && !matchOver && (
             <div className="fixed lg:absolute inset-0 lg:inset-3 lg:rounded-xl flex items-start lg:items-center justify-center bg-[#123d24]/95 lg:bg-[rgba(11,40,22,.62)] backdrop-blur-sm text-center text-white px-4 pt-[max(env(safe-area-inset-top),20px)] pb-[max(env(safe-area-inset-bottom),20px)] lg:p-5 z-50 lg:z-20 overflow-y-auto overscroll-contain">
               <div className="bg-white/[.08] border border-white/[.2] rounded-2xl p-5 sm:p-6 lg:p-7 max-w-[420px] w-full my-auto">
+                <div className="text-left -mt-1 mb-2"><BackButton onTap={goBack} label={backLabel} tone="dark" /></div>
                 <h2 className="font-[Fredoka] font-semibold text-[24px] mb-3">
                   {matchConfig.format.toUpperCase()} Match
                 </h2>

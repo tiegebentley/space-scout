@@ -3,6 +3,7 @@
 // edit name / email / role / teams, set or reset passwords, and remove users.
 // Backed by /api/admin/users, which re-checks master server-side and uses the
 // service role for the privileged work.
+import { BackButton } from "@/components/ui/BackButton";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { clsx } from "clsx";
@@ -108,7 +109,7 @@ export default function AdminPage() {
   return (
     <main className="flex-1 flex flex-col items-center p-4">
       <div className="w-full max-w-2xl">
-        <Link href="/" className="text-xs font-extrabold text-[#5d6f63] hover:underline">← Home</Link>
+        <BackButton href="/" label="Home" />
         <div className="flex items-center justify-between gap-3 mt-2 mb-1">
           <h1 className="font-[Fredoka] font-bold text-3xl text-[#16241c]">Manage Users</h1>
           {!adding && (

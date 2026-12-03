@@ -1,9 +1,9 @@
 "use client";
 // Build-your-own small-sided game: numbers, neutrals, bumpers, box size, rules.
 // Live preview from the real engine setup. Save to this device or share a link.
+import { BackButton } from "@/components/ui/BackButton";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import Link from "next/link";
 import { SSG_PRESETS, decodeSsg, encodeSsg, sanitizeSsg, ssgSummary } from "@/engine/ssg/presets";
 import { DEFAULT_SSG } from "@/engine/ssg/SmallSidedEngine";
 import type { SsgConfig } from "@/engine/ssg/types";
@@ -39,7 +39,7 @@ function Builder() {
   return (
     <main className="flex-1 flex flex-col items-center p-4">
       <div className="w-full max-w-2xl">
-        <Link href="/games" className="text-xs font-extrabold text-[#5d6f63] hover:underline">← Games</Link>
+        <BackButton href="/games" label="Games" />
         <h1 className="font-[Fredoka] font-bold text-3xl text-[#16241c] mt-3">{editId ? "Edit game" : "Build a game"}</h1>
         <p className="text-sm font-bold text-[#5d6f63] mb-5">Set the numbers and rules — the preview shows exactly how it starts.</p>
 
