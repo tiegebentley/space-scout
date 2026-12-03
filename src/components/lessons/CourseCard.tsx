@@ -22,13 +22,18 @@ export function CourseCard({ course, completed, isMaster }: { course: Course; co
   if (course.comingSoon) {
     return (
       <div key={course.id} className="block" aria-disabled>
-        <div className="relative h-full flex flex-col gap-2 rounded-2xl bg-white border-2 border-[rgba(20,60,35,.1)] shadow-sm p-4 opacity-55 cursor-not-allowed select-none">
+        <div className="relative h-full min-h-[176px] flex flex-col gap-2 rounded-2xl bg-white border-2 border-[rgba(20,60,35,.1)] shadow-sm p-4 opacity-55 cursor-not-allowed select-none">
           <span className="absolute top-2.5 right-2.5 text-[9px] font-extrabold uppercase tracking-wide px-2 py-0.5 rounded bg-[#e8f0e6] text-[#5d6f63]">Coming Soon</span>
           <span className="text-3xl leading-none">{course.icon}</span>
           <h3 className="font-[Fredoka] font-semibold text-base text-[#16241c] leading-tight">{course.title}</h3>
           <span className={clsx("self-start text-[9px] font-extrabold uppercase tracking-wide px-2 py-0.5 rounded", LEVEL_BADGE[course.level])}>
             {course.level}
           </span>
+          {/* Same footer height as the progress bar on open courses, so every card matches. */}
+          <div className="mt-auto pt-1">
+            <div className="w-full bg-[#e8f0e6] rounded-full h-1.5" />
+            <p className="text-[10px] font-bold text-[#5d6f63] mt-1">{course.lessonIds.length} lessons</p>
+          </div>
         </div>
       </div>
     );
@@ -40,13 +45,18 @@ export function CourseCard({ course, completed, isMaster }: { course: Course; co
   if (!canAccessCourse(course.id, isMaster)) {
     return (
       <div key={course.id} className="block" aria-disabled>
-        <div className="relative h-full flex flex-col gap-2 rounded-2xl bg-white border-2 border-[rgba(20,60,35,.1)] shadow-sm p-4 opacity-55 cursor-not-allowed select-none">
+        <div className="relative h-full min-h-[176px] flex flex-col gap-2 rounded-2xl bg-white border-2 border-[rgba(20,60,35,.1)] shadow-sm p-4 opacity-55 cursor-not-allowed select-none">
           <span className="absolute top-2.5 right-2.5 text-[9px] font-extrabold uppercase tracking-wide px-2 py-0.5 rounded bg-[#e8f0e6] text-[#5d6f63]">🔒 Locked</span>
           <span className="text-3xl leading-none">{course.icon}</span>
           <h3 className="font-[Fredoka] font-semibold text-base text-[#16241c] leading-tight">{course.title}</h3>
           <span className={clsx("self-start text-[9px] font-extrabold uppercase tracking-wide px-2 py-0.5 rounded", LEVEL_BADGE[course.level])}>
             {course.level}
           </span>
+          {/* Same footer height as the progress bar on open courses, so every card matches. */}
+          <div className="mt-auto pt-1">
+            <div className="w-full bg-[#e8f0e6] rounded-full h-1.5" />
+            <p className="text-[10px] font-bold text-[#5d6f63] mt-1">{course.lessonIds.length} lessons</p>
+          </div>
         </div>
       </div>
     );
@@ -54,7 +64,7 @@ export function CourseCard({ course, completed, isMaster }: { course: Course; co
 
   return (
     <Link key={course.id} href={`/learn/course/${course.id}`} className="block">
-      <div className="h-full flex flex-col gap-2 rounded-2xl bg-white border-2 border-[rgba(20,60,35,.1)] shadow-sm p-4 hover:border-[#2E6FE0] hover:-translate-y-0.5 transition-all cursor-pointer">
+      <div className="h-full min-h-[176px] flex flex-col gap-2 rounded-2xl bg-white border-2 border-[rgba(20,60,35,.1)] shadow-sm p-4 hover:border-[#2E6FE0] hover:-translate-y-0.5 transition-all cursor-pointer">
         <span className="text-3xl leading-none">{course.icon}</span>
         <h3 className="font-[Fredoka] font-semibold text-base text-[#16241c] leading-tight">{course.title}</h3>
         <span className={clsx("self-start text-[9px] font-extrabold uppercase tracking-wide px-2 py-0.5 rounded", LEVEL_BADGE[course.level])}>
