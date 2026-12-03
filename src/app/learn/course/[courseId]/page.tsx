@@ -65,7 +65,7 @@ export default function CoursePage({ params }: { params: Promise<{ courseId: str
   return (
     <main className="flex-1 flex flex-col items-center p-4">
       <div className="w-full max-w-xl">
-        <BackButton href={`/learn/category/${course.category}`} label={COURSE_CATEGORIES.find((c) => c.id === course.category)?.title ?? "Learn"} />
+        <BackButton href={`/learn?cat=${course.category}`} label={COURSE_CATEGORIES.find((c) => c.id === course.category)?.title ?? "Learn"} />
         <div className="flex items-center gap-2 mt-2 mb-1">
           <span className="text-2xl">{course.icon}</span>
           <h1 className="font-[Fredoka] font-bold text-2xl text-[#16241c]">{course.title}</h1>
