@@ -121,6 +121,10 @@ export class GameEngine {
   showZoneEditor = false;
   // A throw-in, goal kick or corner can't be offside: the taker's first pass is exempt.
   private offsideExemptTaker: Player | null = null;
+  // Players who were in an offside position when their team last played the
+  // ball (pass OR shot). The first of them to touch it next is called offside,
+  // however they get it: the intended pass, a loose or deflected ball, a rebound.
+  private offsideFlagged: Set<Player> | null = null;
   wingerBounds = { lw: { ...WINGER_X_BOUNDS.lw }, rw: { ...WINGER_X_BOUNDS.rw } };
 
   keys: Record<string, boolean> = {};
@@ -852,6 +856,7 @@ export class GameEngine {
     }
     this.gstate = "dead";
     this.restart = r;
+    this.offsideFlagged = null;
     // Dead-ball "get set" pause (ticks 1/frame @ 60fps). A scenario can set an
     // explicit restartDelaySec so the player has time to move into position
     // before the ball is taken; otherwise use the defaults.
@@ -1245,7 +1250,15 @@ export class GameEngine {
 
   // `fromRestart` skips the turnover-freeze (kickoffs, throw-ins, goal kicks
   // aren't "losing the ball" — nobody should be penalised on a restart).
-  protected giveBall(p: Player, fromRestart = false) {
+  protected giveBall(p: Player, fromRestart = false): boolean {
+    // Offside: an attacker who was offside when the ball was last played becomes
+    // involved the moment they touch it. Anyone else touching it clears the flags.
+    const flagged = this.offsideFlagged;
+    this.offsideFlagged = null;
+    if (!fromRestart && flagged?.has(p) && this.config.offside) {
+      this.callOffside(p);
+      return false;
+    }
     // Who lost it: the current owner, or — when the ball is in flight (a pass or
     // shot nulls `owner` on launch) — whoever last kicked it. Without the
     // fallback, an interception or loose-ball pickup reaches here with
@@ -1297,6 +1310,7 @@ export class GameEngine {
       }
     }
     this.emitActionUpdate();
+    return true;
   }
 
   private winBall(p: Player) {
@@ -1422,6 +1436,7 @@ export class GameEngine {
   }
 
   private callOffside(p: Player) {
+    this.offsideFlagged = null;
     const defending: "us" | "them" = p.side === "us" ? "them" : "us";
     this.ball.flying = false;
     this.ball.onArrive = null;
@@ -2680,11 +2695,18 @@ export class GameEngine {
     // Offside is judged at the moment the pass is played. The taker of a throw-in,
     // goal kick or corner is exempt on that first pass.
     const exempt = this.offsideExemptTaker === from;
-    if (kind === "pass") this.offsideExemptTaker = null;
     const offsideAtPass = kind === "pass" && !exempt && !!toPlayer && this.isOffsidePosition(toPlayer, from);
     // AI passers look for onside teammates; a pass to YOU still goes, so if you
     // drift offside you get caught (that's the lesson).
     if (offsideAtPass && from !== this.you && toPlayer !== this.you) return;
+    this.offsideExemptTaker = null;
+    // Snapshot everyone on the passer's team who is offside right now.
+    this.offsideFlagged = null;
+    if (this.config.offside && !exempt) {
+      const team = from.side === "us" ? this.teamUs : this.teamThem;
+      const flagged = team.filter((p) => p !== from && this.isOffsidePosition(p, from));
+      if (flagged.length) this.offsideFlagged = new Set(flagged);
+    }
     // Pass accuracy: every pass carries a little error that grows with distance
     // and with pressure on the passer. A wayward pass doesn't reach its man — it
     // runs loose, and if a Red gets there first it's a turnover.
@@ -2738,12 +2760,8 @@ export class GameEngine {
         this.looseBall(from);
         return;
       }
-      if (toPlayer && offsideAtPass) {
-        this.callOffside(toPlayer);
-        return;
-      }
       if (toPlayer) {
-        this.giveBall(toPlayer);
+        if (!this.giveBall(toPlayer)) return; // called offside
         // PACE floor like every other frame-count conversion: without it a slow
         // game speed (PACE ~0.17) locks AI passing out for 3-6 SECONDS after
         // every completed pass — receivers carried all the way to the byline
