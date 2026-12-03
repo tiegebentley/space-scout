@@ -5,10 +5,9 @@
 // The choice lives in the URL (?cat=5v5) so "← 5v5" from a course returns to it.
 // Lessons the author built themselves are listed under All with Edit/Delete.
 import { Suspense } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
 import { BackButton } from "@/components/ui/BackButton";
 import Link from "next/link";
-import { clsx } from "clsx";
+import { CategoryChips, CategoryTile, CategoryBlurb, useCategoryParam } from "@/components/ui/Categories";
 import { CourseCard } from "@/components/lessons/CourseCard";
 import { COURSES, COURSE_CATEGORIES, isEditOfBuiltin } from "@/data/lessons";
 import { useGameStore } from "@/stores/gameStore";
@@ -19,11 +18,8 @@ function Learn() {
   const customLessons = useGameStore((s) => s.customLessons) ?? [];
   const deleteCustomLesson = useGameStore((s) => s.deleteCustomLesson);
   const { can, role } = useAuth();
-  const router = useRouter();
-  const q = useSearchParams();
-  const group = COURSE_CATEGORIES.find((c) => c.id === q.get("cat")) ?? null;
-  const cat = group?.id ?? "all";
-  const pickCat = (id: string) => router.replace(id === "all" ? "/learn" : `/learn?cat=${id}`, { scroll: false });
+  const [cat, pickCat] = useCategoryParam(COURSE_CATEGORIES.map((c) => c.id));
+  const group = COURSE_CATEGORIES.find((c) => c.id === cat) ?? null;
   // Edits of built-in lessons show inside their course (as the active version),
   // so don't also list them here — only show genuinely standalone custom lessons.
   const ownLessons = customLessons.filter((l) => !isEditOfBuiltin(l.id));
@@ -41,22 +37,14 @@ function Learn() {
         </div>
         <p className="text-sm font-bold text-[#5d6f63] mb-4">Pick a category, then a course. Each lesson ends in a live game.</p>
 
-        <div className="flex gap-2 overflow-x-auto -mx-1 px-1 pb-1 mb-5" role="tablist" aria-label="Course categories">
-          {([["all", "All"], ...COURSE_CATEGORIES.map((c) => [c.id, c.title])] as [string, string][]).map(([id, label]) => (
-            <button key={id} role="tab" aria-selected={cat === id} onClick={() => pickCat(id)}
-              className={clsx("shrink-0 rounded-full px-4 py-2 text-sm font-extrabold border-2 transition-colors cursor-pointer",
-                cat === id ? "bg-[#1F6E3D] border-[#1F6E3D] text-white" : "bg-white border-[rgba(20,60,35,.15)] text-[#33433a] hover:border-[#2B8A4E]")}>
-              {label}
-            </button>
-          ))}
-        </div>
+        <CategoryChips label="Course categories" items={COURSE_CATEGORIES.map((c) => [c.id, c.title])} value={cat} onPick={pickCat} />
 
         {group && (() => {
           const courses = COURSES.filter((c) => c.category === group.id);
           const extra = ownLessons.filter((l) => l.learnCategory === group.id);
           return (
             <section className="mb-8">
-              <p className="text-[13px] font-semibold text-[#5d6f63] mb-3">{group.blurb}</p>
+              <CategoryBlurb>{group.blurb}</CategoryBlurb>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 {courses.map((course) => <CourseCard key={course.id} course={course} completed={completed} isMaster={role === "master"} />)}
               </div>
@@ -83,21 +71,10 @@ function Learn() {
             const courses = COURSES.filter((c) => c.category === g.id);
             const ids = courses.filter((c) => !c.comingSoon).flatMap((c) => c.lessonIds);
             const done = ids.filter((id) => completed.includes(id) || completed.includes(`custom-of-${id}`)).length;
-            const pct = ids.length ? Math.round((done / ids.length) * 100) : 0;
             return (
-              <Link key={g.id} href={`/learn?cat=${g.id}`} scroll={false} className="block">
-                <div className="h-full flex flex-col gap-1.5 rounded-2xl bg-white border-2 border-[rgba(20,60,35,.1)] shadow-sm p-4 hover:border-[#2E6FE0] hover:-translate-y-0.5 transition-all cursor-pointer">
-                  <span className="text-4xl leading-none">{g.icon}</span>
-                  <h2 className="font-[Fredoka] font-bold text-xl text-[#16241c] mt-1">{g.title}</h2>
-                  <p className="text-[12px] font-semibold text-[#5d6f63] leading-snug">{courses.length} course{courses.length === 1 ? "" : "s"}</p>
-                  <div className="mt-auto pt-2">
-                    <div className="w-full bg-[#e8f0e6] rounded-full h-1.5 overflow-hidden">
-                      <div className="h-full bg-[#2B8A4E] rounded-full" style={{ width: `${pct}%` }} />
-                    </div>
-                    <p className="text-[10px] font-bold text-[#5d6f63] mt-1">{done}/{ids.length} lessons done</p>
-                  </div>
-                </div>
-              </Link>
+              <CategoryTile key={g.id} href={`/learn?cat=${g.id}`} icon={g.icon} title={g.title}
+                sub={`${courses.length} course${courses.length === 1 ? "" : "s"}`}
+                progress={{ done, total: ids.length, noun: "lessons done" }} />
             );
           })}
         </div>}

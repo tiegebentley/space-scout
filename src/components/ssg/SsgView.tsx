@@ -36,9 +36,11 @@ function fmt(ms: number) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
-export function SsgView({ initial, editHref, goal, onGoalMet, embedded }: {
+export function SsgView({ initial, editHref, backHref, goal, onGoalMet, embedded }: {
   initial: SsgConfig;
   editHref?: string;
+  /** Where "← Games" goes (e.g. /games?cat=rondo). */
+  backHref?: string;
   /** Lesson mode: a goal to reach (the Next button unlocks via onGoalMet). */
   goal?: SsgGoal;
   onGoalMet?: () => void;
@@ -168,7 +170,7 @@ export function SsgView({ initial, editHref, goal, onGoalMet, embedded }: {
         {embedded ? (
           <span className="shrink-0 rounded-[10px] bg-white/[.18] border border-white/[.3] font-[Fredoka] font-bold text-[11px] px-2.5 h-[34px] flex items-center">{rondo ? "RONDO" : "POSSESSION"}</span>
         ) : (
-          <BackButton href="/games" label="Games" tone="dark" />
+          <BackButton href={backHref ?? "/games"} label="Games" tone="dark" />
         )}
         <div className="min-w-0 text-center">
           <p className="font-[Fredoka] font-semibold text-[15px] leading-tight truncate">{cfg.name}</p>
@@ -256,7 +258,7 @@ export function SsgView({ initial, editHref, goal, onGoalMet, embedded }: {
       {/* Setup overlay */}
       {phase === "setup" && (
         <Overlay inline={embedded}>
-          {!embedded && <div className="text-left -mt-1 mb-2"><BackButton href="/games" label="Games" tone="dark" /></div>}
+          {!embedded && <div className="text-left -mt-1 mb-2"><BackButton href={backHref ?? "/games"} label="Games" tone="dark" /></div>}
           <h2 className="font-[Fredoka] font-semibold text-[24px] leading-tight">{cfg.name}</h2>
           <p className="text-[12px] font-bold opacity-80 mt-0.5">{ssgSummary(cfg)}</p>
           <ul className="text-left text-[13px] font-semibold leading-snug mt-4 flex flex-col gap-1.5 opacity-95">
@@ -300,7 +302,7 @@ export function SsgView({ initial, editHref, goal, onGoalMet, embedded }: {
 
       {paused && phase === "play" && (
         <Overlay inline={embedded}>
-          {!embedded && <div className="text-left -mt-1 mb-2"><BackButton href="/games" label="Games" tone="dark" /></div>}
+          {!embedded && <div className="text-left -mt-1 mb-2"><BackButton href={backHref ?? "/games"} label="Games" tone="dark" /></div>}
           <h2 className="font-[Fredoka] font-semibold text-[24px]">Paused</h2>
           <p className="text-[13px] font-semibold opacity-90 mt-2">Look up before the ball arrives — where&apos;s your next pass?</p>
           <TapButton onTap={togglePause} className="btn-primary mt-5 w-full">Resume</TapButton>
@@ -310,7 +312,7 @@ export function SsgView({ initial, editHref, goal, onGoalMet, embedded }: {
 
       {phase === "end" && result && (
         <Overlay inline={embedded}>
-          {!embedded && <div className="text-left -mt-1 mb-2"><BackButton href="/games" label="Games" tone="dark" /></div>}
+          {!embedded && <div className="text-left -mt-1 mb-2"><BackButton href={backHref ?? "/games"} label="Games" tone="dark" /></div>}
           <h2 className="font-[Fredoka] font-semibold text-[26px]">Time!</h2>
           {result.newBest && <p className="inline-block mt-1 px-3 py-1 rounded-full bg-[#FFC531] text-[#16241c] text-[12px] font-extrabold">New personal best!</p>}
           <p className="text-[13px] font-semibold opacity-90 mt-2">

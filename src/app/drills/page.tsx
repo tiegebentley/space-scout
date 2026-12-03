@@ -1,6 +1,7 @@
 "use client";
 import { BackButton } from "@/components/ui/BackButton";
-import { useState } from "react";
+import { Suspense, useState } from "react";
+import { CategoryChips, CategoryTile, useCategoryParam } from "@/components/ui/Categories";
 import { clsx } from "clsx";
 import { DrillView } from "@/components/game/DrillView";
 import { getDrill, DRILLS } from "@/engine/drills";
@@ -11,7 +12,7 @@ const DRILL_CATEGORIES = [
   {
     id: "passing",
     name: "Passing & Receiving",
-    icon: "&#127942;",
+    icon: "🏆",
     color: "from-[#3f87ef] to-[#2E6FE0]",
     drills: [
       { id: "find-the-pass", name: "Find the Pass", difficulty: 1, desc: "Play accurate passes to open teammates" },
@@ -22,7 +23,7 @@ const DRILL_CATEGORIES = [
   {
     id: "movement",
     name: "Movement Off the Ball",
-    icon: "&#127939;",
+    icon: "🏃",
     color: "from-[#43c46e] to-[#2B8A4E]",
     drills: [
       { id: "find-space", name: "Find Space", difficulty: 1, desc: "Move into open areas away from defenders" },
@@ -33,7 +34,7 @@ const DRILL_CATEGORIES = [
   {
     id: "defending",
     name: "Defending",
-    icon: "&#128737;",
+    icon: "🛡️",
     color: "from-[#ff6b5e] to-[#E0463B]",
     drills: [
       { id: "press-the-ball", name: "Press the Ball", difficulty: 1, desc: "Close down the ball carrier" },
@@ -44,7 +45,7 @@ const DRILL_CATEGORIES = [
   {
     id: "shooting",
     name: "Shooting",
-    icon: "&#9918;",
+    icon: "⚽",
     color: "from-[#ffd84d] to-[#B07E00]",
     drills: [
       { id: "find-the-shot", name: "Find the Shot", difficulty: 1, desc: "Get into a shooting position and fire" },
@@ -54,7 +55,7 @@ const DRILL_CATEGORIES = [
   {
     id: "positioning",
     name: "Team Shape",
-    icon: "&#128200;",
+    icon: "📐",
     color: "from-[#a855f7] to-[#7c3aed]",
     drills: [
       { id: "hold-the-line", name: "Hold the Line", difficulty: 2, desc: "Keep your defensive line compact" },
@@ -71,8 +72,10 @@ function difficultyStars(d: number) {
   ));
 }
 
-export default function DrillsPage() {
+function Drills() {
   const [activeDrill, setActiveDrill] = useState<DrillConfig | null>(null);
+  const [cat, pickCat] = useCategoryParam(DRILL_CATEGORIES.map((c) => c.id));
+  const shownCats = DRILL_CATEGORIES.filter((c) => c.id === cat);
   const completedDrills = useGameStore((s) => s.progress.drillsCompleted);
 
   const bestStars = (drillId: string): number => {
@@ -101,16 +104,26 @@ export default function DrillsPage() {
       <BackButton href="/" label="Home" className="mb-4" />
 
       <h1 className="font-[Fredoka] font-bold text-2xl text-[#16241c] mb-1">Tactical Drills</h1>
-      <p className="text-sm font-semibold text-[#5d6f63] mb-6">Master one skill at a time. Earn stars and XP.</p>
+      <p className="text-sm font-semibold text-[#5d6f63] mb-4">Master one skill at a time. Earn stars and XP.</p>
+
+      <CategoryChips label="Drill categories" items={DRILL_CATEGORIES.map((c) => [c.id, c.name.replace(" & Receiving", "").replace(" Off the Ball", "")])} value={cat} onPick={pickCat} />
+
+      {cat === "all" && (
+        <div className="grid grid-cols-2 gap-3">
+          {DRILL_CATEGORIES.map((c) => {
+            const playable = c.drills.filter((d) => !!getDrill(d.id));
+            const starred = playable.filter((d) => bestStars(d.id) > 0).length;
+            return <CategoryTile key={c.id} href={`/drills?cat=${c.id}`} icon={c.icon} title={c.name}
+              sub={`${c.drills.length} drills`} progress={playable.length ? { done: starred, total: playable.length, noun: "drills done" } : undefined} />;
+          })}
+        </div>
+      )}
 
       <div className="flex flex-col gap-6">
-        {DRILL_CATEGORIES.map((cat) => (
+        {shownCats.map((cat) => (
           <div key={cat.id}>
             <div className="flex items-center gap-2 mb-2.5">
-              <span
-                className={clsx("w-8 h-8 rounded-lg bg-gradient-to-b text-white grid place-items-center text-sm", cat.color)}
-                dangerouslySetInnerHTML={{ __html: cat.icon }}
-              />
+              <span className={clsx("w-8 h-8 rounded-lg bg-gradient-to-b text-white grid place-items-center text-sm", cat.color)}>{cat.icon}</span>
               <h2 className="font-[Fredoka] font-semibold text-base">{cat.name}</h2>
             </div>
             <div className="flex flex-col gap-2">
@@ -158,5 +171,13 @@ export default function DrillsPage() {
         <p className="text-xs font-semibold text-[#5d6f63]/70 mt-1">Set pieces, transitions, game reading &amp; more</p>
       </div>
     </main>
+  );
+}
+
+export default function DrillsPage() {
+  return (
+    <Suspense fallback={<main className="flex-1 p-4" />}>
+      <Drills />
+    </Suspense>
   );
 }

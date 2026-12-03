@@ -23,10 +23,12 @@ function Play() {
       </main>
     );
   }
+  const presetGroup = g ? SSG_PRESETS.find((p) => p.id === g)?.group : undefined;
+  const backHref = presetGroup ? `/games?cat=${presetGroup}` : from ? "/games?cat=mine" : "/games";
   const editHref = from ? `/games/build?id=${from}` : c ? `/games/build?c=${c}` : g ? `/games/build?g=${g}` : undefined;
   return (
     <main className="flex-1 flex flex-col items-center p-2 sm:p-4">
-      <SsgView key={`${g}|${c}`} initial={config} editHref={editHref} />
+      <SsgView key={`${g}|${c}`} initial={config} editHref={editHref} backHref={backHref} />
     </main>
   );
 }
