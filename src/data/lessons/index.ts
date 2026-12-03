@@ -2,7 +2,7 @@
 // COURSES list; for the first milestone only the spacing lesson is fully built —
 // other lesson ids are listed so the course UI shows the full curriculum with
 // "coming soon" states, and get filled in during the content port.
-import type { Lesson, Course } from "@/types/lessons";
+import type { Lesson, Course, CourseCategory } from "@/types/lessons";
 import { SPACING_LESSON } from "./spacing";
 import { MEET_SHAPE_LESSON } from "./meet-shape";
 import { RESTARTS_LESSON } from "./restarts";
@@ -120,6 +120,7 @@ export function isEditOfBuiltin(id: string): boolean {
 export const COURSES: Course[] = [
   {
     id: "5v5-pilot",
+    category: "5v5",
     title: "5v5 Pilot Course",
     icon: "🚀",
     level: "beginner",
@@ -133,6 +134,7 @@ export const COURSES: Course[] = [
   },
   {
     id: "share-the-ball",
+    category: "5v5",
     title: "Share the Ball — Rondos",
     icon: "🔺",
     level: "beginner",
@@ -151,6 +153,7 @@ export const COURSES: Course[] = [
   },
   {
     id: "lw-11-module",
+    category: "positions",
     title: "The Left Winger — #11",
     icon: "⚡",
     level: "beginner",
@@ -160,6 +163,7 @@ export const COURSES: Course[] = [
   },
   {
     id: "rw-7-module",
+    category: "positions",
     title: "The Right Winger — #7",
     icon: "🏹",
     level: "beginner",
@@ -169,6 +173,7 @@ export const COURSES: Course[] = [
   },
   {
     id: "am-10-module",
+    category: "positions",
     title: "The Attacking Mid — #10",
     icon: "🎨",
     level: "intermediate",
@@ -178,6 +183,7 @@ export const COURSES: Course[] = [
   },
   {
     id: "3v3-fundamentals",
+    category: "3v3",
     title: "3v3 Fundamentals",
     icon: "🔻",
     level: "beginner",
@@ -195,6 +201,7 @@ export const COURSES: Course[] = [
   },
   {
     id: "cb-6-module",
+    category: "positions",
     title: "The Anchor — #6",
     icon: "🛡️",
     level: "intermediate",
@@ -212,6 +219,7 @@ export const COURSES: Course[] = [
   },
   {
     id: "st-9-module",
+    category: "positions",
     title: "The Striker — #9",
     icon: "🎯",
     level: "intermediate",
@@ -229,6 +237,7 @@ export const COURSES: Course[] = [
   },
   {
     id: "7v7-intro",
+    category: "7v7",
     title: "7v7 Intro",
     icon: "🟦",
     level: "intermediate",
@@ -246,6 +255,7 @@ export const COURSES: Course[] = [
   },
   {
     id: "5v5-beginner",
+    category: "5v5",
     title: "5v5 Beginner",
     icon: "🟢",
     level: "beginner",
@@ -264,6 +274,7 @@ export const COURSES: Course[] = [
   },
   {
     id: "5v5-intermediate",
+    category: "5v5",
     title: "5v5 Intermediate",
     icon: "🟡",
     level: "intermediate",
@@ -272,4 +283,12 @@ export const COURSES: Course[] = [
     comingSoon: true,
     lessonIds: ["restarts-build-from-back", "when-we-win-ball", "helping-teammate-2v1", "game-day-situations"],
   },
+];
+
+// Groups on the Learn page, in display order.
+export const COURSE_CATEGORIES: { id: CourseCategory; title: string; blurb: string }[] = [
+  { id: "3v3", title: "3v3", blurb: "Small games for the youngest players: triangles, passing and moving, winning it back." },
+  { id: "5v5", title: "5v5", blurb: "Start here. Build from the back, share the ball in rondos, and read the game." },
+  { id: "7v7", title: "7v7", blurb: "Bigger field, more teammates, more decisions." },
+  { id: "positions", title: "Positions", blurb: "Master one role at a time: the #6, #10, wingers and the striker." },
 ];

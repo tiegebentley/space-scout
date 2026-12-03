@@ -136,9 +136,13 @@ export interface Lesson {
   steps: LessonStep[];
 }
 
+export type CourseCategory = "3v3" | "5v5" | "7v7" | "positions";
+
 export interface Course {
   id: string;
   title: string;
+  // Which group the course is listed under on the Learn page.
+  category: CourseCategory;
   icon: string;
   level: "beginner" | "intermediate" | "advanced";
   description: string;
