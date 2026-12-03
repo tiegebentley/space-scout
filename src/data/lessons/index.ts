@@ -286,9 +286,9 @@ export const COURSES: Course[] = [
 ];
 
 // Groups on the Learn page, in display order.
-export const COURSE_CATEGORIES: { id: CourseCategory; title: string; blurb: string }[] = [
-  { id: "3v3", title: "3v3", blurb: "Small games for the youngest players: triangles, passing and moving, winning it back." },
-  { id: "5v5", title: "5v5", blurb: "Start here. Build from the back, share the ball in rondos, and read the game." },
-  { id: "7v7", title: "7v7", blurb: "Bigger field, more teammates, more decisions." },
-  { id: "positions", title: "Positions", blurb: "Master one role at a time: the #6, #10, wingers and the striker." },
+export const COURSE_CATEGORIES: { id: CourseCategory; title: string; icon: string; blurb: string }[] = [
+  { id: "3v3", icon: "🔺", title: "3v3", blurb: "Small games for the youngest players: triangles, passing and moving, winning it back." },
+  { id: "5v5", icon: "⚽", title: "5v5", blurb: "Start here. Build from the back, share the ball in rondos, and read the game." },
+  { id: "7v7", icon: "🏟️", title: "7v7", blurb: "Bigger field, more teammates, more decisions." },
+  { id: "positions", icon: "🎽", title: "Positions", blurb: "Master one role at a time: the #6, #10, wingers and the striker." },
 ];

@@ -6,7 +6,7 @@ import { BackButton } from "@/components/ui/BackButton";
 import { use } from "react";
 import Link from "next/link";
 import { clsx } from "clsx";
-import { COURSES, LESSONS, resolveLesson, editedIdFor, canAccessCourse } from "@/data/lessons";
+import { COURSES, COURSE_CATEGORIES, LESSONS, resolveLesson, editedIdFor, canAccessCourse } from "@/data/lessons";
 import { useGameStore } from "@/stores/gameStore";
 import { useAuth } from "@/lib/auth/AuthProvider";
 
@@ -65,7 +65,7 @@ export default function CoursePage({ params }: { params: Promise<{ courseId: str
   return (
     <main className="flex-1 flex flex-col items-center p-4">
       <div className="w-full max-w-xl">
-        <BackButton href="/learn" label="Courses" />
+        <BackButton href={`/learn/category/${course.category}`} label={COURSE_CATEGORIES.find((c) => c.id === course.category)?.title ?? "Learn"} />
         <div className="flex items-center gap-2 mt-2 mb-1">
           <span className="text-2xl">{course.icon}</span>
           <h1 className="font-[Fredoka] font-bold text-2xl text-[#16241c]">{course.title}</h1>

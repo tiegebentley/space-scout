@@ -4,6 +4,7 @@
 // a space-scout match config and routes to /play. Tracks per-scenario correctness
 // for a score, shows a finish summary with a % + Retry, and records completion
 // (+ best score) in the store.
+import { courseForLesson } from "@/data/lessons";
 import { BackButton } from "@/components/ui/BackButton";
 import { useMemo, useState, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -21,6 +22,9 @@ export function LessonPlayer({ lesson, progressId }: { lesson: Lesson; progressI
   // a built-in has id "custom-of-<id>", and recording under that id meant the
   // course never showed the lesson as done.
   const pid = progressId ?? lesson.id;
+  // Back returns to the lesson's course (or Learn for standalone lessons).
+  const ownCourse = courseForLesson(pid);
+  const backHref = ownCourse ? `/learn/course/${ownCourse.id}` : "/learn";
   const router = useRouter();
   const searchParams = useSearchParams();
   const setMatchConfig = useGameStore((s) => s.setMatchConfig);
@@ -75,7 +79,7 @@ export function LessonPlayer({ lesson, progressId }: { lesson: Lesson; progressI
 
   const goBack = useCallback(() => {
     // On the first step, "Back" exits the lesson (was a dead/greyed button).
-    if (stepIdx === 0) { router.push("/learn"); return; }
+    if (stepIdx === 0) { router.push(backHref); return; }
     setResolved(false);
     setObjectiveMet(false);
     setStepIdx((i) => i - 1);
@@ -177,7 +181,7 @@ export function LessonPlayer({ lesson, progressId }: { lesson: Lesson; progressI
           />
 
           <div className="flex flex-col gap-2">
-            <Link href="/learn" className="rounded-xl bg-[#2E6FE0] text-white font-extrabold text-sm py-3">Back to lessons</Link>
+            <Link href={backHref} className="rounded-xl bg-[#2E6FE0] text-white font-extrabold text-sm py-3">Back to lessons</Link>
             <TapButton onTap={retry} className="rounded-xl bg-white border border-[rgba(20,60,35,.15)] text-[#33433a] font-bold text-sm py-3 cursor-pointer">
               Retry lesson
             </TapButton>
@@ -193,7 +197,7 @@ export function LessonPlayer({ lesson, progressId }: { lesson: Lesson; progressI
       <div className={clsx("w-full", step.kind === "scenario" || step.kind === "live-scenario" ? "max-w-5xl" : "max-w-xl")} data-step={step.kind}>
         {/* Header + progress */}
         <div className="flex items-center justify-between mb-2">
-          <BackButton href="/learn" label="Lessons" />
+          <BackButton href={backHref} label="Lessons" />
           <div className="flex items-center gap-3">
             {scenarioCount > 0 && (
               <span className="text-xs font-extrabold text-[#2B8A4E]">Score {score}/{scenarioCount}</span>
