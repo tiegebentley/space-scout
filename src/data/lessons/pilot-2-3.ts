@@ -145,7 +145,7 @@ export const PILOT_SCAN_TURN_LESSON: Lesson = {
         "question": "Your keeper has the ball. One red player is pressing high. Where should the #6 go to get the ball?",
         "attackDir": "right",
         "difficulty": "beginner",
-        "explanation": "When a player presses your keeper, the space around them is difficult for them to cover. If they step towards the ball, the lane opens. Hiding behind a red player or standing next to the keeper makes the pass impossible or useless. Show at and angle, and the keeper has a simple pass into you.",
+        "explanation": "When a player presses your keeper, the space around them is difficult for them to cover. If they step toward the ball, the lane opens. Hiding behind a red player or standing next to the keeper makes the pass impossible or useless. Show at an angle, and the keeper has a simple pass into you.",
         "instruction": "Drag the #6 into an area where they can receive away from pressure.",
         "optimalNote": "Right in the gap. Neither red player can block the pass, and you can turn either way."
       }
