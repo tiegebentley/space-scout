@@ -357,7 +357,7 @@ export function ScenarioBoard({ scenario, onResult }: Props) {
             return (
               <g key={lx}>
                 <line x1={6} y1={sy} x2={VIEW_W - 6} y2={sy} stroke="#FFD166" strokeWidth={4} strokeDasharray="14 9" />
-                <text x={VIEW_W - 14} y={sy - 8} textAnchor="end" fontSize={15} fontWeight={800} fill="#FFD166"
+                <text x={VIEW_W - 14} y={sy + 22} textAnchor="end" fontSize={15} fontWeight={800} fill="#FFD166"
                   style={{ paintOrder: "stroke", stroke: "rgba(0,0,0,.45)", strokeWidth: 3 }}>BUILD-OUT LINE</text>
               </g>
             );

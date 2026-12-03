@@ -9,6 +9,10 @@ import type { Lesson } from "@/types/lessons";
 const BOL_HOME = 333;
 const BOL_AWAY = 667;
 
+// Live step (ENGINE coords, 900x650 portrait pitch, our goal at the bottom):
+// the right-hand channel between our goal line and our build-out line.
+const WIDE_RIGHT_ZONE = { x: 650, y: 445, w: 232, h: 165 };
+
 export const BUILD_OUT_LINE_LESSON: Lesson = {
   id: "7v7-build-out-line",
   title: "The Build-Out Line",
@@ -68,7 +72,7 @@ export const BUILD_OUT_LINE_LESSON: Lesson = {
         attackDir: "right",
         buildoutLines: true,
         question: "Goal kick. Your two defenders are standing too close together. Drag #3 and #4 out WIDE so the keeper has an easy pass.",
-        instruction: "Drag #3 toward the left touchline and #4 toward the right, both still in front of the line.",
+        instruction: "Drag #3 toward the left touchline and #4 toward the right, both still on your side of the line.",
         optimalNote: "Wide and deep: two safe passes for the keeper, far from the red players.",
         explanation:
           "When the defenders split wide, the keeper has two easy passes and the reds can't cover both. Stay behind (on your side of) the build-out line so you have time to take a good first touch before they arrive.",
@@ -168,9 +172,9 @@ export const BUILD_OUT_LINE_LESSON: Lesson = {
     },
     {
       kind: "live-scenario",
-      title: "Build it out — live",
+      title: "Get wide for the goal kick — live",
       body:
-        "Our goal kick. The reds have to wait behind the build-out line until the ball is in play. You're the #4. Get wide, take the pass, and help your team string 3 passes together without losing it.",
+        "Our goal kick. The reds have to wait behind the build-out line. You're the #4: run out WIDE into the highlighted area on your side of the line. The keeper won't take the kick until you're there. Receive the ball in the area 3 times.",
       matchConfig: {
         format: "7v7",
         userRole: "rcb",
@@ -179,8 +183,10 @@ export const BUILD_OUT_LINE_LESSON: Lesson = {
         buildoutLines: true,
         zoneRules: [],
       },
-      scenarioSetup: { forcedRestart: "goalkick", restartTeam: "us", repSeconds: 20, restartDelaySec: 4 },
-      objective: { type: "passCount", label: "3 passes in a row from the goal kick", target: 3, consecutive: true },
+      // Rep-based: each rep opens on our goal kick and waits until the #4 steps
+      // into the wide zone (between our goal line and the build-out line).
+      scenarioSetup: { forcedRestart: "goalkick", restartTeam: "us", restartX: 450, restartY: 600, repSeconds: 12, restartDelaySec: 10, startTrigger: "enter-zone" },
+      objective: { type: "receiveInZone", label: "#4 receives wide", role: "rcb", zone: WIDE_RIGHT_ZONE, target: 3 },
     },
     {
       kind: "play",
