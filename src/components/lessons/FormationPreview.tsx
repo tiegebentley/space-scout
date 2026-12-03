@@ -13,6 +13,7 @@ import type { ZoneRule, EngineRect } from "@/types/game";
 import { LAB_PITCH } from "@/types/lessons";
 import { labToScreen, screenToLab, VIEW_W, VIEW_H } from "./boardTransform";
 import { BoardGoals } from "./BoardGoals";
+import { BuildOutLines } from "./BuildOutLines";
 
 const HOME = "#2E6FE0";
 const AWAY = "#E0463B";
@@ -107,6 +108,7 @@ type PlaceMode = "restart" | "zone" | null;
 
 interface Props {
   format: "3v3" | "5v5" | "7v7";
+  buildoutLines?: boolean; // draw the build-out lines on the thirds (matches the engine)
   userRole?: string;
   zoneRules?: ZoneRule[];
   // interactive authoring:
@@ -131,7 +133,7 @@ interface Props {
 
 type RuleBounds = { xMin: number; xMax: number; yMin: number; yMax: number };
 
-export function FormationPreview({ format, userRole, zoneRules, placeMode, restartPoint, objectiveZone, selectedRuleId, onPlaceRestart, onDrawZone, onDrawRule, onUpdateRule, onSelectRule, onDeleteRule, positionMode, startPositions, onMovePlayer }: Props) {
+export function FormationPreview({ format, buildoutLines = false, userRole, zoneRules, placeMode, restartPoint, objectiveZone, selectedRuleId, onPlaceRestart, onDrawZone, onDrawRule, onUpdateRule, onSelectRule, onDeleteRule, positionMode, startPositions, onMovePlayer }: Props) {
   const formation = FORMATIONS[format] || FORMATIONS["5v5"];
   const roles = Object.keys(formation);
   const svgRef = useRef<SVGSVGElement | null>(null);
@@ -326,6 +328,7 @@ export function FormationPreview({ format, userRole, zoneRules, placeMode, resta
       <rect x={VIEW_W / 2 - 130} y={6} width={260} height={110} fill="none" stroke="rgba(255,255,255,.55)" strokeWidth={3} />
       <rect x={VIEW_W / 2 - 130} y={VIEW_H - 116} width={260} height={110} fill="none" stroke="rgba(255,255,255,.55)" strokeWidth={3} />
       <BoardGoals />
+      {buildoutLines && <BuildOutLines />}
 
       {/* Boundaries / rules (both teams) — drag to move, corner to resize, × to
           delete. The selected rule shows its handles. Interactive only when the

@@ -32,13 +32,21 @@ import type { ZoneRule, EngineRect, ZoneCondition, ZoneMovement, ZoneAction, Zon
 
 type Mode = "move" | "choice" | "arrow" | "info";
 // The three lesson modes a step can be.
-type StepKind = "instructional" | "scenario" | "game" | "smallsided";
+type StepKind = "instructional" | "scenario" | "game" | "smallsided" | "text";
 type SsgGoalType = "finish" | "points" | "streak" | "winBack";
 type ObjType = "passCount" | "receiveInZone" | "score" | "keepPossession" | "winBack";
 
 interface DraftScenario {
   id: string;
-  stepKind: StepKind;        // which of the 3 modes this step is
+  stepKind: StepKind;        // which mode this step is ("text" = a title + paragraph, no board)
+  // Build-out lines (thirds) on this step's field — instructional boards and
+  // live Scenario/Game pitches. Not used by rondos (they play in a box).
+  buildoutLines: boolean;
+  // Game-rule extras carried through editing so a save never drops them.
+  offside: boolean;
+  offsideLine: boolean;
+  // Instructional board format (e.g. "5v5-1-2-1", "7v7-2-3-1"), kept as loaded.
+  boardFormat: string;
   // Instructional (static board) SETUP + content fields:
   questionType: "positioning" | "movement" | "decision";
   difficulty: "beginner" | "intermediate" | "advanced";
@@ -88,13 +96,13 @@ const nid = (p: string) => `${p}-${Date.now().toString(36)}-${seq++}`;
 
 function blankScenario(kind: StepKind = "instructional"): DraftScenario {
   return {
-    id: nid("sc"), stepKind: kind,
+    id: nid("sc"), stepKind: kind, buildoutLines: false, offside: false, offsideLine: false, boardFormat: "5v5-1-2-1",
     questionType: "positioning", difficulty: "beginner", youAre: "home", attackDir: "right",
     question: "", instruction: "", optimalNote: "", explanation: "",
     mode: "move", objects: [], answerIds: [], arrowId: null, zones: {}, choices: [
       { text: "", correct: true }, { text: "", correct: false },
     ], infoCards: {},
-    liveTitle: kind === "game" ? "Now play a game" : kind === "smallsided" ? "Rondo: keep the ball" : "Try it live",
+    liveTitle: kind === "game" ? "Now play a game" : kind === "smallsided" ? "Rondo: keep the ball" : kind === "text" ? "" : "Try it live",
     liveBody: "", format: "5v5", userRole: "hold",
     oppTacticId: "possession", duration: 180000, aiDifficulty: "medium",
     forcedRestart: "", restartTeam: "us", repSeconds: 0, restartDelaySec: 5, startTrigger: "timer",
@@ -107,8 +115,9 @@ function blankScenario(kind: StepKind = "instructional"): DraftScenario {
 // Convert a draft into a real Scenario for play/export.
 function toScenario(d: DraftScenario): Scenario {
   const base = {
-    id: d.id, format: "5v5-1-2-1", type: d.questionType, difficulty: d.difficulty,
+    id: d.id, format: d.boardFormat || "5v5-1-2-1", type: d.questionType, difficulty: d.difficulty,
     youAre: d.youAre, attackDir: d.attackDir,
+    ...(d.buildoutLines ? { buildoutLines: true } : {}),
     question: d.question || "Untitled scenario", instruction: d.instruction,
     optimalNote: d.optimalNote, explanation: d.explanation,
     board: { objects: d.objects },
@@ -160,7 +169,7 @@ function draftToStep(d: DraftScenario): LessonStep {
       kind: "live-scenario",
       title: d.liveTitle || "Try it live",
       body: d.liveBody,
-      matchConfig: { format: d.format, userRole: d.userRole, oppTacticId: d.oppTacticId, duration: d.duration, aiDifficulty: d.aiDifficulty, zoneRules: d.zoneRules },
+      matchConfig: { format: d.format, userRole: d.userRole, oppTacticId: d.oppTacticId, duration: d.duration, aiDifficulty: d.aiDifficulty, zoneRules: d.zoneRules, ...matchExtras(d) },
       objective: draftToObjective(d),
       // Build a scenarioSetup whenever ANY of its knobs is set — not only when a
       // restart type is forced. The get-set pause (restartDelaySec) and rep timer
@@ -178,14 +187,26 @@ function draftToStep(d: DraftScenario): LessonStep {
       kind: "play",
       title: d.liveTitle || "Play a game",
       body: d.liveBody,
-      matchConfig: { format: d.format, userRole: d.userRole, oppTacticId: d.oppTacticId, duration: d.duration, aiDifficulty: d.aiDifficulty, zoneRules: d.zoneRules, ...(sp ? { scenarioSetup: sp } : {}) },
+      matchConfig: { format: d.format, userRole: d.userRole, oppTacticId: d.oppTacticId, duration: d.duration, aiDifficulty: d.aiDifficulty, zoneRules: d.zoneRules, ...matchExtras(d), ...(sp ? { scenarioSetup: sp } : {}) },
     };
+  }
+  if (d.stepKind === "text") {
+    return { kind: "explain", title: d.liveTitle || "Untitled", body: d.liveBody };
   }
   if (d.stepKind === "smallsided") {
     const goal: SsgGoal = d.ssgGoalType === "finish" ? { type: "finish" } : { type: d.ssgGoalType, target: Math.max(1, d.ssgGoalTarget || 1) };
     return { kind: "small-sided", title: d.liveTitle || "Rondo", body: d.liveBody, config: sanitizeSsg(d.ssg ?? SSG_STEP_DEFAULT()), goal };
   }
   return { kind: "scenario", scenario: toScenario(d) };
+}
+
+// Optional match settings, only written when switched on so steps stay clean.
+function matchExtras(d: DraftScenario) {
+  return {
+    ...(d.buildoutLines ? { buildoutLines: true } : {}),
+    ...(d.offside ? { offside: true } : {}),
+    ...(d.offsideLine ? { offsideLine: true } : {}),
+  };
 }
 
 // Build a live-scenario's ScenarioSetup from the draft (forced restart, reps,
@@ -232,6 +253,8 @@ function scenarioToDraft(s: Scenario): DraftScenario {
   return {
     ...blankScenario("instructional"),
     id: s.id || nid("sc"),
+    boardFormat: s.format || "5v5-1-2-1",
+    buildoutLines: !!s.buildoutLines,
     questionType: (s.type as DraftScenario["questionType"]) || "positioning",
     difficulty: (s.difficulty as DraftScenario["difficulty"]) || "beginner",
     youAre: s.youAre || "home", attackDir: s.attackDir || "right",
@@ -264,6 +287,8 @@ function lessonToDrafts(lesson: Lesson): DraftScenario[] {
       d.duration = st.matchConfig.duration ?? 180000;
       d.aiDifficulty = st.matchConfig.aiDifficulty ?? "medium";
       d.zoneRules = st.matchConfig.zoneRules ?? [];
+      d.buildoutLines = !!st.matchConfig.buildoutLines;
+      d.offside = !!st.matchConfig.offside; d.offsideLine = !!st.matchConfig.offsideLine;
       d.forcedRestart = st.scenarioSetup?.forcedRestart ?? "";
       d.restartTeam = st.scenarioSetup?.restartTeam ?? "us";
       d.repSeconds = st.scenarioSetup?.repSeconds ?? 0;
@@ -289,6 +314,8 @@ function lessonToDrafts(lesson: Lesson): DraftScenario[] {
       d.duration = st.matchConfig.duration ?? 180000;
       d.aiDifficulty = st.matchConfig.aiDifficulty ?? "medium";
       d.zoneRules = st.matchConfig.zoneRules ?? [];
+      d.buildoutLines = !!st.matchConfig.buildoutLines;
+      d.offside = !!st.matchConfig.offside; d.offsideLine = !!st.matchConfig.offsideLine;
       // Play steps nest start positions in matchConfig.scenarioSetup.
       d.startPositions = st.matchConfig.scenarioSetup?.startPositions ?? {};
       drafts.push(d);
@@ -301,7 +328,12 @@ function lessonToDrafts(lesson: Lesson): DraftScenario[] {
       d.ssgGoalTarget = st.goal.type === "finish" ? 6 : st.goal.target;
       drafts.push(d);
     }
-    // explain steps are skipped (the author models content via scenarios/steps)
+    else if (st.kind === "explain") {
+      // Text steps round-trip as "text" drafts (they used to be dropped on save).
+      const d = blankScenario("text");
+      d.liveTitle = st.title; d.liveBody = st.body;
+      drafts.push(d);
+    }
   }
   return drafts.length ? drafts : [blankScenario()];
 }
@@ -318,6 +350,7 @@ export default function AuthorPage() {
 function AuthorEditor() {
   const { role, can, loading: authLoading } = useAuth();
   const saveCustomLesson = useGameStore((s) => s.saveCustomLesson);
+  const deleteCustomLesson = useGameStore((s) => s.deleteCustomLesson);
   const customLessons = useGameStore((s) => s.customLessons) ?? [];
   // The persisted store rehydrates from localStorage asynchronously after mount.
   // We must wait for that before loading ?edit=<id>, otherwise customLessons is
@@ -825,6 +858,21 @@ function AuthorEditor() {
         {forkedFromBuiltin && (
           <div className="rounded-xl bg-[#eef4ff] border border-[#9cc0f5] px-3 py-2 mb-3 text-[12px] font-semibold text-[#274b86]">
             Editing this course lesson. <b>{editingOwnId ? "Update lesson" : "Save"}</b> saves your changes and they become the version played in the course. (The original ships with the app, so you can always reset.)
+            {editingOwnId && (
+              <button
+                onClick={() => {
+                  const orig = getLesson(forkedFromBuiltin);
+                  if (!orig || !confirm(`Delete your edited version and go back to the original "${orig.title}"?`)) return;
+                  deleteCustomLesson(editingOwnId);
+                  const loaded = lessonToDrafts(orig);
+                  setScenarios(loaded); seedHistory(loaded); setIdx(0); setSelectedId(null);
+                  setTitle(`${orig.title} (edited)`); setEditingOwnId(null);
+                  toast(`Reset — the course plays the original "${orig.title}" again`);
+                }}
+                className="block mt-1.5 rounded-lg bg-white border border-[#9cc0f5] px-2.5 py-1 text-[11px] font-extrabold text-[#274b86] cursor-pointer">
+                ↺ Reset to the original
+              </button>
+            )}
           </div>
         )}
 
@@ -848,7 +896,7 @@ function AuthorEditor() {
               title={s.stepKind}
               className={clsx("w-7 h-7 rounded-lg text-xs font-extrabold cursor-pointer border",
                 i === idx ? "text-white border-transparent" : "bg-white text-[#33433a] border-[rgba(20,60,35,.15)]")}
-              style={i === idx ? { backgroundColor: s.stepKind === "scenario" ? "#2E6FE0" : s.stepKind === "game" ? "#2B8A4E" : s.stepKind === "smallsided" ? "#8B5CF6" : "#B07E00" } : undefined}>
+              style={i === idx ? { backgroundColor: s.stepKind === "scenario" ? "#2E6FE0" : s.stepKind === "game" ? "#2B8A4E" : s.stepKind === "smallsided" ? "#8B5CF6" : s.stepKind === "text" ? "#5d6f63" : "#B07E00" } : undefined}>
               {i + 1}
             </button>
           ))}
@@ -856,6 +904,7 @@ function AuthorEditor() {
           <button onClick={() => addScenario("scenario")} className="rounded-lg px-2 h-7 text-[11px] font-extrabold bg-[#2E6FE0] text-white cursor-pointer" title="Add scenario step">+ Scenario</button>
           <button onClick={() => addScenario("game")} className="rounded-lg px-2 h-7 text-[11px] font-extrabold bg-[#2B8A4E] text-white cursor-pointer" title="Add game step">+ Game</button>
           <button onClick={() => addScenario("smallsided")} className="rounded-lg px-2 h-7 text-[11px] font-extrabold bg-[#8B5CF6] text-white cursor-pointer" title="Add a rondo / possession game step">+ Rondo</button>
+          <button onClick={() => addScenario("text")} className="rounded-lg px-2 h-7 text-[11px] font-extrabold bg-[#5d6f63] text-white cursor-pointer" title="Add a text step (title + paragraph)">+ Text</button>
           {scenarios.length > 1 && <button onClick={delScenario} className="w-7 h-7 rounded-lg text-xs bg-white border border-[rgba(20,60,35,.15)] text-[#E0463B] cursor-pointer" title="Delete step">🗑</button>}
         </div>
 
@@ -863,7 +912,7 @@ function AuthorEditor() {
         <div className="mb-4">
           <p className={GLABEL}>STEP TYPE</p>
           <div className="flex rounded-lg overflow-hidden border border-[rgba(20,60,35,.15)] text-[11px] font-extrabold mt-1">
-            {([["instructional", "Instructional"], ["scenario", "Scenario"], ["game", "Game"], ["smallsided", "Rondo / SSG"]] as [StepKind, string][]).map(([k, lbl]) => (
+            {([["text", "Text"], ["instructional", "Instructional"], ["scenario", "Scenario"], ["game", "Game"], ["smallsided", "Rondo / SSG"]] as [StepKind, string][]).map(([k, lbl]) => (
               <button key={k} onClick={() => setStepKind(k)}
                 className={clsx("flex-1 py-2 cursor-pointer", cur.stepKind === k ? "bg-[#16241c] text-white" : "bg-white text-[#5d6f63]")}>{lbl}</button>
             ))}
@@ -872,8 +921,19 @@ function AuthorEditor() {
             {cur.stepKind === "instructional" ? "Static board — drag/tap to learn (the lab-style teaching mode)."
               : cur.stepKind === "scenario" ? "Live game with an objective to complete."
               : cur.stepKind === "smallsided" ? "Rondo or possession game in a box — neutrals, bumpers, touch limits — with a goal to reach."
+              : cur.stepKind === "text" ? "A title and a short paragraph — explain an idea before the board work."
               : "Free live game to put it all together."}
           </p>
+          {(cur.stepKind === "instructional" || cur.stepKind === "scenario" || cur.stepKind === "game") && (
+            <button onClick={() => patch({ buildoutLines: !cur.buildoutLines })}
+              role="switch" aria-checked={cur.buildoutLines}
+              className="mt-2 flex items-center gap-2 text-[12px] font-extrabold text-[#16241c] cursor-pointer">
+              <span className={clsx("relative inline-block w-9 h-5 rounded-full transition-colors", cur.buildoutLines ? "bg-[#2B8A4E]" : "bg-[#ccc]")}>
+                <span className={clsx("absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all", cur.buildoutLines ? "left-[18px]" : "left-0.5")} />
+              </span>
+              Build-out lines {cur.stepKind === "instructional" ? "on the board" : "in the game"}
+            </button>
+          )}
         </div>
 
         {/* Two columns: FIELD on the left, EDITOR sidebar on the right.
@@ -881,8 +941,13 @@ function AuthorEditor() {
             preview of the configured match (so the field always shows). */}
         <div className="flex flex-col md:flex-row md:items-start gap-5">
           <div className="md:w-[420px] md:shrink-0 md:sticky md:top-4">
-            {cur.stepKind !== "smallsided" && <p className="text-center text-[11px] font-extrabold tracking-wide text-[#5d6f63] mb-1">▲ ATTACK THIS WAY ▲</p>}
-            {cur.stepKind === "smallsided" ? (
+            {cur.stepKind !== "smallsided" && cur.stepKind !== "text" && <p className="text-center text-[11px] font-extrabold tracking-wide text-[#5d6f63] mb-1">▲ ATTACK THIS WAY ▲</p>}
+            {cur.stepKind === "text" ? (
+              <div className="rounded-2xl border-2 border-[rgba(20,60,35,.12)] bg-white p-4">
+                <p className="font-[Fredoka] font-semibold text-lg text-[#16241c] leading-tight">{cur.liveTitle || "Step title"}</p>
+                <p className="text-sm font-semibold text-[#5d6f63] mt-2 whitespace-pre-line">{cur.liveBody || "Write the explanation in the editor."}</p>
+              </div>
+            ) : cur.stepKind === "smallsided" ? (
               <div className="rounded-2xl overflow-hidden border-2 border-[rgba(20,60,35,.12)] bg-white">
                 <SsgPreview config={sanitizeSsg(cur.ssg ?? SSG_STEP_DEFAULT())} className="w-full block aspect-square" />
                 <div className="p-3">
@@ -897,10 +962,11 @@ function AuthorEditor() {
                 answerMode={cur.mode} answerIds={cur.answerIds} arrowId={cur.arrowId}
                 zones={cur.zones} setZone={setZone} updateZone={updateZone} removeZone={removeZone}
                 tool={tool} selectedId={selectedId} onSelect={setSelectedId}
+                buildoutLines={cur.buildoutLines}
               />
             ) : (
               <FormationPreview
-                format={cur.format} userRole={cur.userRole} zoneRules={cur.zoneRules}
+                format={cur.format} buildoutLines={cur.buildoutLines} userRole={cur.userRole} zoneRules={cur.zoneRules}
                 placeMode={placeMode}
                 restartPoint={cur.restartPoint}
                 objectiveZone={cur.objType === "receiveInZone" ? cur.objZone : null}
@@ -1091,7 +1157,7 @@ function AuthorEditor() {
               <div className={GROUP}>
                 <p className={GLABEL}>TITLE &amp; INTRO</p>
                 <input value={cur.liveTitle} onChange={(e) => patch({ liveTitle: e.target.value })} placeholder="Step title" className="w-full rounded-md border border-[rgba(20,60,35,.12)] px-2.5 py-1.5 text-sm font-bold bg-white" />
-                <textarea value={cur.liveBody} onChange={(e) => patch({ liveBody: e.target.value })} placeholder="What to do / coaching note" rows={2} className="w-full rounded-md border border-[rgba(20,60,35,.12)] px-2.5 py-1.5 text-xs font-semibold bg-white" />
+                <textarea value={cur.liveBody} onChange={(e) => patch({ liveBody: e.target.value })} placeholder={cur.stepKind === "text" ? "The explanation (a short paragraph)" : "What to do / coaching note"} rows={cur.stepKind === "text" ? 6 : 2} className="w-full rounded-md border border-[rgba(20,60,35,.12)] px-2.5 py-1.5 text-xs font-semibold bg-white" />
               </div>
             )}
 

@@ -9,6 +9,7 @@ import { LAB_PITCH } from "@/types/lessons";
 import type { BoardObject, Zone } from "@/types/lessons";
 import { labToScreen, screenToLab, VIEW_W, VIEW_H } from "./boardTransform";
 import { BoardGoals } from "./BoardGoals";
+import { BuildOutLines } from "./BuildOutLines";
 
 const PW = LAB_PITCH.w;
 const PH = LAB_PITCH.h;
@@ -33,10 +34,11 @@ interface Props {
   tool: AuthorTool;
   selectedId: string | null;
   onSelect: (id: string | null) => void;
+  buildoutLines?: boolean;             // draw the build-out lines on the thirds
 }
 
 export function AuthorBoard({
-  objects, setObjects, answerMode, answerIds, arrowId, zones, setZone, updateZone, removeZone, tool, selectedId, onSelect,
+  objects, setObjects, answerMode, answerIds, arrowId, zones, setZone, updateZone, removeZone, tool, selectedId, onSelect, buildoutLines = false,
 }: Props) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const drag = useRef<{ id: string; end?: "tip" | "tail" } | null>(null);
@@ -243,6 +245,7 @@ export function AuthorBoard({
       <rect x={VIEW_W / 2 - 130} y={6} width={260} height={110} fill="none" stroke="rgba(255,255,255,.55)" strokeWidth={3} />
       <rect x={VIEW_W / 2 - 130} y={VIEW_H - 116} width={260} height={110} fill="none" stroke="rgba(255,255,255,.55)" strokeWidth={3} />
       <BoardGoals />
+      {buildoutLines && <BuildOutLines />}
 
       {/* Existing zones for answer players — editable (move / resize / delete) */}
       {answerMode === "move" && answerIds.map((id) => {
