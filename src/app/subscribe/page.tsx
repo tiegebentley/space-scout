@@ -175,6 +175,14 @@ function Subscribe() {
               />
             )}
 
+            {((st.role === "player" && a?.status !== "paid" && a?.status !== "comped") || (isCoach && sub?.kind !== "team")) && (
+              <p className="text-[11.5px] font-semibold text-[#5d6f63] mt-3 leading-snug">
+                Plans renew automatically every month or year at the price shown, plus any sales tax, until you cancel.
+                Cancel anytime from Manage billing and you keep access until the end of the period you&apos;ve paid for.
+                By subscribing you agree to our <a href="https://thesocceriqlab.com/terms" target="_blank" rel="noopener" className="font-extrabold underline">Terms</a>.
+              </p>
+            )}
+
             {st.role === "player" && a?.status !== "paid" && (
               <p className="text-[12.5px] font-semibold text-[#5d6f63] mt-3">
                 Is your coach paying for your team? <Link href="/team" className="font-extrabold text-[#2E6FE0] underline">Join their team</Link> with the code they gave you.
