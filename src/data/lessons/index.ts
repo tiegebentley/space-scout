@@ -23,6 +23,8 @@ import { CB6_MODULE_LESSONS } from "./cb-6-module";
 import { ST9_MODULE_LESSONS } from "./st-9-module";
 import { SEVEN_V_SEVEN_LESSONS } from "./7v7-intro";
 import { PILOT_SCAN_TURN_LESSON, PILOT_SWITCH_LESSON } from "./pilot-2-3";
+import { BUILD_OUT_LINE_LESSON } from "./build-out-line";
+import { BUILD_OUT_5V5_LESSON, DEFEND_GOAL_KICK_5V5_LESSON } from "./build-out-5v5";
 
 // Position + small-sided modules register as id→lesson entries like everything else.
 const POSITION_MODULE_LESSONS = Object.fromEntries(
@@ -43,6 +45,8 @@ export const LESSONS: Record<string, Lesson> = {
   [SPACING_LESSON.id]: SPACING_LESSON,
   [RESTARTS_LESSON.id]: RESTARTS_LESSON,
   [PLAYING_OUT_BACK_LESSON.id]: PLAYING_OUT_BACK_LESSON,
+  [BUILD_OUT_5V5_LESSON.id]: BUILD_OUT_5V5_LESSON,
+  [DEFEND_GOAL_KICK_5V5_LESSON.id]: DEFEND_GOAL_KICK_5V5_LESSON,
   [PILOT_SCAN_TURN_LESSON.id]: PILOT_SCAN_TURN_LESSON,
   [PILOT_SWITCH_LESSON.id]: PILOT_SWITCH_LESSON,
   [RONDO_WHAT_LESSON.id]: RONDO_WHAT_LESSON,
@@ -53,6 +57,7 @@ export const LESSONS: Record<string, Lesson> = {
   [WIN_IT_BACK_LESSON.id]: WIN_IT_BACK_LESSON,
   [TALK_AND_SHAPES_LESSON.id]: TALK_AND_SHAPES_LESSON,
   [ITS_A_RONDO_LESSON.id]: ITS_A_RONDO_LESSON,
+  [BUILD_OUT_LINE_LESSON.id]: BUILD_OUT_LINE_LESSON,
 };
 
 export function getLesson(id: string): Lesson | undefined {
@@ -125,9 +130,11 @@ export const COURSES: Course[] = [
     icon: "🚀",
     level: "beginner",
     description:
-      "The pilot course: three focused 5v5 lessons. Start by learning to play out of the back through the #6, then build from there.",
+      "The pilot course: five focused 5v5 lessons. Start by learning to play out of the back through the #6, use the build-out line (where to stand on your goal kick, and how to defend theirs), then build from there.",
     lessonIds: [
       "playing-out-of-the-back",
+      "5v5-build-out-line",
+      "5v5-defend-goal-kick",
       "pilot-lesson-2",
       "pilot-lesson-3",
     ],
@@ -242,9 +249,10 @@ export const COURSES: Course[] = [
     icon: "🟦",
     level: "intermediate",
     description:
-      "Step up to 7v7! Seven lessons on the bigger game: the 2-3-1 shape, the back two, the midfield three, width from the fullbacks, wide overloads, pressing as a unit, and transition — what all seven do the instant the ball changes hands.",
+      "Step up to 7v7! Eight lessons on the bigger game: the build-out line, the 2-3-1 shape, the back two, the midfield three, width from the fullbacks, wide overloads, pressing as a unit, and transition — what all seven do the instant the ball changes hands.",
     lessonIds: [
       "7v7-welcome",
+      "7v7-build-out-line",
       "7v7-back-two",
       "7v7-midfield-three",
       "7v7-width-fullbacks",
