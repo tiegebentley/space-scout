@@ -1293,6 +1293,10 @@ export class GameEngine {
   // `fromRestart` skips the turnover-freeze (kickoffs, throw-ins, goal kicks
   // aren't "losing the ball" — nobody should be penalised on a restart).
   protected giveBall(p: Player, fromRestart = false): boolean {
+    // A keeper who gathers a ball the OPPONENTS played (a save, a cross, a loose
+    // ball) has it in their hands: nobody can tackle them until they release it.
+    // A back-pass from a teammate is at their feet and can still be pressed.
+    const handsFrom = this.ball.lastTouch;
     // Offside: an attacker who was offside when the ball was last played becomes
     // involved the moment they touch it. Anyone else touching it clears the flags.
     const flagged = this.offsideFlagged;
@@ -1320,6 +1324,7 @@ export class GameEngine {
     }
 
     this.ball.owner = p;
+    this.ball.inHands = !!p.gk && (fromRestart || handsFrom !== p.side);
     this.ball.flying = false;
     this.ball.x = p.x;
     this.ball.y = p.y;
@@ -1451,6 +1456,8 @@ export class GameEngine {
     const pool = arr.filter((p) => p !== this.you && !p.gk && !(p.frozenTimer && p.frozenTimer > 0));
     if (!side || !pool.length) return { presser: null, cover: null, contain: false };
     if (loose) return { presser: this.closestOutfieldToBall(arr), cover: null, contain: false };
+    // Keeper has it in their hands: drop into shape, nobody presses.
+    if (this.ball.owner?.gk && this.ball.inHands) return { presser: null, cover: null, contain: false };
     const pc = this.pressureConfig;
     const stepR = 105 + (pc.pressRadius - 140) * 0.5; // how far out of their slot a defender will step
     const b = this.ball.owner ?? this.ball;
@@ -1816,6 +1823,29 @@ export class GameEngine {
           continue;
         }
         m.evadeTimer = 0;
+
+        // One defender tight in FRONT (goal-side, within ~30px): don't run into
+        // them. Shield and turn away for a beat; aiConsiderPass then looks to
+        // play it in a different direction.
+        if (m.turnAwayT && m.turnAwayT > 0) {
+          m.turnAwayT--;
+          this.carryStep(m, m.turnAwayAng ?? 0, 1.9 * this.PACE, 0.16);
+          continue;
+        }
+        if (closestDist < 30) {
+          const toGoalA = Math.atan2(aimY - m.y, aimX - m.x);
+          const toDefA = Math.atan2(-closestDy, -closestDx);
+          if (Math.cos(toDefA - toGoalA) > 0.35) {
+            // Turn back and toward the middle (the side with more teammates).
+            const centerSide = Math.sign(W / 2 - m.x) || 1;
+            const back = toGoalA + Math.PI;
+            m.turnAwayAng = back + centerSide * (m.side === "us" ? -1 : 1) * 0.6;
+            m.turnAwayT = Math.round(26 / Math.max(0.5, this.PACE));
+            this.passCooldown = Math.min(this.passCooldown, 6); // free to release it straight away
+            this.carryStep(m, m.turnAwayAng, 1.9 * this.PACE, 0.16);
+            continue;
+          }
+        }
 
         const toGoalAng = Math.atan2(aimY - m.y, aimX - m.x);
         let ax = Math.cos(toGoalAng);
@@ -2300,6 +2330,11 @@ export class GameEngine {
     if (this.recentLoserTimer > 0) this.recentLoserTimer--;
     if (this.recentLoserTimer <= 0) this.recentLoser = null;
 
+    // Keeper holding it in their hands: no challenges until they release it.
+    if (carrier.gk && this.ball.inHands) {
+      this.lastCarrierPos = { p: carrier, x: carrier.x, y: carrier.y };
+      return;
+    }
     // Steal immunity: carrier can't be tackled right after winning the ball
     if (this.stealImmunity > 0) {
       this.stealImmunity--;
@@ -2666,6 +2701,14 @@ export class GameEngine {
 
     const best = opts[0];
     if (!best) return;
+    if (carrier.turnAwayT && carrier.turnAwayT > 0) {
+      // Turned out of pressure: play it the OTHER way, to anyone reasonably open.
+      const press = this.enemiesOf(carrier.side).filter((e) => !e.gk).sort((a, b) => dist(a, carrier) - dist(b, carrier))[0];
+      const pa = press ? Math.atan2(press.y - carrier.y, press.x - carrier.x) : 0;
+      const away = [...opts].filter((o) => !o.p.gk && Math.cos(Math.atan2(o.p.y - carrier.y, o.p.x - carrier.x) - pa) < 0.4 && o.s > 0.22)
+        .sort((a, b) => b.s - a.s)[0];
+      if (away) { carrier.turnAwayT = 0; this.doPass(carrier, away.p); return; }
+    }
 
     const goalY = carrier.side === "us" ? TOP : BOT;
     const distToGoal = Math.abs(carrier.y - goalY);
@@ -2929,8 +2972,8 @@ export class GameEngine {
     // and with pressure on the passer. A wayward pass doesn't reach its man — it
     // runs loose, and if a Red gets there first it's a turnover.
     this.ball.aimX = tx; this.ball.aimY = ty; // where the pass was MEANT to go
-    // Passes are never aimed past the goal lines (a pass can't roll into the net).
-    if (kind === "pass") ty = clamp(ty, TOP + 10, BOT - 10);
+    // Passes are NOT clamped to the pitch: a bad one can run out of play over
+    // any line (a pass that reaches the goal mouth is the keeper's, see checkBounds).
     // A pass back to your own keeper is played safely — no accuracy error.
     if (kind === "pass" && toPlayer && !from.gk && !toPlayer.gk) {
       const len = Math.hypot(tx - from.x, ty - from.y);
@@ -2938,7 +2981,7 @@ export class GameEngine {
       const pressure = near < 30 ? 2.3 : near < 55 ? 1.5 : 1;
       // Passes to YOU are a little more accurate: you still have to get your
       // player onto the ball, but a good pass arrives at your feet.
-      const err = len * 0.06 * pressure * (toPlayer === this.you ? 0.5 : 1);
+      const err = len * 0.07 * pressure * (toPlayer === this.you ? 0.5 : 1);
       const ang = Math.atan2(ty - from.y, tx - from.x);
       const side = gauss() * err, along = gauss() * err * 0.6;
       tx += Math.cos(ang) * along - Math.sin(ang) * side;
@@ -2950,7 +2993,6 @@ export class GameEngine {
         tx += Math.cos(ang) * run;
         ty += Math.sin(ang) * run;
       }
-      ty = clamp(ty, TOP + 10, BOT - 10);
     }
     // A pass doesn't stop dead on its target: it carries on past it (and slows),
     // so it's only "received" when a player actually gets their body on it.
@@ -2958,10 +3000,11 @@ export class GameEngine {
       const len = Math.hypot(tx - from.x, ty - from.y) || 1;
       const over = toPlayer ? 70 : 45;
       tx += ((tx - from.x) / len) * over;
-      ty = clamp(ty + ((ty - from.y) / len) * over, TOP + 4, BOT - 4);
+      ty += ((ty - from.y) / len) * over;
     }
     this.ball.gkReact = 0;
     this.ball.gkBeaten = false;
+    this.ball.inHands = false;
     this.ball.flying = true;
     this.ball.owner = null;
     this.ball.launchedBy = from; // preserve the kicker for the turnover freeze
@@ -3250,7 +3293,7 @@ export class GameEngine {
     const gk = this.you.side === "us" ? this.gkUs : this.gkThem;
     const targets = [...this.mates, gk];
 
-    const PASS_CONE = Math.PI * 0.45; // ~81 degrees total cone
+    const PASS_CONE = Math.PI * 0.28; // teammates within ~50° either side of where you face
     const GK_CONE = Math.PI * 0.7;   // wider cone for back-pass to keeper
     let best: Player | null = null, bestScore = -1;
     for (const mt of targets) {
@@ -3283,7 +3326,17 @@ export class GameEngine {
     } else {
       this.emitCoach("Good ball! You passed the way you were facing. Now find space again.");
     }
-    this.doPass(this.you, best);
+    if (best.gk) this.doPass(this.you, best);
+    else {
+      // Not auto-guided: the ball goes the way you're FACING, nudged at most ~12°
+      // toward the teammate. Face them properly and it's perfect; face away and it
+      // goes astray (and can run out of play).
+      const want = Math.atan2(best.y - this.you.y, best.x - this.you.x);
+      const off = Math.atan2(Math.sin(want - this.you.face), Math.cos(want - this.you.face));
+      const ang = this.you.face + clamp(off, -0.21, 0.21);
+      const len = Math.hypot(best.x - this.you.x, best.y - this.you.y);
+      this.launchBall(this.you, this.you.x + Math.cos(ang) * len, this.you.y + Math.sin(ang) * len, "pass", best);
+    }
     this.passCooldown = Math.round(rand(40, 70) / this.PACE);
     this.emitActionUpdate();
     return true;

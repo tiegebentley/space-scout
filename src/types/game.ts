@@ -38,6 +38,8 @@ export interface Player {
   // instead of a per-frame direction fight. Engine-managed.
   escapeAng?: number;
   escapeTimer?: number;
+  turnAwayT?: number;   // frames left shielding/turning away from a tight defender
+  turnAwayAng?: number;
   // Committed heading while the carrier backs out of congestion, held for a
   // beat so it doesn't flip with whichever defender is momentarily closest.
   evadeAng?: number;
@@ -98,6 +100,8 @@ export interface Ball {
   gkReact?: number;
   gkBeaten?: boolean;
   // Intended target of a pass (before accuracy error is applied).
+  // Keeper holding the ball in their hands (gathered from the opponents): can't be tackled.
+  inHands?: boolean;
   aimX?: number;
   aimY?: number;
 }
