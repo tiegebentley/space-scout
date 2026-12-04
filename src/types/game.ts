@@ -62,6 +62,7 @@ export interface Player {
   // Shape-holder has arrived and is standing; only re-starts when the spot has
   // moved meaningfully (stand-then-jog instead of a constant slow creep).
   settled?: boolean;
+  shadowT?: number; // frames spent shoulder-to-shoulder with the carrier (side tackle)
 }
 
 export type PlayerRole =

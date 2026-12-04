@@ -1479,6 +1479,18 @@ export class GameEngine {
         if (d < cd) { cd = d; cover = p; }
       }
       if (cd > 220) cover = null;
+      // Beaten: the carrier has got goal-side of the presser. The cover (if it's
+      // goal-side) steps in and the beaten defender becomes the one recovering.
+      const c = this.ball.owner;
+      if (c && cover) {
+        const gy = side === "us" ? BOT : TOP;
+        const gx = W / 2 - c.x, gyv = gy - c.y, gl = Math.hypot(gx, gyv) || 1;
+        const along = (p: Player) => ((p.x - c.x) * gx + (p.y - c.y) * gyv) / gl; // >0 = between carrier and goal
+        if (along(presser) < -6 && along(cover) > 10) {
+          [presser, cover] = [cover, presser];
+          this.pressMemo[side] = presser;
+        }
+      }
     }
     return { presser, cover, contain };
   }
@@ -1934,6 +1946,10 @@ export class GameEngine {
             const gap = def!.contain ? 48 : 14;
             tx = bx + Math.cos(toGoal) * gap;
             ty = by + Math.sin(toGoal) * gap;
+            // Already beaten (behind the carrier)? Cut the angle: recover to a
+            // spot further toward goal on the carrier's path, not alongside them.
+            const along = (m.x - bx) * Math.cos(toGoal) + (m.y - by) * Math.sin(toGoal);
+            if (along < -6) { tx = bx + Math.cos(toGoal) * 45; ty = by + Math.sin(toGoal) * 45; }
           }
         } else if (m === def!.cover && def!.presser) {
           // Cover: sit diagonally behind the presser, a step toward the middle,
@@ -2294,11 +2310,25 @@ export class GameEngine {
       if (dq === this.recentLoser) continue;
       if (dq.frozenTimer && dq.frozenTimer > 0) continue;
       const sk = this.skillFor(dq.side);
-      if (dist(dq, carrier) < sk.contact && this.isFrontTackle(dq, carrier, mv, sk.frontDot)) {
+      const dd = dist(dq, carrier);
+      if (dd < sk.contact && this.isFrontTackle(dq, carrier, mv, sk.frontDot)) {
         this.winBall(dq);
         this.lastCarrierPos = null;
         return;
       }
+      // Side-on challenge: a defender who stays shoulder-to-shoulder with the
+      // carrier for ~half a second gets a foot in (from the side, not from
+      // behind). Without this a beaten defender just ran alongside forever.
+      if (dd < sk.contact * 1.3 && !this.isFrontTackle(dq, carrier, mv, -0.35)) dq.shadowT = 0;
+      else if (dd < sk.contact * 1.3) {
+        dq.shadowT = (dq.shadowT ?? 0) + 1;
+        if (dq.shadowT > 28 && Math.random() < 0.08) {
+          dq.shadowT = 0;
+          this.winBall(dq);
+          this.lastCarrierPos = null;
+          return;
+        }
+      } else dq.shadowT = 0;
     }
     this.lastCarrierPos = { p: carrier, x: carrier.x, y: carrier.y };
   }

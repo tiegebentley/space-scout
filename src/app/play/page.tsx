@@ -65,6 +65,9 @@ export default function PlayPage() {
   // the setup screen again (we've already used it for the initial selecting state).
   useEffect(() => {
     if (matchConfig?.fromLesson) setMatchConfig({ ...matchConfig, fromLesson: false });
+    // Offside is ON by default in Play Match (saved setups from before it
+    // existed have no value). It can still be switched off in the setup below.
+    else if (matchConfig && matchConfig.offside === undefined) setMatchConfig({ offside: true, offsideLine: matchConfig.offsideLine ?? true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

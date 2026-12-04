@@ -109,6 +109,8 @@ export const useGameStore = create<GameStore>()(
         speed: 38,
         aiDifficulty: "medium",
         buildoutLines: false,
+        offside: true,
+        offsideLine: true,
       },
       setMode: (mode) => set({ currentMode: mode }),
       setMatchConfig: (config) =>
