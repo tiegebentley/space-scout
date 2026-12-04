@@ -1559,7 +1559,8 @@ export class GameEngine {
     if (!this.config.offside || this.config.offsideLine === false) return null;
     const y = this.secondLastDefenderY(this.poss);
     if (y == null) return null;
-    return this.poss === "us" ? Math.min(y, H / 2) : Math.max(y, H / 2);
+    // If the ball is past the defenders, the line is level with the ball.
+    return this.poss === "us" ? Math.min(y, this.ball.y, H / 2) : Math.max(y, this.ball.y, H / 2);
   }
 
   /** In an offside position when a pass is played: in the opponents' half, ahead of the ball AND of the second-to-last defender. */
@@ -1577,7 +1578,7 @@ export class GameEngine {
   private onsideY(p: Player, ty: number): number {
     const line = this.secondLastDefenderY(p.side);
     if (line == null) return ty;
-    const M = 6;
+    const M = 10; // hold the line a step onside
     if (p.side === "us") return Math.max(ty, Math.min(line, this.ball.y, H / 2) + M);
     return Math.min(ty, Math.max(line, this.ball.y, H / 2) - M);
   }
@@ -1615,7 +1616,7 @@ export class GameEngine {
 
   private keyMove() {
     if (this.you.frozenTimer && this.you.frozenTimer > 0) return;
-    const sp = (this.youHasBall ? 2.9 : 3.6) * this.PACE;
+    const sp = (this.youHasBall ? 3.35 : 3.6) * this.PACE; // dribbling costs a little pace, not a lot
     let dx = 0, dy = 0;
     if (this.keys["arrowup"]) dy--;
     if (this.keys["arrowdown"]) dy++;
@@ -1763,7 +1764,7 @@ export class GameEngine {
         if (m.escapeTimer && m.escapeTimer > 0) {
           m.escapeTimer--;
           const ang = m.escapeAng ?? Math.atan2(goalY - m.y, goalX - m.x);
-          const csp = 2.4 * this.PACE;
+          const csp = 2.9 * this.PACE;
           m.x = clamp(m.x + Math.cos(ang) * csp, L + 14, R - 14);
           m.y = clamp(m.y + Math.sin(ang) * csp, TOP + 14, BOT - 14);
           m.face = ang;
@@ -1857,7 +1858,7 @@ export class GameEngine {
         const want = Math.atan2(ay, ax);
         // Slow down when a defender is close to give more time to react/pass
         const speedMul = closestDist < 50 ? 0.7 : closestDist < 70 ? 0.85 : 1.0;
-        this.carryStep(m, want, 2.7 * this.PACE * speedMul, 0.3 * this.PACE);
+        this.carryStep(m, want, 3.05 * this.PACE * speedMul, 0.3 * this.PACE);
         continue;
       }
 
@@ -1983,7 +1984,15 @@ export class GameEngine {
       tx = clamp(tx, L + 10, R - 10);
       ty = clamp(ty, TOP + 10, BOT - 10);
       // With offside on, attackers off the ball time their runs to stay onside.
-      if (attacking && this.config.offside && m !== ballChaser) ty = this.onsideY(m, ty);
+      // Striker/runners hold the line level with the last defender and, if they've
+      // drifted offside (the line stepped up), get back onside straight away.
+      let urgentOnside = false;
+      if (attacking && this.config.offside && m !== ballChaser) {
+        const oy = this.onsideY(m, ty);
+        if (oy !== ty) ty = oy;
+        const nowOk = this.onsideY(m, m.y);
+        if (Math.abs(nowOk - m.y) > 2) { urgentOnside = true; m.settled = false; }
+      }
 
       const backoff = m.backoff && m.backoff > 0;
       if (backoff) m.backoff!--;
@@ -2022,10 +2031,10 @@ export class GameEngine {
       if (!roamed) {
         // Box runs are sprints — the runner has to ARRIVE before the cross.
         const chaseMul = !attacking && m.side === "them" ? this.defSkill.chase : 1;
-        const sp = (boxRun ? 2.6 : m === ballChaser ? (attacking ? 2.1 : 2.8) : (attacking ? 1.8 : 1.6)) * this.PACE * (backoff ? 0.5 : 1) * chaseMul;
+        const sp = (urgentOnside ? 2.4 : boxRun ? 2.6 : m === ballChaser ? (attacking ? 2.1 : 3.0) : (attacking ? 1.8 : 1.6)) * this.PACE * (backoff ? 0.5 : 1) * chaseMul;
         // Pressers react fastest (and harder defenders faster still); box runs
         // are a committed sprint; everyone else moves with natural momentum.
-        const resp = m === ballChaser ? (attacking ? 1.8 : 2.2 * Math.max(1, chaseMul)) : boxRun ? 1.6 : def && m === def.cover ? 1.4 : 1;
+        const resp = urgentOnside ? 2.2 : m === ballChaser ? (attacking ? 1.8 : 2.2 * Math.max(1, chaseMul)) : boxRun ? 1.6 : def && m === def.cover ? 1.4 : 1;
         this.steer(m, tx, ty, sp, resp);
       }
 
