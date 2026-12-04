@@ -325,7 +325,9 @@ export class GameEngine {
     if (p.tgx === undefined || p.tgy === undefined || Math.hypot(tx - p.tgx, ty - p.tgy) > 140) {
       p.tgx = tx; p.tgy = ty;
     } else {
-      const k = Math.min(1, 0.16 * resp);
+      // Shape-holders follow their slot smoothly (heavier filter); pressers and
+      // runners react quickly.
+      const k = Math.min(1, resp <= 1.2 ? 0.08 : 0.16 * resp);
       p.tgx += (tx - p.tgx) * k;
       p.tgy += (ty - p.tgy) * k;
     }
@@ -338,8 +340,8 @@ export class GameEngine {
     // creeping forever, which reads as aimless drifting.
     if (resp <= 1.2) {
       const spd0 = Math.hypot(p.vx ?? 0, p.vy ?? 0);
-      if (p.settled) { if (d > 14) p.settled = false; }
-      else if (d < 3 && spd0 < 0.06) p.settled = true;
+      if (p.settled) { if (d > 18) p.settled = false; }
+      else if (d < 6 && spd0 < 0.15) p.settled = true;
       if (p.settled) want = 0;
     } else p.settled = false;
     const wx = d > 0 ? (dx / d) * want : 0, wy = d > 0 ? (dy / d) * want : 0;
@@ -932,6 +934,13 @@ export class GameEngine {
 
     // Move teammates to space for the restart
     this.positionForRestart(r);
+    // Hard reset: everyone stands still in their new spot — no momentum, old
+    // targets, freezes or half-finished runs carried over from open play.
+    for (const p of [...this.teamUs, ...this.teamThem]) {
+      this.stopMotion(p);
+      p.frozenTimer = 0; p.backoff = 0; p.escapeTimer = 0; p.evadeTimer = 0;
+      p.tgx = p.x; p.tgy = p.y;
+    }
 
     this.coachRestart(r);
     this.emit({ type: "stateChange", state: "dead" });
@@ -958,7 +967,12 @@ export class GameEngine {
       const authored = this.startPosFor(p);
       if (authored) { p.x = authored.x; p.y = authored.y; continue; }
 
-      if (r.type === "freekick") continue; // free kick: play on from where everyone stands
+      if (r.type === "freekick") {
+        // Free kick: everyone resets to their slot relative to the ball.
+        const t = this.shapeTarget(p, true, r.x, r.y);
+        p.x = t.x; p.y = t.y;
+        continue;
+      }
 
       if (r.type === "goalkick") {
         // On goalkicks: spread wide and find space to play out from the back
@@ -979,7 +993,17 @@ export class GameEngine {
 
     // The defending team gets set positions too (goal kicks already placed the
     // opposition from the goal-kick setups above).
-    if (r.type === "throwin" || r.type === "corner") this.positionDefendersForRestart(r);
+    if (r.type === "corner") this.positionDefendersForRestart(r);
+    // Throw-ins and free kicks: the defending team resets to its compact,
+    // goal-side block around the ball (a hard reset, not chasing their man).
+    if (r.type === "throwin" || r.type === "freekick") {
+      const defs = (r.team === "us" ? this.teamThem : this.teamUs).filter((p) => !p.gk);
+      for (const d of defs) {
+        const authored = this.startPosFor(d);
+        const t = authored ?? this.shapeTarget(d, false, r.x, r.y);
+        d.x = t.x; d.y = t.y;
+      }
+    }
     if (r.type === "goalkick") this.keepOutOfBoxForGoalkick(r);
     this.enforceRestartSpacing(r);
   }
@@ -1410,6 +1434,55 @@ export class GameEngine {
     return side === "us" ? -1 : 1;
   }
 
+  // ---------- Team shape ----------
+  // Every off-ball player owns a SLOT that slides with the ball as one block,
+  // like a coached team: the block shifts across toward the ball side and up or
+  // down the pitch with it; it's wide and stretched when attacking, narrow and
+  // compact when defending. Role patterns on top: the #6 stays behind the ball,
+  // the #10 / striker stays ahead of it, wingers keep their lane, and nobody
+  // defending (except the forward) is caught ahead of the ball.
+  // `refX/refY` default to the ball; restarts pass the restart spot.
+  shapeTarget(m: Player, attacking: boolean, refX = this.ball.x, refY = this.ball.y): Position {
+    const side = m.side;
+    const h = m.home;
+    const role = h.role;
+    const screenBs = clamp((refX - L) / (R - L), 0, 1);
+    const bs = side === "them" ? 1 - screenBs : screenBs;                      // ball side, team POV (0 = left)
+    const bd = clamp(side === "us" ? (BOT - refY) / (BOT - TOP) : (refY - TOP) / (BOT - TOP), 0, 1); // ball depth (0 = own goal)
+
+    // Lateral: slide toward the ball, then set the block's width.
+    let fx = h.fx + (bs - 0.5) * (attacking ? 0.26 : 0.4);
+    fx = 0.5 + (fx - 0.5) * (attacking ? 1.08 : 0.74);
+
+    // Vertical: the block moves with the ball; lines spread in attack, squeeze in defense.
+    const ANCHOR = 0.4;
+    let fy = ANCHOR + (h.fy - ANCHOR) * (attacking ? 1.2 : 0.7) + (bd - 0.45) * (attacking ? 0.55 : 0.5);
+
+    if (attacking) {
+      if (role === "hold" || role === "def") fy = Math.min(fy, bd - 0.07);   // support from behind the ball
+      if (role === "fwd" || role === "am") fy = Math.max(fy, bd + 0.06);     // stay ahead, pin the back line
+    } else {
+      if (role === "fwd") fy = Math.max(fy, Math.min(bd + 0.04, 0.62));      // first line of the press
+      else if (role === "wide") fy = Math.min(fy, bd + 0.03);
+      else fy = Math.min(fy, bd - 0.05);                                      // goal-side of the ball
+    }
+
+    if (role === "wide") {
+      const isLeft = h.fx < 0.5;
+      const wb = isLeft ? this.wingerBounds.lw : this.wingerBounds.rw;
+      // Attacking wingers hold the touchline lane; defending they tuck in a touch.
+      fx = attacking ? clamp(isLeft ? Math.min(fx, h.fx + 0.04) : Math.max(fx, h.fx - 0.04), wb.min, wb.max)
+                     : clamp(fx, wb.min, Math.min(wb.max, isLeft ? 0.42 : wb.max));
+    }
+    const rb = ROLE_BOUNDS[role];
+    if (rb) fy = clamp(fy, rb.fyMin, rb.fyMax);
+    fy = clamp(fy, 0.05, 0.95);
+    fx = clamp(fx, 0.04, 0.96);
+
+    const sx = side === "them" ? 1 - fx : fx;
+    return { x: clamp(L + (R - L) * sx, L + 14, R - 14), y: clamp(depthToY(side, fy), TOP + 14, BOT - 14) };
+  }
+
   // ---------- Offside ----------
   /** y of the second-to-last defender (GK included) facing `attSide`'s attack. */
   private secondLastDefenderY(attSide: "us" | "them"): number | null {
@@ -1557,7 +1630,21 @@ export class GameEngine {
 
   private moveTeam(arr: Player[], attacking: boolean) {
     const carrier = this.ball.owner;
-    const ballChaser = this.closestOutfieldToBall(arr);
+    // Only ONE player per team goes to the ball: the presser when defending, or
+    // whoever is nearest a loose ball. Everyone else holds their slot.
+    const looseBall = !carrier && !this.ball.flying;
+    const ballChaser = !attacking || looseBall ? this.closestOutfieldToBall(arr) : null;
+    // When we have it, the teammate nearest the carrier offers a clean passing angle.
+    let supporter: Player | null = null;
+    if (attacking && carrier && carrier.side === (arr[0]?.side)) {
+      let bd = 1e9;
+      for (const p of arr) {
+        if (p === carrier || p === this.you || p.gk) continue;
+        const dd = dist(p, carrier);
+        if (dd < bd) { bd = dd; supporter = p; }
+      }
+      if (bd > 190) supporter = null;
+    }
     const dir = this.attackDir(arr[0]?.side || "us");
     const side = arr[0]?.side || "us";
 
@@ -1727,30 +1814,8 @@ export class GameEngine {
           ty = m.side === "us" ? goalYm + BOX_H * 0.5 : goalYm - BOX_H * 0.5;
           boxRun = true;
         } else if (m === ballChaser) {
-          // Support runner: find space ahead of the ball toward goal
-          const refx = carrier?.x ?? this.ball.x;
-          const refy = carrier?.y ?? this.ball.y;
-          const slot = (a: number) => {
-            const ang = (a / 8) * Math.PI - Math.PI / 2;
-            const rr = 90;
-            const nx = clamp(refx + Math.sin(ang) * rr, L + 24, R - 24);
-            const ny = clamp(refy + dir * Math.cos(ang) * rr, TOP + 24, BOT - 24); // AHEAD of the ball
-            const sp0 = this.availability({ x: nx, y: ny, side: m.side }, carrier || m);
-            const prog = m.side === "us" ? (BOT - ny) / (BOT - TOP) : (ny - TOP) / (BOT - TOP);
-            return { x: nx, y: ny, s: sp0 * 0.45 + prog * 0.55 };
-          };
-          // The chosen slot is kept (it tracks the carrier) and only re-judged
-          // every ~0.2s, switching when another slot is clearly better — the
-          // per-frame best-of-9 pick made the runner dither between two spots.
-          m.supT = (m.supT ?? 0) - 1;
-          let cur = m.supA !== undefined ? slot(m.supA) : null;
-          if (!cur || m.supT <= 0) {
-            m.supT = 12;
-            let bestA = m.supA ?? 4, bestS = -1e9;
-            for (let a = 0; a < 9; a++) { const c = slot(a); if (c.s > bestS) { bestS = c.s; bestA = a; } }
-            if (!cur || bestS > cur.s + 0.04) { m.supA = bestA; cur = slot(bestA); }
-          }
-          tx = cur.x; ty = cur.y;
+          // Loose ball: the nearest player goes and gets it.
+          tx = this.ball.x; ty = this.ball.y;
         } else {
           // TACTIC ENGINE: calculate position based on active tactic preset
           const shape = m.side === "us" ? this.shapeUs : this.shapeThem;
@@ -1764,8 +1829,30 @@ export class GameEngine {
             this.wingerBounds,
           );
           const pos = shape.calcTargetPosition(m, roleKey, ctx);
-          tx = pos.x;
-          ty = pos.y;
+          // The team-shape slot leads; the tactic adds its flavour on top.
+          const slot = this.shapeTarget(m, true);
+          tx = slot.x * 0.7 + pos.x * 0.3;
+          ty = slot.y * 0.7 + pos.y * 0.3;
+          if (m === supporter && carrier) {
+            // Show for it: if the nearest teammate is far from the carrier, come
+            // part of the way (at most ~60px off the slot) so there's a short option.
+            const dc = Math.hypot(tx - carrier.x, ty - carrier.y);
+            if (dc > 130) {
+              const pull = Math.min(60, (dc - 130) * 0.6) / dc;
+              tx += (carrier.x - tx) * pull; ty += (carrier.y - ty) * pull;
+            }
+            // Offer a passing angle: if a defender sits in the lane from the
+            // carrier, slide (up to ~40px) to whichever side opens it.
+            const en = this.enemiesOf(m.side).filter((e) => !e.gk);
+            const blocked = (x: number, y: number) => en.some((e) => segDist(e.x, e.y, carrier.x, carrier.y, x, y) < 24);
+            if (blocked(tx, ty)) {
+              const a = Math.atan2(ty - carrier.y, tx - carrier.x);
+              for (const off of [40, -40, 70, -70]) {
+                const nx = tx + Math.cos(a + Math.PI / 2) * off, ny = ty + Math.sin(a + Math.PI / 2) * off;
+                if (!blocked(nx, ny)) { tx = nx; ty = ny; break; }
+              }
+            }
+          }
         }
       } else {
         // ===== DEFENDING: pressure-aware zone positioning =====
@@ -1778,8 +1865,15 @@ export class GameEngine {
         );
 
         if (shouldPress) {
-          tx = carrier?.x ?? this.ball.x;
-          ty = (carrier?.y ?? this.ball.y) - dir * 15;
+          // Approach from the GOAL side, so the presser blocks the way to goal
+          // instead of chasing the ball from behind. Extra pressers (high-press
+          // tactics) don't swarm: they cover the space just behind the presser.
+          const bx = carrier?.x ?? this.ball.x, by = carrier?.y ?? this.ball.y;
+          const gy = side === "us" ? BOT : TOP;
+          const a = Math.atan2(gy - by, W / 2 - bx);
+          const gap = m === ballChaser ? 14 : 58;
+          tx = bx + Math.cos(a) * gap;
+          ty = by + Math.sin(a) * gap;
         } else {
           // Use tactic engine for defensive positioning too
           const roleKey = m.id.replace("us-", "").replace("them-", "");
@@ -1793,12 +1887,17 @@ export class GameEngine {
             m.side === "us" ? this.teamThem : this.teamUs,
             this.wingerBounds,
           );
-          // Blend tactic position with zone-marking position
+          // The compact block leads; marking and the tactic only adjust it, and
+          // never drag a defender more than ~70px out of their slot (that pull
+          // was what made defenders drift toward the ball and leave holes).
           const tacticPos = defShape.calcTargetPosition(m, roleKey, defCtx);
           const zonePos = this.calcDefensivePosition(m, side, carrier);
-          // Tactic controls shape, zone-marking adjusts for threats
-          tx = tacticPos.x * 0.4 + zonePos.x * 0.6;
-          ty = tacticPos.y * 0.4 + zonePos.y * 0.6;
+          const slot = this.shapeTarget(m, false);
+          let ax = slot.x * 0.7 + (tacticPos.x * 0.4 + zonePos.x * 0.6) * 0.3;
+          let ay = slot.y * 0.7 + (tacticPos.y * 0.4 + zonePos.y * 0.6) * 0.3;
+          const off = Math.hypot(ax - slot.x, ay - slot.y);
+          if (off > 70) { ax = slot.x + (ax - slot.x) * (70 / off); ay = slot.y + (ay - slot.y) * (70 / off); }
+          tx = ax; ty = ay;
         }
       }
 
