@@ -108,6 +108,7 @@ export class GameEngine {
   private eventQueue: EngineEvent[] = [];
   private goalkickSetupIdx = 0;
   private passFrom: Player | null = null;
+  private mustPassYou = false; // you're taking a restart: aim and pass, no dribbling
   private shapeUs: TeamShapeEngine;
   private shapeThem: TeamShapeEngine;
   private lastPoss: "us" | "them" = "us";
@@ -750,6 +751,8 @@ export class GameEngine {
     if (r.frozenTimer && r.frozenTimer > 0) return;
     // Step into the ball's path and meet it (FIFA-style first touch), rather
     // than running to a spot and waiting for the ball to "arrive".
+    // A cross is attacked where it DROPS (it can't be taken in the air).
+    if (b.lofted) { this.easeToward(r, b.aimX ?? b.tx, b.aimY ?? b.ty, 2.7 * this.PACE, 2.6); return; }
     const vx = b.tx - b.x, vy = b.ty - b.y, l2 = vx * vx + vy * vy || 1;
     const t = clamp(((r.x - b.x) * vx + (r.y - b.y) * vy) / l2, 0.12, 1);
     this.easeToward(r, b.x + vx * t, b.y + vy * t, 2.4 * this.PACE, 2.6);
@@ -919,6 +922,16 @@ export class GameEngine {
     let taker: Player | null;
     if (r.type === "goalkick") {
       taker = (r.team === "us" ? this.gkUs : this.gkThem) ?? this.nearestTeammateTo(r.team, r.x, r.y, true);
+    } else if (r.type === "freekick") {
+      // Free kick (offside): in the kicking team's defensive third the keeper
+      // takes it; otherwise the player whose STARTING position is nearest the spot.
+      const ownGoalY = r.team === "us" ? BOT : TOP;
+      const gkT = r.team === "us" ? this.gkUs : this.gkThem;
+      if (Math.abs(r.y - ownGoalY) < (BOT - TOP) / 3 && gkT) taker = gkT;
+      else {
+        const team = (r.team === "us" ? this.teamUs : this.teamThem).filter((p) => !p.gk);
+        taker = team.sort((a, b) => dist(this.homeXY(a.side, a.home), r) - dist(this.homeXY(b.side, b.home), r))[0] ?? null;
+      }
     } else if (r.type === "corner" || r.type === "throwin") {
       // The winger on the side the ball is at takes corners AND throw-ins: a left
       // (low-x) restart goes to the LW, a right (high-x) restart to the RW. Falls
@@ -1246,6 +1259,8 @@ export class GameEngine {
       taker.restartHoldTimer = 90; // ~1.5s — play it in, then rejoin from here
     }
     this.offsideExemptTaker = taker && (type === "throwin" || type === "goalkick" || type === "corner") ? taker : null;
+    // Restarts are played with a pass: if YOU take it, you can aim but not dribble off.
+    this.mustPassYou = taker === this.you && type !== "kickoff";
 
     // Restarts begin with a PASS, not a dribble — corners, goal kicks and
     // kickoffs all play a first ball to a teammate. We skip the auto-pass only
@@ -1452,7 +1467,11 @@ export class GameEngine {
   private laneClear(x: number, y: number, fx: number, fy: number, side: "us" | "them"): number {
     const e = this.enemiesOf(side);
     let d = 1e9;
-    for (const p of e) d = Math.min(d, segDist(p.x, p.y, fx, fy, x, y));
+    for (const p of e) {
+      d = Math.min(d, segDist(p.x, p.y, fx, fy, x, y));
+      // ...and where they'll be in a moment (a defender closing the lane down).
+      if (p.vx || p.vy) d = Math.min(d, segDist(p.x + (p.vx ?? 0) * 12, p.y + (p.vy ?? 0) * 12, fx, fy, x, y));
+    }
     return d;
   }
 
@@ -1661,17 +1680,29 @@ export class GameEngine {
       return clamp(lane * 0.6 + range * 0.4, 0, 0.7);
     }
     const open = clamp(this.nearestEnemy(p.x, p.y, p.side) / 70, 0, 1);
-    const lane = clamp(this.laneClear(p.x, p.y, from.x, from.y, p.side) / 26, 0, 1);
+    const laneD = this.laneClear(p.x, p.y, from.x, from.y, p.side);
+    const lane = clamp(laneD / 26, 0, 1);
     const d = dist(p, from);
     const range = d < 55 ? d / 55 : d > 340 ? Math.max(0, 1 - (d - 340) / 200) : 1;
     const fwd = clamp(((p.y - from.y) * this.attackDir(p.side)) / (H * 0.5), 0, 1) * 0.5 + 0.5;
-    return clamp(open * 0.36 + lane * 0.40 + range * 0.14 + fwd * 0.10, 0, 1);
+    // A defender in (or stepping into) the lane all but rules the pass out.
+    const laneGate = clamp((laneD - 12) / 22, 0.12, 1);
+    return clamp((open * 0.36 + lane * 0.40 + range * 0.14 + fwd * 0.10) * laneGate, 0, 1);
   }
 
   // ---------- Player input ----------
 
   private keyMove() {
     if (this.you.frozenTimer && this.you.frozenTimer > 0) return;
+    if (this.mustPassYou && (!this.youHasBall || this.ball.owner !== this.you)) this.mustPassYou = false;
+    if (this.mustPassYou) {
+      // Taking a restart: turn to aim with the stick, but stay on the spot.
+      const jx = this.joyVec.active ? this.joyVec.x : (this.keys["arrowright"] ? 1 : 0) - (this.keys["arrowleft"] ? 1 : 0);
+      const jy = this.joyVec.active ? this.joyVec.y : (this.keys["arrowdown"] ? 1 : 0) - (this.keys["arrowup"] ? 1 : 0);
+      if (jx || jy) this.you.face = Math.atan2(jy, jx);
+      this.you.vx = 0; this.you.vy = 0;
+      return;
+    }
     const sp = (this.youHasBall ? 3.35 : 3.6) * this.PACE; // dribbling costs a little pace, not a lot
     let dx = 0, dy = 0;
     if (this.keys["arrowup"]) dy--;
@@ -2667,14 +2698,15 @@ export class GameEngine {
     }
     if (!best) return false;
     if (bestInBox) {
-      this.doPass(carrier, best);
+      this.launchBall(carrier, best.x, best.y, "pass", best, true);
+      this.passCooldown = Math.round(rand(32, 64) / Math.max(0.5, this.PACE));
     } else {
       // Lead the runner: drop the ball into the box between them and the goal
       // frame and let them run onto it (untargeted launch — nearest player
       // collects, so a defender can still cut it out like any other pass).
       const tx = clamp((best.x + W / 2) / 2, GX0 - 30, GX1 + 30);
       const ty = carrier.side === "us" ? goalY + BOX_H * 0.55 : goalY - BOX_H * 0.55;
-      this.launchBall(carrier, tx, ty, "pass", null);
+      this.launchBall(carrier, tx, ty, "pass", null, true);
       this.passCooldown = Math.round(rand(32, 64) / Math.max(0.5, this.PACE));
     }
     this.emitCoach(
@@ -2764,9 +2796,18 @@ export class GameEngine {
       // Turned out of pressure: play it the OTHER way, to anyone reasonably open.
       const press = this.enemiesOf(carrier.side).filter((e) => !e.gk).sort((a, b) => dist(a, carrier) - dist(b, carrier))[0];
       const pa = press ? Math.atan2(press.y - carrier.y, press.x - carrier.x) : 0;
-      const away = [...opts].filter((o) => !o.p.gk && Math.cos(Math.atan2(o.p.y - carrier.y, o.p.x - carrier.x) - pa) < 0.4 && o.s > 0.22)
+      // Wait until actually turned away from the defender before releasing.
+      const turned = Math.cos((carrier.face ?? 0) - pa) < 0.2;
+      const foes = this.enemiesOf(carrier.side).filter((e) => !e.gk && !(e.frozenTimer && e.frozenTimer > 0));
+      // The whole lane must be clear — including of the defender closing in,
+      // who is usually standing right across a pass into the middle.
+      const laneClear = (p: Player) => foes.every((e) => segDist(e.x, e.y, carrier.x, carrier.y, p.x, p.y) > 30);
+      const away = [...opts].filter((o) => !o.p.gk && Math.cos(Math.atan2(o.p.y - carrier.y, o.p.x - carrier.x) - pa) < 0.25 && o.s > 0.18 && laneClear(o.p))
         .sort((a, b) => b.s - a.s)[0];
-      if (away) { carrier.turnAwayT = 0; this.doPass(carrier, away.p); return; }
+      if (turned && away) { carrier.turnAwayT = 0; this.doPass(carrier, away.p); return; }
+      // Not turned yet: keep shielding. Turned but nothing clear: carry on with the
+      // normal options below (which now rule out blocked lanes).
+      if (!turned) return;
     }
 
     const goalY = carrier.side === "us" ? TOP : BOT;
@@ -3011,7 +3052,7 @@ export class GameEngine {
     this.launchBall(from, to.x, to.y, "pass", to);
   }
 
-  private launchBall(from: Player, tx: number, ty: number, kind: "pass" | "shot", toPlayer?: Player | null) {
+  private launchBall(from: Player, tx: number, ty: number, kind: "pass" | "shot", toPlayer?: Player | null, lofted = false) {
     // Offside is judged at the moment the pass is played. The taker of a throw-in,
     // goal kick or corner is exempt on that first pass.
     const exempt = this.offsideExemptTaker === from;
@@ -3057,13 +3098,23 @@ export class GameEngine {
     // so it's only "received" when a player actually gets their body on it.
     if (kind === "pass") {
       const len = Math.hypot(tx - from.x, ty - from.y) || 1;
-      const over = toPlayer ? 70 : 45;
+      const over = lofted ? 30 : toPlayer ? 70 : 45;
       tx += ((tx - from.x) / len) * over;
       ty += ((ty - from.y) / len) * over;
     }
     this.ball.gkReact = 0;
     this.ball.gkBeaten = false;
     this.ball.inHands = false;
+    // A lofted ball (cross) travels over players: it can't be cut out or taken
+    // until it drops (last ~20% of its flight).
+    this.ball.lofted = lofted && kind === "pass";
+    if (this.ball.lofted && !toPlayer) {
+      const team = (from.side === "us" ? this.mates : this.opps).filter((m) => m !== from && m !== this.you);
+      const ax = this.ball.aimX ?? tx, ay = this.ball.aimY ?? ty;
+      toPlayer = team.sort((a, b) => Math.hypot(a.x - ax, a.y - ay) - Math.hypot(b.x - ax, b.y - ay))[0] ?? null;
+    }
+    this.ball.loftSX = from.x; this.ball.loftSY = from.y;
+    this.ball.loftLen = Math.max(1, Math.hypot((this.ball.aimX ?? tx) - from.x, (this.ball.aimY ?? ty) - from.y));
     this.ball.flying = true;
     this.ball.owner = null;
     this.ball.launchedBy = from; // preserve the kicker for the turnover freeze
@@ -3099,6 +3150,7 @@ export class GameEngine {
   private checkReception(): boolean {
     const b = this.ball;
     if (!b.flying || b.kind !== "pass") return false;
+    if (b.lofted && this.loftProgress < 0.6) return false; // still in the air
     const passer = this.passFrom;
     const team = b.lastTouch === "us" ? this.teamUs : this.teamThem;
     let got: Player | null = null, gd = 1e9;
@@ -3198,7 +3250,9 @@ export class GameEngine {
     const ang = Math.atan2(this.ball.ty - this.ball.y, this.ball.tx - this.ball.x);
     const d = Math.hypot(this.ball.tx - this.ball.x, this.ball.ty - this.ball.y);
     // Passes leave the foot quickly and slow as they run out (a weighted pass).
-    const sp = this.ball.kind === "shot" ? 13 * this.PACE : 9.5 * this.PACE * clamp(d / 110, 0.32, 1);
+    const sp = this.ball.kind === "shot" ? 13 * this.PACE
+      : this.ball.lofted ? 13 * this.PACE * clamp(d / 90, 0.45, 1)
+      : 9.5 * this.PACE * clamp(d / 110, 0.32, 1);
 
     if (d <= sp) {
       this.ball.x = this.ball.tx;
@@ -3220,8 +3274,26 @@ export class GameEngine {
     }
   }
 
+  /** 0 → 1 along a lofted ball's flight (to where it was aimed). */
+  get loftProgress(): number {
+    const b = this.ball;
+    if (!b.lofted || !b.flying) return 0;
+    return clamp(Math.hypot(b.x - (b.loftSX ?? b.x), b.y - (b.loftSY ?? b.y)) / (b.loftLen ?? 1), 0, 1);
+  }
+
   private checkInterception(): boolean {
     const passerSide = this.ball.lastTouch;
+    if (this.ball.lofted) {
+      if (this.loftProgress < 0.8) return false; // over everyone's heads
+      // Dropping: the defending keeper can come and claim it.
+      const gk = passerSide === "us" ? this.gkThem : this.gkUs;
+      if (gk && Math.hypot(gk.x - this.ball.x, gk.y - this.ball.y) < 30) {
+        this.ball.flying = false; this.ball.onArrive = null; this.ball.lofted = false;
+        this.winBall(gk);
+        this.emitCoach(gk.side === "us" ? "Your keeper claims the cross!" : "The Reds keeper comes and claims it.");
+        return true;
+      }
+    }
     const oppTeam = passerSide === "us" ? this.teamThem : this.teamUs;
     const pool = [...oppTeam];
     if (this.you.side !== passerSide && !pool.includes(this.you)) pool.push(this.you);
@@ -3347,6 +3419,8 @@ export class GameEngine {
 
   doPlayerPass(): boolean {
     if (!this.youHasBall || this.gstate !== "live") return false;
+    this.mustPassYou = false;
+    if (this.contextualPass()) return true;
 
     // Include GK as a pass target
     const gk = this.you.side === "us" ? this.gkUs : this.gkThem;
@@ -3401,7 +3475,64 @@ export class GameEngine {
     return true;
   }
 
+  // The Pass button reads the situation (no extra buttons):
+  //  • wide in the final third, facing the box  → a lofted CROSS to a runner (or the penalty spot)
+  //  • facing goal with a teammate ahead        → a THROUGH BALL into the space in front of them
+  private contextualPass(): boolean {
+    const y = this.you, face = y.face ?? 0;
+    const goalY = y.side === "us" ? TOP : BOT;
+    const inward = y.side === "us" ? 1 : -1;            // from the goal line into the pitch
+    const toLine = Math.abs(goalY - y.y);
+    const mates = this.mates.filter((m) => !(m.frozenTimer && m.frozenTimer > 0));
+    const angTo = (x: number, yy: number) => Math.atan2(yy - y.y, x - y.x);
+    const offFace = (a: number) => Math.abs(Math.atan2(Math.sin(a - face), Math.cos(a - face)));
+
+    const box = { x: W / 2, y: goalY + inward * BOX_H * 0.55 };
+    const wide = Math.abs(y.x - W / 2) > BOX_HALF_W * 0.8;
+    if (toLine < (BOT - TOP) / 3 && wide && offFace(angTo(box.x, box.y)) < 1.0) {
+      // CROSS: best runner in or arriving at the box, roughly where you're facing.
+      let best: Player | null = null, bs = -1e9;
+      for (const m of mates) {
+        const inArea = Math.abs(m.x - W / 2) < BOX_HALF_W + 60 && Math.abs(m.y - goalY) < BOX_H * 2;
+        if (!inArea || offFace(angTo(m.x, m.y)) > 1.1) continue;
+        const sc = (1 - Math.abs(m.x - W / 2) / (BOX_HALF_W + 60)) + clamp(this.nearestEnemy(m.x, m.y, m.side) / 60, 0, 1);
+        if (sc > bs) { bs = sc; best = m; }
+      }
+      const tx = best ? best.x + (W / 2 - best.x) * 0.2 : box.x - Math.sign(box.x - y.x) * 10;
+      const ty = best ? best.y - inward * 12 : box.y;
+      this.launchBall(y, tx, ty, "pass", best, true);
+      this.passCooldown = Math.round(rand(40, 70) / this.PACE);
+      this.emitCoach(best ? "Cross! Whipped in for the runner." : "Cross into the box — someone attack it!");
+      this.emitActionUpdate();
+      return true;
+    }
+
+    const toGoal = angTo(W / 2, goalY);
+    if (toLine < (BOT - TOP) * 0.62 && offFace(toGoal) < 0.75) {
+      // THROUGH BALL: a teammate further forward, within ~35° of where you face.
+      let best: Player | null = null, bo = 1e9;
+      for (const m of mates) {
+        const ahead = (Math.abs(m.y - goalY) < toLine - 30);
+        const o = offFace(angTo(m.x, m.y));
+        if (ahead && o < 0.62 && o < bo) { bo = o; best = m; }
+      }
+      if (best) {
+        // Into the space in front of them, toward goal (they run onto it).
+        const ga = Math.atan2(goalY + inward * 30 - best.y, W / 2 - best.x);
+        const tx = clamp(best.x + Math.cos(ga) * 60, L + 12, R - 12);
+        const ty = clamp(best.y + Math.sin(ga) * 60, TOP + 12, BOT - 12);
+        this.launchBall(y, tx, ty, "pass", best);
+        this.passCooldown = Math.round(rand(40, 70) / this.PACE);
+        this.emitCoach("Through ball! Run onto it.");
+        this.emitActionUpdate();
+        return true;
+      }
+    }
+    return false;
+  }
+
   doPlayerShoot(): boolean {
+    if (this.mustPassYou) { this.emitCoach("Restarts start with a pass — tap Pass."); return false; }
     if (!this.youHasBall || this.gstate !== "live") return false;
     if (this.you.y >= SHOOT_LINE) {
       this.emitCoach("Get into the other team's half to shoot.");

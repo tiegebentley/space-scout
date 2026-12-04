@@ -482,7 +482,10 @@ To go back to the setup screen, tap **← Setup** at the top left.`,
 
 ## On a phone or tablet
 - **Move:** use the **joystick** below the field, or drag your player.
-- **Pass:** tap **Pass**. The ball goes to the teammate you're **facing**.
+- **Pass:** tap **Pass**. The ball goes the way you're **facing**, with a small nudge toward the teammate there. Face the wrong way and it can go astray or out of play.
+- **Receiving:** your player has to actually touch the ball. Move into its path to collect it.
+- **Cross:** out wide in the final third and facing the box, **Pass** becomes a lofted cross over the defenders to a runner.
+- **Through ball:** facing goal with a teammate ahead of you, **Pass** plays it into the space in front of them to run onto.
 - **Shoot:** tap **Shoot** when it lights up near goal.
 - **Left-handed?** Tap **⇆** in the header to swap the joystick and buttons.
 
@@ -511,7 +514,7 @@ Face your teammate before you pass. Look for space before the ball arrives, and 
 ## How it works
 - The yellow line sits level with the **second-to-last defender** (the keeper counts) and moves with them.
 - You're offside if, when a teammate passes or shoots, you're in the opponents' half, ahead of **both** the ball and that line, **and** you then touch the ball. Level with the line is onside.
-- Offside gives the other team a **free kick** from where you were.
+- Offside gives the other team a **free kick** from where you were. Everyone resets to their positions around the ball. In the kicking team's own third the **keeper** takes it; otherwise the player whose starting position is closest takes it. Free kicks always restart with a **pass**: if you're taking it, aim with the joystick and tap **Pass**.
 - You **can't** be offside straight from a throw-in, goal kick or corner.
 
 **Tip:** stay level with the yellow line, then time your run as the pass is played.`,

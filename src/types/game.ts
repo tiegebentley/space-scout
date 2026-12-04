@@ -102,6 +102,11 @@ export interface Ball {
   // Intended target of a pass (before accuracy error is applied).
   // Keeper holding the ball in their hands (gathered from the opponents): can't be tackled.
   inHands?: boolean;
+  // Lofted ball (cross): flies over players; start point and length for its arc.
+  lofted?: boolean;
+  loftSX?: number;
+  loftSY?: number;
+  loftLen?: number;
   aimX?: number;
   aimY?: number;
 }

@@ -376,6 +376,17 @@ function drawYou(ctx: CanvasRenderingContext2D, engine: GameEngine) {
 
 function drawBall(ctx: CanvasRenderingContext2D, engine: GameEngine) {
   const { ball } = engine;
+  const pr = engine.loftProgress;
+  if (pr > 0) {
+    // In the air: shadow on the grass, ball raised and bigger at the top of the arc.
+    const h = Math.sin(pr * Math.PI);
+    ctx.save();
+    ctx.fillStyle = "rgba(0,0,0,.25)";
+    ctx.beginPath(); ctx.ellipse(ball.x, ball.y, 6, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    dot(ctx, ball.x, ball.y - h * 16, 6 + h * 3, "#fff", "#0F3C8C", 1.4);
+    return;
+  }
   dot(ctx, ball.x, ball.y, 6, "#fff", "#0F3C8C", 1.4);
 }
 
