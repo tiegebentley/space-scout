@@ -107,6 +107,7 @@ export class GameEngine {
   private config: MatchConfig;
   private eventQueue: EngineEvent[] = [];
   private goalkickSetupIdx = 0;
+  private passFrom: Player | null = null;
   private shapeUs: TeamShapeEngine;
   private shapeThem: TeamShapeEngine;
   private lastPoss: "us" | "them" = "us";
@@ -691,6 +692,7 @@ export class GameEngine {
       this.receiverAttackBall();
       this.aiConsiderPass();
       this.moveBall();
+      this.checkLoosePickup();
     } else {
       this.keyMove();
       // Keepers hold their line during a stoppage — except a keeper taking the
@@ -746,8 +748,11 @@ export class GameEngine {
     const r = b.targetPlayer;
     if (!b.flying || b.kind !== "pass" || !r || r === this.you || r.gk) return;
     if (r.frozenTimer && r.frozenTimer > 0) return;
-    // Run to where the pass was MEANT to go — a wayward ball can beat them.
-    this.easeToward(r, b.aimX ?? b.tx, b.aimY ?? b.ty, 2.3 * this.PACE, 2.4);
+    // Step into the ball's path and meet it (FIFA-style first touch), rather
+    // than running to a spot and waiting for the ball to "arrive".
+    const vx = b.tx - b.x, vy = b.ty - b.y, l2 = vx * vx + vy * vy || 1;
+    const t = clamp(((r.x - b.x) * vx + (r.y - b.y) * vy) / l2, 0.12, 1);
+    this.easeToward(r, b.x + vx * t, b.y + vy * t, 2.4 * this.PACE, 2.6);
   }
 
   private syncActionState() {
@@ -1434,6 +1439,50 @@ export class GameEngine {
     return side === "us" ? -1 : 1;
   }
 
+  // Defending roles, decided once per frame per team:
+  //  • presser: the defender whose AREA the ball is in steps to it. If the ball
+  //    isn't in anyone's area, the nearest one only contains (doesn't dive in).
+  //  • cover:   the presser's nearest teammate, sitting behind them.
+  // A loose ball: the nearest player goes and gets it.
+  private pressMemo: Record<"us" | "them", Player | null> = { us: null, them: null };
+  private containFrames: Record<"us" | "them", number> = { us: 0, them: 0 };
+  private defensiveRoles(arr: Player[], loose: boolean): { presser: Player | null; cover: Player | null; contain: boolean } {
+    const side = arr[0]?.side;
+    const pool = arr.filter((p) => p !== this.you && !p.gk && !(p.frozenTimer && p.frozenTimer > 0));
+    if (!side || !pool.length) return { presser: null, cover: null, contain: false };
+    if (loose) return { presser: this.closestOutfieldToBall(arr), cover: null, contain: false };
+    const pc = this.pressureConfig;
+    const stepR = 105 + (pc.pressRadius - 140) * 0.5; // how far out of their slot a defender will step
+    const b = this.ball.owner ?? this.ball;
+    const inArea = pool
+      .map((p) => ({ p, slotD: dist(this.shapeTarget(p, false), b), d: dist(p, b) }))
+      .filter((c) => c.slotD < stepR)
+      .sort((x, y) => x.d - y.d);
+    let presser: Player | null = inArea[0]?.p ?? null;
+    let contain = false;
+    // Sticky: keep the current presser unless someone is clearly better placed.
+    const prev = this.pressMemo[side];
+    const prevC = inArea.find((c) => c.p === prev);
+    if (prevC && presser && prevC.p !== presser && prevC.d < inArea[0].d + 25) presser = prevC.p;
+    if (!presser) {
+      presser = this.closestOutfieldToBall(arr);
+      // Contain only for a moment: if the carrier dawdles (or runs at us), step in.
+      this.containFrames[side]++;
+      contain = this.containFrames[side] < 75;
+    } else this.containFrames[side] = 0;
+    this.pressMemo[side] = presser;
+    let cover: Player | null = null, cd = 1e9;
+    if (presser && !contain) {
+      for (const p of pool) {
+        if (p === presser) continue;
+        const d = dist(p, presser);
+        if (d < cd) { cd = d; cover = p; }
+      }
+      if (cd > 220) cover = null;
+    }
+    return { presser, cover, contain };
+  }
+
   // ---------- Team shape ----------
   // Every off-ball player owns a SLOT that slides with the ball as one block,
   // like a coached team: the block shifts across toward the ball side and up or
@@ -1633,7 +1682,9 @@ export class GameEngine {
     // Only ONE player per team goes to the ball: the presser when defending, or
     // whoever is nearest a loose ball. Everyone else holds their slot.
     const looseBall = !carrier && !this.ball.flying;
-    const ballChaser = !attacking || looseBall ? this.closestOutfieldToBall(arr) : null;
+    // Defending: who steps to the ball, who covers behind them (see defensiveRoles).
+    const def = attacking ? null : this.defensiveRoles(arr, looseBall);
+    const ballChaser = attacking ? (looseBall ? this.closestOutfieldToBall(arr) : null) : def!.presser;
     // When we have it, the teammate nearest the carrier offers a clean passing angle.
     let supporter: Player | null = null;
     if (attacking && carrier && carrier.side === (arr[0]?.side)) {
@@ -1676,6 +1727,21 @@ export class GameEngine {
         // The lane is re-picked toward open space, so they attack outside when
         // the inside is covered and cut in when the outside is covered.
         const goalX = this.carryLaneX(m);
+        // Wide carriers attack the GOAL at an angle, not the corner flag: once
+        // the way inside is open (they've beaten their man), or they're getting
+        // close to the end line, they cut in toward the near side of the box.
+        let aimX = goalX, aimY = goalY;
+        if (m.home.role === "wide" || Math.abs(m.x - W / 2) > GOAL_W * 0.6) {
+          const toLine = Math.abs(goalY - m.y);
+          if (toLine < (BOT - TOP) * 0.55) {
+            const sgn = Math.sign(m.x - W / 2) || 1;
+            const cutX = W / 2 + sgn * GOAL_W * 0.3;
+            const cutY = goalY + (m.side === "us" ? 1 : -1) * BOX_H * 0.55;
+            const ahead = this.enemiesOf(m.side).filter((e) => !e.gk && !(e.frozenTimer && e.frozenTimer > 0) && (e.y - m.y) * this.attackDir(m.side) > -6);
+            const insideOpen = ahead.every((e) => segDist(e.x, e.y, m.x, m.y, cutX, cutY) > 38);
+            if (insideOpen || toLine < BOX_H * 1.15) { aimX = cutX; aimY = cutY; }
+          }
+        }
 
         // Post-steal escape: for a short window after winning the ball, drive
         // the one open lane committed in winBall(). This is what makes a steal
@@ -1714,7 +1780,7 @@ export class GameEngine {
         if (nearbyEnemies >= 2 && closestDist < 55) {
           if (!m.evadeTimer || m.evadeTimer <= 0) {
             const awayAng = Math.atan2(closestDy, closestDx);
-            const goalAngC = Math.atan2(goalY - m.y, goalX - m.x);
+            const goalAngC = Math.atan2(aimY - m.y, aimX - m.x);
             const cands = [awayAng, goalAngC + Math.PI / 2, goalAngC - Math.PI / 2];
             let bestA = awayAng, bestS = -1e9;
             for (const a of cands) {
@@ -1738,7 +1804,7 @@ export class GameEngine {
         }
         m.evadeTimer = 0;
 
-        const toGoalAng = Math.atan2(goalY - m.y, goalX - m.x);
+        const toGoalAng = Math.atan2(aimY - m.y, aimX - m.x);
         let ax = Math.cos(toGoalAng);
         let ay = Math.sin(toGoalAng);
 
@@ -1856,45 +1922,42 @@ export class GameEngine {
         }
       } else {
         // ===== DEFENDING: pressure-aware zone positioning =====
-        const pc = this.pressureConfig;
-        const distToBall = dist(m, this.ball);
-        // Determine if this player should press: closest N players within press radius
-        const shouldPress = m === ballChaser || (
-          pc.pressers > 1 && distToBall < pc.pressRadius &&
-          this.isNthClosestToBall(m, arr, pc.pressers)
-        );
-
-        if (shouldPress) {
-          // Approach from the GOAL side, so the presser blocks the way to goal
-          // instead of chasing the ball from behind. Extra pressers (high-press
-          // tactics) don't swarm: they cover the space just behind the presser.
-          const bx = carrier?.x ?? this.ball.x, by = carrier?.y ?? this.ball.y;
-          const gy = side === "us" ? BOT : TOP;
-          const a = Math.atan2(gy - by, W / 2 - bx);
-          const gap = m === ballChaser ? 14 : 58;
-          tx = bx + Math.cos(a) * gap;
-          ty = by + Math.sin(a) * gap;
+        const bx = carrier?.x ?? this.ball.x, by = carrier?.y ?? this.ball.y;
+        const gy = side === "us" ? BOT : TOP;
+        const toGoal = Math.atan2(gy - by, W / 2 - bx); // from the ball toward our goal
+        if (m === def!.presser) {
+          if (looseBall) { tx = this.ball.x; ty = this.ball.y; }
+          else {
+            // Step to the ball from the GOAL side. If the ball isn't in anyone's
+            // area yet, the nearest player only CONTAINS (stands off ~48px and
+            // shows them away) instead of diving in.
+            const gap = def!.contain ? 48 : 14;
+            tx = bx + Math.cos(toGoal) * gap;
+            ty = by + Math.sin(toGoal) * gap;
+          }
+        } else if (m === def!.cover && def!.presser) {
+          // Cover: sit diagonally behind the presser, a step toward the middle,
+          // ready to step in if they're beaten.
+          const pr = def!.presser;
+          tx = pr.x + Math.cos(toGoal) * 55 + Math.sign(W / 2 - pr.x) * 22;
+          ty = pr.y + Math.sin(toGoal) * 55;
         } else {
-          // Use tactic engine for defensive positioning too
-          const roleKey = m.id.replace("us-", "").replace("them-", "");
-          const defShape = m.side === "us" ? this.shapeUs : this.shapeThem;
-          const defCtx = TeamShapeEngine.buildContext(
-            m.side, false, this.ball.x, this.ball.y,
-            carrier, carrier ? this.nearestEnemy(carrier.x, carrier.y, carrier.side) : 999,
-            this.possChangedFrames > 0,
-            this.score.us, this.score.them,
-            m.side === "us" ? this.teamUs : this.teamThem,
-            m.side === "us" ? this.teamThem : this.teamUs,
-            this.wingerBounds,
-          );
-          // The compact block leads; marking and the tactic only adjust it, and
-          // never drag a defender more than ~70px out of their slot (that pull
-          // was what made defenders drift toward the ball and leave holes).
-          const tacticPos = defShape.calcTargetPosition(m, roleKey, defCtx);
-          const zonePos = this.calcDefensivePosition(m, side, carrier);
+          // Everyone else holds the compact block and blocks the passing lane to
+          // the attacker in their area: a spot on the ball→attacker line, a touch
+          // goal-side. Never more than ~70px out of their slot.
           const slot = this.shapeTarget(m, false);
-          let ax = slot.x * 0.7 + (tacticPos.x * 0.4 + zonePos.x * 0.6) * 0.3;
-          let ay = slot.y * 0.7 + (tacticPos.y * 0.4 + zonePos.y * 0.6) * 0.3;
+          let ax = slot.x, ay = slot.y;
+          let threat: Player | null = null, td = 115;
+          for (const a of this.enemiesOf(m.side)) {
+            if (a.gk || a === carrier) continue;
+            const d0 = Math.hypot(a.x - slot.x, a.y - slot.y);
+            if (d0 < td) { td = d0; threat = a; }
+          }
+          if (threat) {
+            const lx = bx + (threat.x - bx) * 0.68, ly = by + (threat.y - by) * 0.68;
+            ax = slot.x * 0.5 + (lx + Math.cos(toGoal) * 10) * 0.5;
+            ay = slot.y * 0.5 + (ly + Math.sin(toGoal) * 10) * 0.5;
+          }
           const off = Math.hypot(ax - slot.x, ay - slot.y);
           if (off > 70) { ax = slot.x + (ax - slot.x) * (70 / off); ay = slot.y + (ay - slot.y) * (70 / off); }
           tx = ax; ty = ay;
@@ -1946,7 +2009,7 @@ export class GameEngine {
         const sp = (boxRun ? 2.6 : m === ballChaser ? (attacking ? 2.1 : 2.8) : (attacking ? 1.8 : 1.6)) * this.PACE * (backoff ? 0.5 : 1) * chaseMul;
         // Pressers react fastest (and harder defenders faster still); box runs
         // are a committed sprint; everyone else moves with natural momentum.
-        const resp = m === ballChaser ? (attacking ? 1.8 : 2.2 * Math.max(1, chaseMul)) : boxRun ? 1.6 : 1;
+        const resp = m === ballChaser ? (attacking ? 1.8 : 2.2 * Math.max(1, chaseMul)) : boxRun ? 1.6 : def && m === def.cover ? 1.4 : 1;
         this.steer(m, tx, ty, sp, resp);
       }
 
@@ -2590,9 +2653,13 @@ export class GameEngine {
       // Right on the byline with no cross/shot on: a near-post shot beats the
       // corner. Failing that, pull it back to the safest teammate (the cut-back)
       // — anything beats camping in the corner with the ball.
-      if (distToGoal < BOX_H * 0.7) {
+      // Getting close to the end line: deliver something — cross, shoot from an
+      // angle, find the open man (cut-back), or keep it — never stall.
+      if (distToGoal < BOX_H * 1.1) {
         if (this.tryCross(carrier)) return;
-        if (lateral < BOX_HALF_W) { this.aiShoot(carrier); return; }
+        if (lateral < BOX_HALF_W && distToGoal < BOX_H * 0.8) { this.aiShoot(carrier); return; }
+        const open = this.findAttackingPass(carrier);
+        if (open) { this.launchBall(carrier, open.tx, open.ty, "pass", open.p); return; }
         if (this.tryRecycle(carrier)) return;
       }
     } else if (distToGoal < BOX_H * 0.7) {
@@ -2830,7 +2897,9 @@ export class GameEngine {
       const len = Math.hypot(tx - from.x, ty - from.y);
       const near = this.nearestEnemy(from.x, from.y, from.side);
       const pressure = near < 30 ? 2.3 : near < 55 ? 1.5 : 1;
-      const err = len * 0.06 * pressure;
+      // Passes to YOU are a little more accurate: you still have to get your
+      // player onto the ball, but a good pass arrives at your feet.
+      const err = len * 0.06 * pressure * (toPlayer === this.you ? 0.5 : 1);
       const ang = Math.atan2(ty - from.y, tx - from.x);
       const side = gauss() * err, along = gauss() * err * 0.6;
       tx += Math.cos(ang) * along - Math.sin(ang) * side;
@@ -2843,6 +2912,14 @@ export class GameEngine {
         ty += Math.sin(ang) * run;
       }
       ty = clamp(ty, TOP + 10, BOT - 10);
+    }
+    // A pass doesn't stop dead on its target: it carries on past it (and slows),
+    // so it's only "received" when a player actually gets their body on it.
+    if (kind === "pass") {
+      const len = Math.hypot(tx - from.x, ty - from.y) || 1;
+      const over = toPlayer ? 70 : 45;
+      tx += ((tx - from.x) / len) * over;
+      ty = clamp(ty + ((ty - from.y) / len) * over, TOP + 4, BOT - 4);
     }
     this.ball.gkReact = 0;
     this.ball.gkBeaten = false;
@@ -2865,34 +2942,57 @@ export class GameEngine {
         this.resolveShotMiss(from.side);
         return;
       }
-      // Receiving: the target only gets it if they actually reached the ball.
-      // You get a slightly bigger window (you're steering with a thumb).
-      const reach = toPlayer === this.you ? 34 : toPlayer?.gk ? 60 : 24;
-      if (toPlayer && dist(toPlayer, this.ball) > reach) {
-        this.looseBall(from);
-        return;
-      }
-      if (toPlayer) {
-        if (!this.giveBall(toPlayer)) return; // called offside
-        // PACE floor like every other frame-count conversion: without it a slow
-        // game speed (PACE ~0.17) locks AI passing out for 3-6 SECONDS after
-        // every completed pass — receivers carried all the way to the byline
-        // unable to release the ball (the "winger sits in the corner" bug).
-        this.passCooldown = toPlayer === this.you ? 9999 : Math.round(rand(32, 64) / Math.max(0.5, this.PACE));
-        if (toPlayer === this.you) {
-          this.emitCoach("It's yours! Dribble into space, then Pass or Shoot.");
-        }
-      } else {
-        const all = [...this.teamUs, ...this.teamThem];
-        let best: Player | null = null, bd = 1e9;
-        for (const p of all) {
-          if (p.gk) continue;
-          const dd = dist(p, this.ball);
-          if (dd < bd) { bd = dd; best = p; }
-        }
-        if (best) this.giveBall(best);
-      }
+      // Nobody got to it: it's a loose ball where it stopped. The nearest player
+      // on each team goes for it and the first to touch it wins it.
+      this.ball.owner = null;
+      this.ball.targetPlayer = null;
     };
+    this.passFrom = from;
+  }
+
+  // Who's in contact with the ball right now (ball reaches a player's feet).
+  // You need your player actually ON the ball; keepers reach a little further.
+  private contactRadius(p: Player): number { return p.gk ? 24 : p === this.you ? 17 : 16; }
+
+  // Catch a pass in flight the moment a teammate of the passer touches it.
+  private checkReception(): boolean {
+    const b = this.ball;
+    if (!b.flying || b.kind !== "pass") return false;
+    const passer = this.passFrom;
+    const team = b.lastTouch === "us" ? this.teamUs : this.teamThem;
+    let got: Player | null = null, gd = 1e9;
+    for (const p of team) {
+      if (p === passer && Math.hypot(b.x - (passer?.x ?? 0), b.y - (passer?.y ?? 0)) < 40) continue;
+      if (p.frozenTimer && p.frozenTimer > 0) continue;
+      if (p.gk && p !== b.targetPlayer) continue;
+      const d = Math.hypot(p.x - b.x, p.y - b.y);
+      if (d < this.contactRadius(p) && d < gd) { gd = d; got = p; }
+    }
+    if (!got) return false;
+    b.flying = false;
+    b.onArrive = null;
+    b.targetPlayer = null;
+    if (!this.giveBall(got)) return true; // called offside
+    this.passCooldown = got === this.you ? 9999 : Math.round(rand(32, 64) / Math.max(0.5, this.PACE));
+    if (got === this.you) this.emitCoach("It's yours! Dribble into space, then Pass or Shoot.");
+    return true;
+  }
+
+  // A loose (stopped) ball: whoever touches it first takes it.
+  private checkLoosePickup() {
+    const b = this.ball;
+    if (b.owner || b.flying || this.gstate !== "live") return;
+    let got: Player | null = null, gd = 1e9;
+    for (const p of [...this.teamUs, ...this.teamThem]) {
+      if (p.frozenTimer && p.frozenTimer > 0) continue;
+      const d = Math.hypot(p.x - b.x, p.y - b.y);
+      if (d < this.contactRadius(p) + 2 && d < gd) { gd = d; got = p; }
+    }
+    if (!got) return;
+    if (got.side !== b.lastTouch) {
+      this.emitCoach(got.side === "us" ? "Loose ball — yours! Go!" : "Reds pick up the loose ball. Get goal-side!");
+      this.winBall(got);
+    } else this.giveBall(got);
   }
 
   // A pass that missed its target: the nearest outfield player to where it
@@ -2956,7 +3056,8 @@ export class GameEngine {
 
     const ang = Math.atan2(this.ball.ty - this.ball.y, this.ball.tx - this.ball.x);
     const d = Math.hypot(this.ball.tx - this.ball.x, this.ball.ty - this.ball.y);
-    const sp = (this.ball.kind === "shot" ? 13 : 9) * this.PACE;
+    // Passes leave the foot quickly and slow as they run out (a weighted pass).
+    const sp = this.ball.kind === "shot" ? 13 * this.PACE : 9.5 * this.PACE * clamp(d / 110, 0.32, 1);
 
     if (d <= sp) {
       this.ball.x = this.ball.tx;
@@ -2968,6 +3069,7 @@ export class GameEngine {
 
     if (this.checkBounds()) return;
     if (this.ball.kind === "pass" && this.checkInterception()) return;
+    if (this.ball.kind === "pass" && this.checkReception()) return;
     if (this.ball.kind === "shot" && this.checkShotBlock()) return;
     if (d <= sp) {
       this.ball.flying = false;
