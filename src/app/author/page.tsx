@@ -701,7 +701,11 @@ function AuthorEditor() {
             : `Saved "${lesson.title}" — find it under Your Lessons on the Learn page`
     );
   };
-  const onTest = () => setTestLesson(buildLesson());
+  // Test just the step being edited (the usual case), or the whole lesson.
+  const onTest = (whole = false) => {
+    const lesson = buildLesson();
+    setTestLesson(whole ? lesson : { ...lesson, title: `${lesson.title}: step ${idx + 1}`, steps: [lesson.steps[idx]] });
+  };
   const onExport = () => {
     // Export the full lesson (all step kinds). Instructional-only lessons also
     // include a `scenarios` array for back-compat with old imports.
@@ -1411,12 +1415,13 @@ function AuthorEditor() {
               <button onClick={() => addScenario(cur.stepKind)} className="rounded-xl bg-white border-2 border-[#2B8A4E] text-[#2B8A4E] font-extrabold text-sm py-2.5 cursor-pointer">＋ Add Step</button>
               <button onClick={copyScenario} className="rounded-xl bg-white border-2 border-[#2E6FE0] text-[#2E6FE0] font-extrabold text-sm py-2.5 cursor-pointer">⧉ Copy Step</button>
               {/* Row 2: Test | Delete this step */}
-              <button onClick={onTest} className="rounded-xl bg-[#2E6FE0] text-white font-extrabold text-sm py-2.5 cursor-pointer">▶ Test</button>
+              <button onClick={() => onTest()} className="rounded-xl bg-[#2E6FE0] text-white font-extrabold text-sm py-2.5 cursor-pointer">▶ Test this step</button>
               <button
                 onClick={() => { if (scenarios.length > 1 && confirm(`Delete step ${idx + 1}?`)) delScenario(); else if (scenarios.length <= 1) toast("A lesson needs at least one step"); }}
                 disabled={scenarios.length <= 1}
                 className="rounded-xl bg-white border-2 border-[#E0463B] text-[#E0463B] font-extrabold text-sm py-2.5 cursor-pointer disabled:opacity-35 disabled:cursor-default"
               >🗑 Delete Step</button>
+              <button onClick={() => onTest(true)} className="col-span-2 -mt-1 text-xs font-extrabold text-[#2E6FE0] underline cursor-pointer">Test the whole lesson</button>
               <button onClick={onSave} className="rounded-xl bg-[#2B8A4E] text-white font-extrabold text-sm py-2.5 cursor-pointer col-span-2">💾 {editingOwnId ? "Update lesson" : "Save lesson"}</button>
               <button onClick={onExport} className="rounded-xl bg-white border border-[rgba(20,60,35,.15)] font-bold text-sm py-2.5 cursor-pointer">Export JSON</button>
               <button onClick={() => fileRef.current?.click()} className="rounded-xl bg-white border border-[rgba(20,60,35,.15)] font-bold text-sm py-2.5 cursor-pointer">Import JSON</button>
