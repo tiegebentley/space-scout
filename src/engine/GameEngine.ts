@@ -1059,7 +1059,12 @@ export class GameEngine {
     const attackers = (r.team === "us" ? this.teamUs : this.teamThem).filter((p) => !p.gk && p !== r.taker);
     const ownGoalY = defSide === "us" ? BOT : TOP;
     const towardOwnGoal = defSide === "us" ? 1 : -1;
-    const free = [...defenders];
+    // Authored start spots win: those defenders go there and don't take a marking job.
+    const free = defenders.filter((d) => {
+      const authored = this.startPosFor(d);
+      if (authored) { d.x = authored.x; d.y = authored.y; return false; }
+      return true;
+    });
     // Most dangerous attackers first (closest to the defenders' goal).
     const threats = [...attackers].sort((a, b) => Math.abs(a.y - ownGoalY) - Math.abs(b.y - ownGoalY));
 
@@ -1170,6 +1175,17 @@ export class GameEngine {
 
     for (const opp of oppPlayers) {
       if (opp.gk || opp === this.you) continue;
+
+      // Authored start position (Scenario editor) wins over the preset rotation,
+      // so the reds start every rep exactly where the coach placed them. The
+      // build-out line is still a rule, so it still clamps them behind it.
+      const authored = this.startPosFor(opp);
+      if (authored) {
+        opp.x = authored.x;
+        opp.y = !this.showBuildoutLines ? authored.y
+          : goalkickTeam === "us" ? Math.min(authored.y, buildoutY - 10) : Math.max(authored.y, buildoutY + 10);
+        continue;
+      }
 
       // Find matching setup position by role. The setups are written for the 5v5
       // roles (hold/fwd/lw/rw); alias the central attacker so 7v7's "am" reuses
