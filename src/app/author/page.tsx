@@ -583,6 +583,14 @@ function AuthorEditor() {
   delRef.current = { removeObj: removeSelected, removeRule };
 
   // ---- scenario pager ----
+  // Reorder: move the selected step to position `to` (it stays selected). Undoable.
+  const moveStep = (to: number) => {
+    if (to < 0 || to >= scenarios.length || to === idx) return;
+    const next = [...scenarios];
+    const [step] = next.splice(idx, 1);
+    next.splice(to, 0, step);
+    commit(next); setIdx(to); setSelectedId(null);
+  };
   const addScenario = (kind: StepKind = "instructional") => { const next = [...scenarios, blankScenario(kind)]; commit(next); setIdx(next.length - 1); setSelectedId(null); };
   const setStepKind = (kind: StepKind) => patch({ stepKind: kind });
   // Apply a saved zone-rule preset (built-in or custom) to this step's boundaries.
@@ -945,6 +953,16 @@ function AuthorEditor() {
           <button onClick={() => addScenario("smallsided")} className="rounded-lg px-2 h-7 text-[11px] font-extrabold bg-[#8B5CF6] text-white cursor-pointer" title="Add a rondo / possession game step">+ Rondo</button>
           <button onClick={() => addScenario("text")} className="rounded-lg px-2 h-7 text-[11px] font-extrabold bg-[#5d6f63] text-white cursor-pointer" title="Add a text step (title + paragraph)">+ Text</button>
           <button onClick={() => addScenario("video")} className="rounded-lg px-2 h-7 text-[11px] font-extrabold bg-[#C2410C] text-white cursor-pointer" title="Add a video step">+ Video</button>
+          {scenarios.length > 1 && (
+            <span className="inline-flex items-center gap-1 ml-1">
+              <span className="text-[11px] font-extrabold text-[#5d6f63]">Move step {idx + 1}:</span>
+              {([["⇤", "Move to the front", 0], ["◀", "Move earlier", idx - 1], ["▶", "Move later", idx + 1], ["⇥", "Move to the end", scenarios.length - 1]] as [string, string, number][]).map(([g, t, to]) => {
+                const off = to < 0 || to >= scenarios.length || to === idx;
+                return <button key={t} onClick={() => moveStep(to)} disabled={off} title={t} aria-label={t}
+                  className="w-8 h-7 rounded-lg text-xs font-extrabold bg-white border border-[rgba(20,60,35,.15)] text-[#16241c] cursor-pointer disabled:opacity-30 disabled:cursor-default">{g}</button>;
+              })}
+            </span>
+          )}
           {scenarios.length > 1 && <button onClick={delScenario} className="w-7 h-7 rounded-lg text-xs bg-white border border-[rgba(20,60,35,.15)] text-[#E0463B] cursor-pointer" title="Delete step">🗑</button>}
         </div>
 
