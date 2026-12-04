@@ -2981,7 +2981,7 @@ export class GameEngine {
       const pressure = near < 30 ? 2.3 : near < 55 ? 1.5 : 1;
       // Passes to YOU are a little more accurate: you still have to get your
       // player onto the ball, but a good pass arrives at your feet.
-      const err = len * 0.07 * pressure * (toPlayer === this.you ? 0.5 : 1);
+      const err = len * 0.06 * pressure * (toPlayer === this.you ? 0.4 : 1);
       const ang = Math.atan2(ty - from.y, tx - from.x);
       const side = gauss() * err, along = gauss() * err * 0.6;
       tx += Math.cos(ang) * along - Math.sin(ang) * side;
