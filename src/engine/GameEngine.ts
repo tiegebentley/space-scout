@@ -1451,13 +1451,46 @@ export class GameEngine {
   // A loose ball: the nearest player goes and gets it.
   private pressMemo: Record<"us" | "them", Player | null> = { us: null, them: null };
   private containFrames: Record<"us" | "them", number> = { us: 0, them: 0 };
+  // Danger mode targets (cut-off point / shot-block point) for this frame.
+  private dangerPts = new Map<Player, { x: number; y: number }>();
   private defensiveRoles(arr: Player[], loose: boolean): { presser: Player | null; cover: Player | null; contain: boolean } {
+    this.dangerPts.clear();
     const side = arr[0]?.side;
     const pool = arr.filter((p) => p !== this.you && !p.gk && !(p.frozenTimer && p.frozenTimer > 0));
     if (!side || !pool.length) return { presser: null, cover: null, contain: false };
     if (loose) return { presser: this.closestOutfieldToBall(arr), cover: null, contain: false };
     // Keeper has it in their hands: drop into shape, nobody presses.
     if (this.ball.owner?.gk && this.ball.inHands) return { presser: null, cover: null, contain: false };
+    // DANGER: an attacker with the ball near our goal. Whoever can get between
+    // them and the goal FIRST cuts them off (at a sprint); the next best blocks
+    // the shot; there's no "containing" this close to goal.
+    const c0 = this.ball.owner;
+    if (c0 && !c0.gk && c0.side !== side) {
+      const gy = side === "us" ? BOT : TOP;
+      if (Math.hypot(c0.x - W / 2, c0.y - gy) < 230) {
+        const cs = 3.05 * this.PACE, ds = 3.4 * this.PACE;
+        const plans = pool.map((p) => {
+          let best: { x: number; y: number; t: number } | null = null;
+          for (let t = 0.12; t <= 0.92; t += 0.08) {
+            const x = c0.x + (W / 2 - c0.x) * t, y = c0.y + (gy - c0.y) * t;
+            const carrierT = Math.hypot(x - c0.x, y - c0.y) / cs;
+            const defT = Math.hypot(x - p.x, y - p.y) / ds;
+            if (defT <= carrierT * 1.05) { best = { x, y, t }; break; }
+          }
+          return { p, best: best ?? { x: c0.x + (W / 2 - c0.x) * 0.92, y: c0.y + (gy - c0.y) * 0.92, t: 9 } };
+        }).sort((a, b) => a.best.t - b.best.t || dist(a.p, c0) - dist(b.p, c0));
+        const presser = plans[0].p;
+        this.dangerPts.set(presser, plans[0].best);
+        const cover = plans[1]?.p ?? null;
+        if (cover) {
+          // Shot-blocker: halfway between the ball and the goal, shaded to the far post side.
+          const t = 0.55;
+          this.dangerPts.set(cover, { x: c0.x + (W / 2 - c0.x) * t - Math.sign(c0.x - W / 2) * 16, y: c0.y + (gy - c0.y) * t });
+        }
+        this.pressMemo[side] = presser;
+        return { presser, cover, contain: false };
+      }
+    }
     const pc = this.pressureConfig;
     const stepR = 105 + (pc.pressRadius - 140) * 0.5; // how far out of their slot a defender will step
     const b = this.ball.owner ?? this.ball;
@@ -1968,7 +2001,10 @@ export class GameEngine {
         const bx = carrier?.x ?? this.ball.x, by = carrier?.y ?? this.ball.y;
         const gy = side === "us" ? BOT : TOP;
         const toGoal = Math.atan2(gy - by, W / 2 - bx); // from the ball toward our goal
-        if (m === def!.presser) {
+        const dp = this.dangerPts.get(m);
+        if (dp) {
+          tx = dp.x; ty = dp.y;
+        } else if (m === def!.presser) {
           if (looseBall) { tx = this.ball.x; ty = this.ball.y; }
           else {
             // Step to the ball from the GOAL side. If the ball isn't in anyone's
@@ -2007,6 +2043,12 @@ export class GameEngine {
           }
           const off = Math.hypot(ax - slot.x, ay - slot.y);
           if (off > 70) { ax = slot.x + (ax - slot.x) * (70 / off); ay = slot.y + (ay - slot.y) * (70 / off); }
+          // Danger near our goal: everyone else drops in toward the box too.
+          if (this.dangerPts.size) {
+            const gy2 = side === "us" ? BOT - 70 : TOP + 70;
+            ax = ax * 0.55 + (W / 2 + (ax - W / 2) * 0.5) * 0.45;
+            ay = ay * 0.55 + gy2 * 0.45;
+          }
           tx = ax; ty = ay;
         }
       }
@@ -2061,10 +2103,11 @@ export class GameEngine {
       if (!roamed) {
         // Box runs are sprints — the runner has to ARRIVE before the cross.
         const chaseMul = !attacking && m.side === "them" ? this.defSkill.chase : 1;
-        const sp = (urgentOnside ? 2.4 : boxRun ? 2.6 : m === ballChaser ? (attacking ? 2.1 : 3.0) : (attacking ? 1.8 : 1.6)) * this.PACE * (backoff ? 0.5 : 1) * chaseMul;
+        const danger = !attacking && this.dangerPts.has(m);
+        const sp = (danger ? 3.4 : urgentOnside ? 2.4 : boxRun ? 2.6 : m === ballChaser ? (attacking ? 2.1 : 3.0) : (attacking ? 1.8 : 1.6)) * this.PACE * (backoff ? 0.5 : 1) * chaseMul;
         // Pressers react fastest (and harder defenders faster still); box runs
         // are a committed sprint; everyone else moves with natural momentum.
-        const resp = urgentOnside ? 2.2 : m === ballChaser ? (attacking ? 1.8 : 2.2 * Math.max(1, chaseMul)) : boxRun ? 1.6 : def && m === def.cover ? 1.4 : 1;
+        const resp = danger ? 2.6 : urgentOnside ? 2.2 : m === ballChaser ? (attacking ? 1.8 : 2.2 * Math.max(1, chaseMul)) : boxRun ? 1.6 : def && m === def.cover ? 1.4 : 1;
         this.steer(m, tx, ty, sp, resp);
       }
 
