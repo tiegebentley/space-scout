@@ -10,6 +10,11 @@ import {
   DEFAULT_USER_ROLE, JERSEY_NUMBERS, WINGER_X_BOUNDS,
 } from "./constants";
 import { TeamShapeEngine } from "./tactics/teamShape";
+
+// Frames (at 60fps, PACE 1) a keeper holds a caught ball before distributing.
+const GK_CATCH_HOLD = 210;
+// With the build-out line on, the longest a keeper waits for opponents to retreat.
+const GK_CATCH_MAX_WAIT = 330;
 import { TACTIC_POSSESSION } from "./tactics/presets";
 import { getTactic } from "./tactics/presets";
 
@@ -101,6 +106,13 @@ export class GameEngine {
   private pendingKickoffTeam: "us" | "them" | null = null;
   private passCooldown = 0;
   private stealImmunity = 0;
+  // Keeper catch: after a save/gather the keeper holds it for ~3.5s while both
+  // teams reset into shape. `gkCatchHold` counts down; `gkCatchHoldMax` > 0 means
+  // a catch-hold is running. `gkFromX` = where the ball came from (so the #6 can
+  // open on the OTHER side of the keeper).
+  private gkCatchHold = 0;
+  private gkCatchHoldMax = 0;
+  private gkFromX = W / 2;
   private recentLoser: Player | null = null;   // the specific player who just lost the ball
   private recentLoserTimer = 0;                 // frames until that player can contest again
   private lastCarrierPos: { p: Player; x: number; y: number } | null = null;
@@ -1200,46 +1212,31 @@ export class GameEngine {
         continue;
       }
 
-      // Find matching setup position by role. The setups are written for the 5v5
-      // roles (hold/fwd/lw/rw); alias the central attacker so 7v7's "am" reuses
-      // the "fwd" slot, and center backs (no slot) fall through to home below.
-      const oppKey = opp.id.replace("us-", "").replace("them-", "");
-      const aliasRole = (sp: string) =>
-        opp.home.role === sp || oppKey === sp ||
-        (sp === "fwd" && (oppKey === "am" || opp.home.role === "am"));
-      const match = setup.positions.find(sp => aliasRole(sp.role))
-        || setup.positions.find(sp => opp.id.includes(sp.role));
-
-      if (match) {
-        const x = L + (R - L) * match.fx;
-        const y = depthToY(oppSide, match.fy);
-        opp.x = clamp(x, L + 20, R - 20);
-
-        // Enforce buildout line when enabled
-        if (this.showBuildoutLines) {
-          if (goalkickTeam === "us") {
-            opp.y = clamp(y, TOP + 10, buildoutY - 10);
-          } else {
-            opp.y = clamp(y, buildoutY + 10, BOT - 10);
-          }
-        } else {
-          opp.y = clamp(y, TOP + 10, BOT - 10);
-        }
-      } else {
-        // Fallback: go to home position behind buildout
-        const h = this.homeXY(oppSide, opp.home);
-        opp.x = h.x;
-        if (this.showBuildoutLines) {
-          if (goalkickTeam === "us") {
-            opp.y = clamp(h.y, TOP + 10, buildoutY - 10);
-          } else {
-            opp.y = clamp(h.y, buildoutY + 10, BOT - 10);
-          }
-        } else {
-          opp.y = h.y;
-        }
-      }
+      const t = this.oppGoalkickSpot(opp, goalkickTeam, setup);
+      opp.x = t.x; opp.y = t.y;
     }
+  }
+
+  // Goal-kick pressing spot for an opponent of `goalkickTeam` (clamped behind the
+  // build-out line when it's on).
+  private oppGoalkickSpot(opp: Player, goalkickTeam: "us" | "them", setup: GoalkickSetupDef): Position {
+    const oppSide = goalkickTeam === "us" ? "them" : "us";
+    const buildoutY = goalkickTeam === "us" ? THIRD_2_Y : THIRD_1_Y;
+    const behind = (y: number) => !this.showBuildoutLines ? clamp(y, TOP + 10, BOT - 10)
+      : goalkickTeam === "us" ? clamp(y, TOP + 10, buildoutY - 10) : clamp(y, buildoutY + 10, BOT - 10);
+    // The setups are written for the 5v5 roles (hold/fwd/lw/rw); alias the central
+    // attacker so 7v7's "am" reuses the "fwd" slot; center backs fall to home.
+    const oppKey = opp.id.replace("us-", "").replace("them-", "");
+    const aliasRole = (sp: string) =>
+      opp.home.role === sp || oppKey === sp ||
+      (sp === "fwd" && (oppKey === "am" || opp.home.role === "am"));
+    const match = setup.positions.find(sp => aliasRole(sp.role))
+      || setup.positions.find(sp => opp.id.includes(sp.role));
+    if (match) {
+      return { x: clamp(L + (R - L) * match.fx, L + 20, R - 20), y: behind(depthToY(oppSide, match.fy)) };
+    }
+    const h = this.homeXY(oppSide, opp.home);
+    return { x: h.x, y: behind(h.y) };
   }
 
   private resumeFromRestart() {
@@ -1356,6 +1353,14 @@ export class GameEngine {
 
     this.ball.owner = p;
     this.ball.inHands = !!p.gk && (fromRestart || handsFrom !== p.side);
+    if (p.gk) {
+      this.gkFromX = prev ? prev.x : this.ball.x;
+      const catchHold = this.ball.inHands && !fromRestart;
+      this.gkCatchHoldMax = catchHold ? GK_CATCH_HOLD : 0;
+      this.gkCatchHold = this.gkCatchHoldMax;
+    } else {
+      this.gkCatchHoldMax = 0; this.gkCatchHold = 0;
+    }
     this.ball.flying = false;
     this.ball.x = p.x;
     this.ball.y = p.y;
@@ -1798,6 +1803,15 @@ export class GameEngine {
     }
     const dir = this.attackDir(arr[0]?.side || "us");
     const side = arr[0]?.side || "us";
+    // Keeper holding a catch: everyone jogs back into shape (no pressing).
+    const catchGK = carrier?.gk && this.ball.inHands && this.gkCatchHoldMax > 0 ? carrier : null;
+    // Our keeper has it at their feet (back pass / after a catch): the #6 opens up.
+    // Also as soon as a back pass to the keeper is played, so the #6 is already
+    // moving when the keeper takes the touch.
+    const bk = this.ball;
+    const backPassTo = bk.flying && bk.kind === "pass" && bk.targetPlayer?.gk && bk.targetPlayer.side === side ? bk.targetPlayer : null;
+    const ownGK = carrier?.gk && carrier.side === side && !bk.flying ? carrier : backPassTo;
+    const ownGKFromX = backPassTo ? (bk.launchedBy?.x ?? bk.x) : this.gkFromX;
 
     const start = new Map<Player, { x: number; y: number }>();
     for (const m of arr) {
@@ -1975,8 +1989,16 @@ export class GameEngine {
       const h = this.homeXY(m.side, m.home);
       let tx: number, ty: number;
       let boxRun = false;
+      let resetting = false;
+      let sixOpen = false;
 
-      if (attacking) {
+      if (catchGK) {
+        const t = this.catchResetTarget(m, catchGK);
+        tx = t.x; ty = t.y; resetting = true;
+      } else if (ownGK && this.roleKeyOf(m) === "hold") {
+        const t = this.sixOpenSpot(m, ownGK, ownGKFromX);
+        tx = t.x; ty = t.y; sixOpen = true;
+      } else if (attacking) {
         // BOX RUNS: when a teammate is carrying WIDE in the attacking half, the
         // coming cross needs bodies to aim at — the #10 attacks the near-post /
         // penalty-spot area and the far-side winger hunts the far post. Checked
@@ -2119,7 +2141,7 @@ export class GameEngine {
       // If this idle player (not the ball-chaser/presser) sits in a zone box set
       // to roam/center, let it wander the box instead of parking on the tactic
       // target — so it uses the whole space. The ball-chaser keeps its job.
-      const zr = m === ballChaser ? null : this.activeZoneRuleFor(m);
+      const zr = m === ballChaser || resetting ? null : this.activeZoneRuleFor(m);
 
       // Off-the-ball zone tendency: while WE have the ball, drive the player
       // toward a tendency target instead of roaming. `hold_width` pins them to
@@ -2151,10 +2173,10 @@ export class GameEngine {
         // Box runs are sprints — the runner has to ARRIVE before the cross.
         const chaseMul = !attacking && m.side === "them" ? this.defSkill.chase : 1;
         const danger = !attacking && this.dangerPts.has(m);
-        const sp = (danger ? 3.4 : urgentOnside ? 2.4 : boxRun ? 2.6 : m === ballChaser ? (attacking ? 2.1 : 3.0) : (attacking ? 1.8 : 1.6)) * this.PACE * (backoff ? 0.5 : 1) * chaseMul;
+        const sp = (resetting ? Math.min(5.5, 2.2 + Math.hypot(tx - m.x, ty - m.y) / 70) : sixOpen ? 3.4 : danger ? 3.4 : urgentOnside ? 2.4 : boxRun ? 2.6 : m === ballChaser ? (attacking ? 2.1 : 3.0) : (attacking ? 1.8 : 1.6)) * this.PACE * (backoff ? 0.5 : 1) * chaseMul;
         // Pressers react fastest (and harder defenders faster still); box runs
         // are a committed sprint; everyone else moves with natural momentum.
-        const resp = danger ? 2.6 : urgentOnside ? 2.2 : m === ballChaser ? (attacking ? 1.8 : 2.2 * Math.max(1, chaseMul)) : boxRun ? 1.6 : def && m === def.cover ? 1.4 : 1;
+        const resp = resetting ? 1.3 : sixOpen ? 1.8 : danger ? 2.6 : urgentOnside ? 2.2 : m === ballChaser ? (attacking ? 1.8 : 2.2 * Math.max(1, chaseMul)) : boxRun ? 1.6 : def && m === def.cover ? 1.4 : 1;
         this.steer(m, tx, ty, sp, resp);
       }
 
@@ -2473,9 +2495,16 @@ export class GameEngine {
     if (this.ball.owner === gk && !this.ball.flying) {
       gk.holdT = (gk.holdT || 0) + 1;
       // GK holds the ball and looks for the best open option — plays around pressure
-      const holdTime = Math.round(50 / Math.max(0.5, this.PACE));
-      if (gk.holdT > holdTime) {
+      const catching = this.gkCatchHoldMax > 0 && this.ball.inHands;
+      if (catching && this.gkCatchHold > 0) this.gkCatchHold--;
+      const holdTime = catching ? this.gkCatchHoldMax : Math.round(50 / Math.max(0.5, this.PACE));
+      // Build-out line on: after a catch the keeper waits (up to ~5.5s) for the
+      // opponents to get back behind the line before playing it.
+      const waitForLine = catching && this.showBuildoutLines && gk.holdT < GK_CATCH_MAX_WAIT &&
+        this.enemiesOf(gk.side).some((e) => !e.gk && e !== this.you && (gk.side === "us" ? e.y > THIRD_2_Y - 4 : e.y < THIRD_1_Y + 4));
+      if (gk.holdT > holdTime && !waitForLine) {
         gk.holdT = 0;
+        this.gkCatchHoldMax = 0; this.gkCatchHold = 0;
         const team = gk.side === "us" ? this.teamUs : this.teamThem;
 
         // Score each teammate: openness + lane clarity + prefer short passes to wide players
@@ -2488,10 +2517,12 @@ export class GameEngine {
           const shortBonus = d < 200 ? 0.2 : d < 350 ? 0.1 : 0;
           // Prefer wide players (more space to receive)
           const wideBonus = (p.home.role === "wide") ? 0.15 : 0;
+          // The #6 who has opened up beside the keeper is the first look.
+          const sixBonus = this.roleKeyOf(p) === "hold" && d < 220 ? 0.15 : 0;
           // Avoid passing to players under heavy pressure
           const enemyNear = this.nearestEnemy(p.x, p.y, p.side);
           const pressurePenalty = enemyNear < 40 ? -0.3 : enemyNear < 60 ? -0.1 : 0;
-          const sc = av + shortBonus + wideBonus + pressurePenalty;
+          const sc = av + shortBonus + wideBonus + sixBonus + pressurePenalty;
           opts.push({ p, sc });
         }
         opts.sort((a, b) => b.sc - a.sc);
@@ -2507,7 +2538,7 @@ export class GameEngine {
           const ty = clamp(gk.y + dir * rand(120, 200), TOP + 30, BOT - 30); // clear it UP the pitch
           this.launchBall(gk, tx, ty, "pass", null);
         }
-      } else if (gk.holdT > holdTime * 0.5) {
+      } else if (!catching && gk.holdT > holdTime * 0.5) {
         // While holding, GK moves laterally to open up angles
         const enemies = this.enemiesOf(gk.side);
         let nearestX = W / 2;
@@ -3275,6 +3306,44 @@ export class GameEngine {
   }
 
   /** 0 → 1 along a lofted ball's flight (to where it was aimed). */
+  // Keeper catch countdown for the renderer: 1 → 0 while the keeper holds it.
+  get gkHoldInfo(): { x: number; y: number; frac: number } | null {
+    const o = this.ball.owner;
+    if (!o || !o.gk || !this.ball.inHands || this.gkCatchHoldMax <= 0) return null;
+    return { x: o.x, y: o.y, frac: clamp(this.gkCatchHold / this.gkCatchHoldMax, 0, 1) };
+  }
+
+  // Where the #6 opens up when their own keeper has the ball: beside the box,
+  // on the side AWAY from where the ball came from (or the emptier side).
+  private sixOpenSpot(m: Player, gk: Player, fromX = this.gkFromX): Position {
+    const own = m.side === "us" ? BOT : TOP;
+    const dir = this.attackDir(m.side);
+    let sgn = fromX < W / 2 - 15 ? 1 : fromX > W / 2 + 15 ? -1 : 0;
+    if (!sgn) {
+      const en = this.enemiesOf(m.side).filter((e) => !e.gk);
+      const lft = en.filter((e) => e.x < W / 2).length, rgt = en.length - lft;
+      sgn = lft <= rgt ? -1 : 1;
+    }
+    return { x: clamp(gk.x * 0.3 + W / 2 * 0.7 + sgn * BOX_HALF_W * 1.05, L + 25, R - 25), y: own + dir * (BOX_H + 22) };
+  }
+
+  // Where each player resets to while the keeper holds a catch.
+  private catchResetTarget(m: Player, gk: Player): Position {
+    if (m.side === gk.side) {
+      if (this.roleKeyOf(m) === "hold") return this.sixOpenSpot(m, gk);
+      const h = this.homeXY(m.side, m.home);
+      return { x: h.x, y: h.y };
+    }
+    // Opponents: drop into their goal-kick pressing shape, behind the build-out
+    // line when it's on.
+    const setup = GOALKICK_SETUPS[this.goalkickSetupIdx % GOALKICK_SETUPS.length];
+    const t = this.oppGoalkickSpot(m, gk.side, setup);
+    // Stay on your own flank (the setups are drawn from one team's view).
+    const h = this.homeXY(m.side, m.home);
+    if (Math.abs(h.x - W / 2) > 40 && Math.sign(t.x - W / 2) !== Math.sign(h.x - W / 2)) t.x = W - t.x;
+    return t;
+  }
+
   get loftProgress(): number {
     const b = this.ball;
     if (!b.lofted || !b.flying) return 0;

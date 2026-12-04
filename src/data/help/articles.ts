@@ -497,6 +497,13 @@ To go back to the setup screen, tap **← Setup** at the top left.`,
 - **Speed and difficulty:** set them on the kick-off screen (the **Slow–Fast** slider and **DEFENDER DIFFICULTY**).
 - **Buildout Lines:** a toggle on the kick-off screen that shows the build-out line markings.
 
+## When a keeper catches the ball
+- The keeper holds it for about **3 to 4 seconds**. A white ring around them counts down.
+- Nobody can tackle a keeper holding the ball.
+- While the ring runs down, both teams jog back into shape. The **#6** opens up beside the box, away from where the ball came from.
+- If the **build-out line** is on, the other team has to get back behind it before the keeper plays (the keeper waits a little longer if they need it).
+- On a back pass to the keeper's feet, the #6 drops beside the box on the open side so the keeper has a short option.
+
 ## Tips
 Face your teammate before you pass. Look for space before the ball arrives, and pass early when a Red closes you down.`,
   },
@@ -504,11 +511,11 @@ Face your teammate before you pass. Look for space before the ball arrives, and 
     slug: "offside", category: "play", title: "Offside in matches",
     summary: "Turn offside on, see the offside line, and how it's called.",
     keywords: "offside line yellow rule free kick",
-    body: `Offside is **off** by default. Turn it on to practice timing your runs.
+    body: `Offside is **on** by default in Play Match. You can turn it off for any game in the setup screen.
 
 ## Turn it on
 1. Open **Play Match**.
-2. Under **OFFSIDE**, tap **On**.
+2. Under **OFFSIDE**, tap **On** or **Off**.
 3. Under **SHOW OFFSIDE LINE**, choose **Show** (a dotted yellow line) or **Hide**.
 
 ## How it works

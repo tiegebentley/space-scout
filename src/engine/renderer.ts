@@ -33,6 +33,7 @@ export function renderFrame(ctx: CanvasRenderingContext2D, engine: GameEngine) {
   drawOffsideLine(ctx, engine);
   drawPassLane(ctx, engine);
   drawKeepers(ctx, engine);
+  drawGkHold(ctx, engine);
   drawOutfield(ctx, engine);
   drawYou(ctx, engine);
   drawBall(ctx, engine);
@@ -328,6 +329,24 @@ function drawKeepers(ctx: CanvasRenderingContext2D, engine: GameEngine) {
   dot(ctx, gkUs.x, gkUs.y, 12, "#2E6FE0", "#08285e", 2.5);
   playerNumber(ctx, gkThem.x, gkThem.y, gkThem.number);
   playerNumber(ctx, gkUs.x, gkUs.y, gkUs.number);
+}
+
+// Keeper holding a catch: a white ring that runs down until they release it.
+function drawGkHold(ctx: CanvasRenderingContext2D, engine: GameEngine) {
+  const h = engine.gkHoldInfo;
+  if (!h) return;
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(h.x, h.y, 19, 0, Math.PI * 2);
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = "rgba(255,255,255,.22)";
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(h.x, h.y, 19, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * h.frac);
+  ctx.strokeStyle = "rgba(255,255,255,.95)";
+  ctx.lineCap = "round";
+  ctx.stroke();
+  ctx.restore();
 }
 
 function drawFrozenRing(ctx: CanvasRenderingContext2D, x: number, y: number) {
