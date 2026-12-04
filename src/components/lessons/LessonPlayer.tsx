@@ -15,7 +15,8 @@ import { ScenarioBoard, type ScenarioResult } from "./ScenarioBoard";
 import { ScenarioView } from "./ScenarioView";
 import { SsgView } from "@/components/ssg/SsgView";
 import { useGameStore } from "@/stores/gameStore";
-import type { Lesson } from "@/types/lessons";
+import { videoUrl, type Lesson } from "@/types/lessons";
+import { useAuth } from "@/lib/auth/AuthProvider";
 
 export function LessonPlayer({ lesson, progressId }: { lesson: Lesson; progressId?: string }) {
   // Progress is keyed by the id the COURSE lists (the route id). A saved edit of
@@ -42,6 +43,11 @@ export function LessonPlayer({ lesson, progressId }: { lesson: Lesson; progressI
   const [results, setResults] = useState<Record<string, boolean>>({});
   const [showSummary, setShowSummary] = useState(returningForFeedback);
   const [runId, setRunId] = useState(0); // bump to remount the board on retry
+  // Video steps already watched (by step index), so going Back doesn't re-lock them.
+  const [watched, setWatched] = useState<Record<number, boolean>>({});
+  // Coaches/admins can skip videos (they've seen them; players must watch).
+  const { can } = useAuth();
+  const canSkipVideo = can("author:open");
 
   // Post-lesson feedback (rating + optional comment, emailed to the coach)
   const [rating, setRating] = useState(0);
@@ -66,7 +72,8 @@ export function LessonPlayer({ lesson, progressId }: { lesson: Lesson; progressI
     step.kind === "explain" ||
     (step.kind === "scenario" && resolved) ||
     (step.kind === "live-scenario" && objectiveMet) ||
-    (step.kind === "small-sided" && objectiveMet);
+    (step.kind === "small-sided" && objectiveMet) ||
+    (step.kind === "video" && (watched[stepIdx] || canSkipVideo));
 
   const isLastStep = stepIdx >= total - 1;
 
@@ -217,6 +224,31 @@ export function LessonPlayer({ lesson, progressId }: { lesson: Lesson; progressI
           </div>
         )}
 
+        {step.kind === "video" && (
+          <div className="bg-white rounded-2xl shadow-lg border border-[rgba(20,60,35,.08)] p-4 mb-5">
+            <h2 className="font-[Fredoka] font-semibold text-lg text-[#16241c] mb-1">{step.title}</h2>
+            {step.body && <p className="text-sm font-semibold text-[#5d6f63] mb-3">{step.body}</p>}
+            <video
+              key={`${stepIdx}-${step.src}`}
+              src={videoUrl(step.src)}
+              poster={videoUrl(step.poster)}
+              controls
+              playsInline
+              preload="metadata"
+              className="block mx-auto rounded-xl bg-black w-auto max-w-full"
+              style={{ maxHeight: "68vh", aspectRatio: "9 / 16" }}
+              onTimeUpdate={(e) => {
+                const v = e.currentTarget;
+                if (!watched[stepIdx] && v.duration > 0 && v.currentTime >= v.duration * 0.9) setWatched((w) => ({ ...w, [stepIdx]: true }));
+              }}
+              onEnded={() => setWatched((w) => ({ ...w, [stepIdx]: true }))}
+            />
+            {!watched[stepIdx] && canSkipVideo && (
+              <p className="text-[11px] font-bold text-[#5d6f63] mt-2 text-center">Coach view: you can skip ahead. Players unlock Next by watching.</p>
+            )}
+          </div>
+        )}
+
         {step.kind === "scenario" && (
           <div className="bg-white rounded-2xl shadow-lg border border-[rgba(20,60,35,.08)] p-4 mb-5">
             <h2 className="font-[Fredoka] font-semibold text-lg text-[#16241c] mb-1">{step.scenario.question}</h2>
@@ -297,6 +329,7 @@ export function LessonPlayer({ lesson, progressId }: { lesson: Lesson; progressI
               {step.kind === "scenario" && !resolved ? "Answer to continue…"
                 : step.kind === "live-scenario" && !objectiveMet ? "Complete the objective…"
                 : step.kind === "small-sided" && !objectiveMet ? "Reach the goal to continue…"
+                : step.kind === "video" && !canAdvance ? "Watch the video to continue…"
                 : isLastStep ? "Complete Lesson ✓" : "Next"}
             </TapButton>
           </div>

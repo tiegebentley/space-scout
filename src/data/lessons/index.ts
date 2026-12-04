@@ -7,6 +7,7 @@ import { SPACING_LESSON } from "./spacing";
 import { MEET_SHAPE_LESSON } from "./meet-shape";
 import { RESTARTS_LESSON } from "./restarts";
 import { PLAYING_OUT_BACK_LESSON } from "./playing-out-back";
+import { THROW_IN_6_LESSON } from "./throw-in-6";
 import { RONDO_WHAT_LESSON } from "./rondo-what";
 import { GROUND_CONTROL_LESSON } from "./ground-control";
 import { RONDO_3V1_LESSON } from "./rondo-3v1";
@@ -45,6 +46,7 @@ export const LESSONS: Record<string, Lesson> = {
   [SPACING_LESSON.id]: SPACING_LESSON,
   [RESTARTS_LESSON.id]: RESTARTS_LESSON,
   [PLAYING_OUT_BACK_LESSON.id]: PLAYING_OUT_BACK_LESSON,
+  [THROW_IN_6_LESSON.id]: THROW_IN_6_LESSON,
   [BUILD_OUT_5V5_LESSON.id]: BUILD_OUT_5V5_LESSON,
   [DEFEND_GOAL_KICK_5V5_LESSON.id]: DEFEND_GOAL_KICK_5V5_LESSON,
   [PILOT_SCAN_TURN_LESSON.id]: PILOT_SCAN_TURN_LESSON,
@@ -130,11 +132,12 @@ export const COURSES: Course[] = [
     icon: "🚀",
     level: "beginner",
     description:
-      "The pilot course: five focused 5v5 lessons. Start by learning to play out of the back through the #6, use the build-out line (where to stand on your goal kick, and how to defend theirs), then build from there.",
+      "The pilot course: six focused 5v5 lessons. Start by playing out of the back (Open, Flat, Twist, Positive), use the build-out line (where to stand on your goal kick, and how to defend theirs), show for the throw-in, then build from there.",
     lessonIds: [
       "playing-out-of-the-back",
       "5v5-build-out-line",
       "5v5-defend-goal-kick",
+      "show-for-the-throw-in",
       "pilot-lesson-2",
       "pilot-lesson-3",
     ],

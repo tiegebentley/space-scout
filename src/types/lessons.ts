@@ -127,7 +127,18 @@ export type LessonStep =
     }
   | { kind: "play"; title: string; body: string; matchConfig: Partial<MatchConfig> }
   // Rondo / possession game in a box (small-sided games engine).
-  | { kind: "small-sided"; title: string; body: string; config: SsgConfig; goal: SsgGoal };
+  | { kind: "small-sided"; title: string; body: string; config: SsgConfig; goal: SsgGoal }
+  // A teaching video (vertical, captions burned in). `src` is a full URL or a
+  // path inside the public "lesson-videos" storage bucket (see videoUrl()).
+  | { kind: "video"; title: string; body?: string; src: string; poster?: string };
+
+// Resolve a video step's src/poster: full URLs pass through; bare paths point at
+// the public Supabase "lesson-videos" bucket.
+export function videoUrl(src: string | undefined): string | undefined {
+  if (!src) return undefined;
+  if (/^https?:\/\//.test(src)) return src;
+  return `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/lesson-videos/${src.replace(/^\/+/, "")}`;
+}
 
 export interface Lesson {
   id: string;

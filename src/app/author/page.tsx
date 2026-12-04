@@ -24,6 +24,8 @@ import { BUILTIN_PRESETS } from "@/data/zonePresets";
 const roleLabel = (r: string) => `#${JERSEY_NUMBERS[r] ?? "?"} ${ROLE_LABELS[r] ?? r}`;
 const OBJ_ROLES = ["gk", "hold", "lw", "rw", "fwd", "am", "lcb", "rcb", "lcm", "rcm"];
 import type { BoardObject, Scenario, Zone, Lesson, Choice, InfoCard, LessonStep, ScenarioObjective, SsgGoal, CourseCategory } from "@/types/lessons";
+import { videoUrl } from "@/types/lessons";
+import { VideoPicker } from "@/components/lessons/VideoPicker";
 import type { SsgConfig } from "@/engine/ssg/types";
 import { SSG_PRESETS, sanitizeSsg, ssgSummary } from "@/engine/ssg/presets";
 import { SsgPreview } from "@/components/ssg/SsgPreview";
@@ -33,7 +35,7 @@ import { describeSetup } from "@/types/game";
 
 type Mode = "move" | "choice" | "arrow" | "info";
 // The three lesson modes a step can be.
-type StepKind = "instructional" | "scenario" | "game" | "smallsided" | "text";
+type StepKind = "instructional" | "scenario" | "game" | "smallsided" | "text" | "video";
 type SsgGoalType = "finish" | "points" | "streak" | "winBack";
 type ObjType = "passCount" | "receiveInZone" | "score" | "keepPossession" | "winBack";
 
@@ -48,6 +50,9 @@ interface DraftScenario {
   offsideLine: boolean;
   // Instructional board format (e.g. "5v5-1-2-1", "7v7-2-3-1"), kept as loaded.
   boardFormat: string;
+  // Video step: path in the "lesson-videos" bucket (or a full URL) + optional poster.
+  videoSrc: string;
+  videoPoster: string;
   // Instructional (static board) SETUP + content fields:
   questionType: "positioning" | "movement" | "decision";
   difficulty: "beginner" | "intermediate" | "advanced";
@@ -97,13 +102,13 @@ const nid = (p: string) => `${p}-${Date.now().toString(36)}-${seq++}`;
 
 function blankScenario(kind: StepKind = "instructional"): DraftScenario {
   return {
-    id: nid("sc"), stepKind: kind, buildoutLines: false, offside: false, offsideLine: true, boardFormat: "5v5-1-2-1",
+    id: nid("sc"), stepKind: kind, buildoutLines: false, offside: false, offsideLine: true, boardFormat: "5v5-1-2-1", videoSrc: "", videoPoster: "",
     questionType: "positioning", difficulty: "beginner", youAre: "home", attackDir: "right",
     question: "", instruction: "", optimalNote: "", explanation: "",
     mode: "move", objects: [], answerIds: [], arrowId: null, zones: {}, choices: [
       { text: "", correct: true }, { text: "", correct: false },
     ], infoCards: {},
-    liveTitle: kind === "game" ? "Now play a game" : kind === "smallsided" ? "Rondo: keep the ball" : kind === "text" ? "" : "Try it live",
+    liveTitle: kind === "game" ? "Now play a game" : kind === "smallsided" ? "Rondo: keep the ball" : kind === "text" ? "" : kind === "video" ? "Watch first" : "Try it live",
     liveBody: "", format: "5v5", userRole: "hold",
     oppTacticId: "possession", duration: 180000, aiDifficulty: "medium",
     forcedRestart: "", restartTeam: "us", repSeconds: 0, restartDelaySec: 5, startTrigger: "timer",
@@ -190,6 +195,9 @@ function draftToStep(d: DraftScenario): LessonStep {
       body: d.liveBody,
       matchConfig: { format: d.format, userRole: d.userRole, oppTacticId: d.oppTacticId, duration: d.duration, aiDifficulty: d.aiDifficulty, zoneRules: d.zoneRules, ...matchExtras(d), ...(sp ? { scenarioSetup: sp } : {}) },
     };
+  }
+  if (d.stepKind === "video") {
+    return { kind: "video", title: d.liveTitle || "Watch first", ...(d.liveBody ? { body: d.liveBody } : {}), src: d.videoSrc, ...(d.videoPoster ? { poster: d.videoPoster } : {}) };
   }
   if (d.stepKind === "text") {
     return { kind: "explain", title: d.liveTitle || "Untitled", body: d.liveBody };
@@ -327,6 +335,11 @@ function lessonToDrafts(lesson: Lesson): DraftScenario[] {
       d.ssg = sanitizeSsg(st.config);
       d.ssgGoalType = st.goal.type;
       d.ssgGoalTarget = st.goal.type === "finish" ? 6 : st.goal.target;
+      drafts.push(d);
+    }
+    else if (st.kind === "video") {
+      const d = blankScenario("video");
+      d.liveTitle = st.title; d.liveBody = st.body ?? ""; d.videoSrc = st.src; d.videoPoster = st.poster ?? "";
       drafts.push(d);
     }
     else if (st.kind === "explain") {
@@ -922,7 +935,7 @@ function AuthorEditor() {
               title={s.stepKind}
               className={clsx("w-7 h-7 rounded-lg text-xs font-extrabold cursor-pointer border",
                 i === idx ? "text-white border-transparent" : "bg-white text-[#33433a] border-[rgba(20,60,35,.15)]")}
-              style={i === idx ? { backgroundColor: s.stepKind === "scenario" ? "#2E6FE0" : s.stepKind === "game" ? "#2B8A4E" : s.stepKind === "smallsided" ? "#8B5CF6" : s.stepKind === "text" ? "#5d6f63" : "#B07E00" } : undefined}>
+              style={i === idx ? { backgroundColor: s.stepKind === "scenario" ? "#2E6FE0" : s.stepKind === "game" ? "#2B8A4E" : s.stepKind === "smallsided" ? "#8B5CF6" : s.stepKind === "text" ? "#5d6f63" : s.stepKind === "video" ? "#C2410C" : "#B07E00" } : undefined}>
               {i + 1}
             </button>
           ))}
@@ -931,6 +944,7 @@ function AuthorEditor() {
           <button onClick={() => addScenario("game")} className="rounded-lg px-2 h-7 text-[11px] font-extrabold bg-[#2B8A4E] text-white cursor-pointer" title="Add game step">+ Game</button>
           <button onClick={() => addScenario("smallsided")} className="rounded-lg px-2 h-7 text-[11px] font-extrabold bg-[#8B5CF6] text-white cursor-pointer" title="Add a rondo / possession game step">+ Rondo</button>
           <button onClick={() => addScenario("text")} className="rounded-lg px-2 h-7 text-[11px] font-extrabold bg-[#5d6f63] text-white cursor-pointer" title="Add a text step (title + paragraph)">+ Text</button>
+          <button onClick={() => addScenario("video")} className="rounded-lg px-2 h-7 text-[11px] font-extrabold bg-[#C2410C] text-white cursor-pointer" title="Add a video step">+ Video</button>
           {scenarios.length > 1 && <button onClick={delScenario} className="w-7 h-7 rounded-lg text-xs bg-white border border-[rgba(20,60,35,.15)] text-[#E0463B] cursor-pointer" title="Delete step">🗑</button>}
         </div>
 
@@ -938,7 +952,7 @@ function AuthorEditor() {
         <div className="mb-4">
           <p className={GLABEL}>STEP TYPE</p>
           <div className="flex rounded-lg overflow-hidden border border-[rgba(20,60,35,.15)] text-[11px] font-extrabold mt-1">
-            {([["text", "Text"], ["instructional", "Instructional"], ["scenario", "Scenario"], ["game", "Game"], ["smallsided", "Rondo / SSG"]] as [StepKind, string][]).map(([k, lbl]) => (
+            {([["video", "Video"], ["text", "Text"], ["instructional", "Instructional"], ["scenario", "Scenario"], ["game", "Game"], ["smallsided", "Rondo / SSG"]] as [StepKind, string][]).map(([k, lbl]) => (
               <button key={k} onClick={() => setStepKind(k)}
                 className={clsx("flex-1 py-2 cursor-pointer", cur.stepKind === k ? "bg-[#16241c] text-white" : "bg-white text-[#5d6f63]")}>{lbl}</button>
             ))}
@@ -948,6 +962,7 @@ function AuthorEditor() {
               : cur.stepKind === "scenario" ? "Live game with an objective to complete."
               : cur.stepKind === "smallsided" ? "Rondo or possession game in a box — neutrals, bumpers, touch limits — with a goal to reach."
               : cur.stepKind === "text" ? "A title and a short paragraph — explain an idea before the board work."
+              : cur.stepKind === "video" ? "A teaching video. Players watch it (Next unlocks near the end), then do the interactive steps."
               : "Free live game to put it all together."}
           </p>
           {(cur.stepKind === "instructional" || cur.stepKind === "scenario" || cur.stepKind === "game") && (
@@ -967,8 +982,15 @@ function AuthorEditor() {
             preview of the configured match (so the field always shows). */}
         <div className="flex flex-col md:flex-row md:items-start gap-5">
           <div className="md:w-[420px] md:shrink-0 md:sticky md:top-4">
-            {cur.stepKind !== "smallsided" && cur.stepKind !== "text" && <p className="text-center text-[11px] font-extrabold tracking-wide text-[#5d6f63] mb-1">▲ ATTACK THIS WAY ▲</p>}
-            {cur.stepKind === "text" ? (
+            {cur.stepKind !== "smallsided" && cur.stepKind !== "text" && cur.stepKind !== "video" && <p className="text-center text-[11px] font-extrabold tracking-wide text-[#5d6f63] mb-1">▲ ATTACK THIS WAY ▲</p>}
+            {cur.stepKind === "video" ? (
+              <div className="rounded-2xl border-2 border-[rgba(20,60,35,.12)] bg-white p-3">
+                {cur.videoSrc
+                  ? <video key={cur.videoSrc} src={videoUrl(cur.videoSrc)} poster={videoUrl(cur.videoPoster || undefined)} controls playsInline preload="metadata"
+                      className="block mx-auto rounded-xl bg-black w-auto max-w-full" style={{ maxHeight: "60vh", aspectRatio: "9 / 16" }} />
+                  : <p className="text-sm font-semibold text-[#5d6f63] p-6 text-center">No video yet. Upload one or pick from your library →</p>}
+              </div>
+            ) : cur.stepKind === "text" ? (
               <div className="rounded-2xl border-2 border-[rgba(20,60,35,.12)] bg-white p-4">
                 <p className="font-[Fredoka] font-semibold text-lg text-[#16241c] leading-tight">{cur.liveTitle || "Step title"}</p>
                 <p className="text-sm font-semibold text-[#5d6f63] mt-2 whitespace-pre-line">{cur.liveBody || "Write the explanation in the editor."}</p>
@@ -1180,6 +1202,14 @@ function AuthorEditor() {
               </>
             )}
 
+            {/* ── VIDEO editor ── */}
+            {cur.stepKind === "video" && (
+              <div className={GROUP}>
+                <p className={GLABEL}>VIDEO</p>
+                <VideoPicker value={cur.videoSrc} onPick={(src, poster) => patch({ videoSrc: src, videoPoster: poster ?? "" })} toast={toast} />
+              </div>
+            )}
+
             {/* ── SCENARIO / GAME shared text (title + intro) ── */}
             {cur.stepKind !== "instructional" && (
               <div className={GROUP}>
@@ -1347,6 +1377,7 @@ function AuthorEditor() {
               const ready =
                 cur.stepKind === "instructional"
                   ? !!cur.question.trim() && (cur.mode === "choice" ? cur.choices.some((c) => c.correct && c.text.trim()) : cur.answerIds.length > 0 || cur.mode === "arrow")
+                  : cur.stepKind === "video" ? !!cur.videoSrc
                   : !!cur.liveTitle.trim();
               return (
                 <div className="flex items-center justify-between text-[11px] font-bold px-1">
