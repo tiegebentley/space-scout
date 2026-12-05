@@ -84,6 +84,7 @@ interface DraftScenario {
   startTrigger: "timer" | "enter-zone"; // what ends the pause: timer vs. you entering the zone
   objType: ObjType;
   objTarget: number;
+  objReps: number;
   objToRole: string;         // passCount: pass-to role; receiveInZone: receiver
   objZone: EngineRect | null; // receiveInZone target zone (drawn on the field)
   restartPoint: { x: number; y: number } | null; // where the forced restart is taken
@@ -112,7 +113,7 @@ function blankScenario(kind: StepKind = "instructional"): DraftScenario {
     liveBody: "", format: "5v5", userRole: "hold",
     oppTacticId: "possession", duration: 180000, aiDifficulty: "medium",
     forcedRestart: "", restartTeam: "us", repSeconds: 0, restartDelaySec: 5, startTrigger: "timer",
-    objType: "passCount", objTarget: 5, objToRole: "gk",
+    objType: "passCount", objTarget: 5, objReps: 1, objToRole: "gk",
     objZone: null, restartPoint: null, zoneRules: [], startPositions: {},
     ssg: SSG_STEP_DEFAULT(), ssgGoalType: "streak", ssgGoalTarget: 6,
   };
@@ -164,7 +165,7 @@ function draftToObjective(d: DraftScenario): ScenarioObjective {
     case "keepPossession":
       return { type: "keepPossession", label: `Keep the ball ${t}s`, seconds: t };
     case "winBack":
-      return { type: "winBack", label: `Win it back within ${t}s`, withinSeconds: t };
+      return { type: "winBack", label: `Win it back within ${t}s`, withinSeconds: t, ...(d.objReps > 1 ? { reps: Math.round(d.objReps) } : {}) };
   }
 }
 
@@ -307,6 +308,7 @@ function lessonToDrafts(lesson: Lesson): DraftScenario[] {
       d.objTarget = st.objective.type === "keepPossession" ? st.objective.seconds
         : st.objective.type === "winBack" ? st.objective.withinSeconds
         : "target" in st.objective ? (st.objective.target ?? 1) : 1;
+      d.objReps = st.objective.type === "winBack" ? (st.objective.reps ?? 1) : 1;
       d.objToRole = st.objective.type === "passCount" ? (st.objective.toRole ?? "")
         : st.objective.type === "receiveInZone" ? st.objective.role : "";
       d.objZone = st.objective.type === "receiveInZone" ? st.objective.zone : null;
@@ -1155,9 +1157,14 @@ function AuthorEditor() {
                     <option value="winBack">Win the ball back within N seconds</option>
                   </select>
                   <div className="flex items-center gap-2">
-                    <label className="text-[11px] font-bold text-[#5d6f63]">Target
+                    <label className="text-[11px] font-bold text-[#5d6f63]">{cur.objType === "winBack" ? "Seconds" : cur.objType === "keepPossession" ? "Seconds" : "Target"}
                       <input type="number" min={1} value={cur.objTarget} onChange={(e) => patch({ objTarget: Number(e.target.value) })} className="ml-2 w-16 rounded-md border border-[rgba(20,60,35,.15)] px-2 py-1 text-xs font-bold bg-white" />
                     </label>
+                    {cur.objType === "winBack" && (
+                      <label className="text-[11px] font-bold text-[#5d6f63]">Reps to complete
+                        <input type="number" min={1} max={20} value={cur.objReps ?? 1} onChange={(e) => patch({ objReps: Math.max(1, Number(e.target.value)) })} className="ml-2 w-16 rounded-md border border-[rgba(20,60,35,.15)] px-2 py-1 text-xs font-bold bg-white" />
+                      </label>
+                    )}
                     {(cur.objType === "passCount" || cur.objType === "receiveInZone") && (
                       <label className="text-[11px] font-bold text-[#5d6f63]">{cur.objType === "passCount" ? "Pass to" : "Receiver"}
                         <select value={cur.objToRole} onChange={(e) => patch({ objToRole: e.target.value })} className="ml-2 rounded-md border border-[rgba(20,60,35,.15)] px-2 py-1 text-xs font-bold bg-white">

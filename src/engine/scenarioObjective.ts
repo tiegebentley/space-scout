@@ -26,7 +26,7 @@ function targetOf(o: ScenarioObjective): number {
     case "receiveInZone": return o.target ?? 1;
     case "score": return o.target;
     case "keepPossession": return o.seconds;
-    case "winBack": return 1;
+    case "winBack": return Math.max(1, o.reps ?? 1);
   }
 }
 
@@ -82,8 +82,8 @@ export function createObjectiveTracker(objective: ScenarioObjective): ObjectiveT
         }
         case "winBack": {
           if (ev.type === "possession") {
-            if (ev.toSide === "them") lostMs = 0;          // we just lost it → start window
-            else if (lostMs >= 0) { progress = 1; done = true; lostMs = -1; } // regained in time
+            if (ev.toSide === "them") { lostMs = 0; failed = false; } // we lost it → a new window starts
+            else if (lostMs >= 0) { progress += 1; lostMs = -1; finishIfDone(); } // regained in time
           }
           break;
         }
