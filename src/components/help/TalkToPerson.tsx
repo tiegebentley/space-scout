@@ -8,7 +8,7 @@ import { Thread, STATUS_STYLE, when, type Ticket } from "@/components/support/Th
 
 import { readSaved, writeSaved, isUnread, markSeen, type SavedThread as Saved } from "@/lib/supportUnread";
 
-export function MyConversations({ refreshKey, openFirst }: { refreshKey?: number; openFirst?: boolean }) {
+export function MyConversations({ refreshKey, openFirst, openUnread }: { refreshKey?: number; openFirst?: boolean; openUnread?: boolean }) {
   const [items, setItems] = useState<{ s: Saved; t: Ticket }[]>([]);
   const [openId, setOpenId] = useState<string | null>(null);
   useEffect(() => {
@@ -22,12 +22,12 @@ export function MyConversations({ refreshKey, openFirst }: { refreshKey?: number
       const ok = xs.filter(Boolean) as { s: Saved; t: Ticket }[];
       ok.sort((a, b) => b.t.updatedAt.localeCompare(a.t.updatedAt));
       setItems(ok);
-      const firstUnread = ok.find((x) => isUnread(x.t));
+      const firstUnread = openUnread ? ok.find((x) => isUnread(x.t)) : undefined;
       const pick = firstUnread ?? (openFirst ? ok[0] : undefined);
       if (pick) { setOpenId(pick.t.id); markSeen(pick.t); }
       if (ok.length !== saved.length) writeSaved(ok.map((x) => x.s)); // forget ones that no longer exist
     });
-  }, [refreshKey, openFirst]);
+  }, [refreshKey, openFirst, openUnread]);
   if (!items.length) return null;
   return (
     <div className="flex flex-col gap-1 mb-2">
@@ -119,7 +119,7 @@ export function TalkToPerson({ page, onDone, compact }: { page?: string; onDone?
           His reply will come to your email and show up here.
         </div>
       )}
-      <MyConversations refreshKey={refresh} openFirst={!!done} />
+      <MyConversations refreshKey={refresh} openFirst={!!done} openUnread={compact} />
       {!writing ? (
         <div className="flex items-center gap-3">
           <button onClick={() => { setWriting(true); setDone(null); }} className="rounded-xl bg-[#2E6FE0] text-white text-sm font-extrabold px-4 py-2.5 cursor-pointer">New message</button>
