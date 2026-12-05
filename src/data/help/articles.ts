@@ -425,6 +425,21 @@ Completed lessons fill the course's "done" bar on Learn. To leave a lesson, tap 
     body: courseCatalog(),
   },
   {
+    slug: "whats-coming", category: "learn", title: "New lessons: what's coming and when",
+    summary: "Our release plan for new lessons and courses.",
+    keywords: "new lessons release schedule roadmap coming soon when next update 5v5 course video",
+    body: `We release **two new lessons every week**. Our focus is one complete, step-by-step **5v5 course: 25 lessons**, each with a short coach video before the interactive part, finished by the **end of February 2027**.
+
+## The plan
+- **December 2026:** restarts and the basics: defending goal kicks, showing for throw-ins, kickoffs, corners, the 5v5 shape, the field and its lines, and talking and scanning.
+- **January 2027:** keeping the ball: getting open, receiving to play forward, keeping possession, width and the switch, finishing, and escaping the press.
+- **February 2027:** defending and transitions: pressing, winning it back fast, the give-and-go, 1v1s, covering, protecting the middle, recovering goal-side and countering, ending with Game Day.
+
+Courses marked **Coming soon** (like 5v5 Beginner and 5v5 Intermediate) will be filled in by this course.
+
+We're also improving how the computer players move in matches. Dates can shift a little as we test each lesson. What we build first depends on your feedback: share it on the [feedback page](${APP}/feedback) or tap **Talk to a person** in the [Help Center](${APP}/help).`,
+  },
+  {
     slug: "lesson-step-types", category: "learn", title: "Lesson step types",
     summary: "Tap, drag, multiple choice, live scenarios and games.",
     keywords: "lesson steps drag tap multiple choice scenario how to answer stuck",
