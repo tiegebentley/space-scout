@@ -19,8 +19,9 @@ export function supportOpen(d = new Date()): boolean {
 
 /** e.g. "at 8:00 PM" or "tomorrow at 8:00 AM" */
 export function nextOpenLabel(d = new Date()): string {
-  for (let step = 1; step <= 8 * 24 * 4; step++) {
-    const t = new Date(d.getTime() + step * 15 * 60_000);
+  const Q = 15 * 60_000, base = Math.ceil((d.getTime() + 1) / Q) * Q; // next quarter hour
+  for (let step = 0; step <= 8 * 24 * 4; step++) {
+    const t = new Date(base + step * Q);
     if (supportOpen(t)) {
       const time = t.toLocaleTimeString("en-US", { timeZone: SUPPORT_TZ, hour: "numeric", minute: "2-digit" });
       const sameDay = t.toLocaleDateString("en-US", { timeZone: SUPPORT_TZ }) === d.toLocaleDateString("en-US", { timeZone: SUPPORT_TZ });
