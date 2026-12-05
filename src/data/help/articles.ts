@@ -425,6 +425,21 @@ Completed lessons fill the course's "done" bar on Learn. To leave a lesson, tap 
     body: courseCatalog(),
   },
   {
+    slug: "whats-coming", category: "learn", title: "New lessons: what's coming and when",
+    summary: "Our release plan for new lessons and courses.",
+    keywords: "new lessons release schedule roadmap coming soon when next update 5v5 course video",
+    body: `We release **two new lessons every week**. Our focus is one complete, step-by-step **5v5 course: 25 lessons**, each with a short coach video before the interactive part, finished by the **end of February 2027**.
+
+## The plan
+- **December 2026:** restarts and the basics: defending goal kicks, showing for throw-ins, kickoffs, corners, the 5v5 shape, the field and its lines, and talking and scanning.
+- **January 2027:** keeping the ball: getting open, receiving to play forward, keeping possession, width and the switch, finishing, and escaping the press.
+- **February 2027:** defending and transitions: pressing, winning it back fast, the give-and-go, 1v1s, covering, protecting the middle, recovering goal-side and countering, ending with Game Day.
+
+Courses marked **Coming soon** (like 5v5 Beginner and 5v5 Intermediate) will be filled in by this course.
+
+We're also improving how the computer players move in matches. Dates can shift a little as we test each lesson. What we build first depends on your feedback: share it on the [feedback page](${APP}/feedback) or tap **Talk to a person** in the [Help Center](${APP}/help).`,
+  },
+  {
     slug: "lesson-step-types", category: "learn", title: "Lesson step types",
     summary: "Tap, drag, multiple choice, live scenarios and games.",
     keywords: "lesson steps drag tap multiple choice scenario how to answer stuck",
@@ -621,10 +636,18 @@ Still nothing? Email [${SUPPORT_EMAIL}](mailto:${SUPPORT_EMAIL}) and tell us whi
 - **Parents:** if your child uses Soccer IQ Lab and you have a privacy question, email us any time.`,
   },
   {
-    slug: "contact-support", category: "help", title: "Contact support",
-    summary: "How to reach a real person.",
-    keywords: "contact human person email support talk",
-    body: `Email [${SUPPORT_EMAIL}](mailto:${SUPPORT_EMAIL}). A real person reads every message, and we aim to reply within one business day.
+    slug: "contact-support", category: "help", title: "Talk to a person",
+    summary: "Reach a real person: support hours and how to get in touch.",
+    keywords: "contact human person agent email support talk live hours",
+    body: `For now, the person who answers is **Marcus, our founder**.
+
+**Support hours:** 8:00 AM–5:00 PM and 8:00–9:00 PM Eastern, Monday to Friday. During those hours you'll usually hear back within a few hours. Messages sent in the evening are answered the next morning, and weekend messages on Monday morning.
+
+## Ways to reach us
+1. Open the [Help Center](${APP}/help), scroll to **Still need help?**, and send a message. Or tap **Talk to a person** at the bottom of the help assistant chat.
+2. Or email [${SUPPORT_EMAIL}](mailto:${SUPPORT_EMAIL}).
+
+You'll get an email confirming we have your message, and Marcus's reply comes to your inbox. If you're signed in, you can also see the conversation and reply under **Account → Messages with support**.
 
 To help us help you faster, include:
 - the **email address** on your account,

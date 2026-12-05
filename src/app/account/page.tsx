@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { clsx } from "clsx";
 import { useAuth } from "@/lib/auth/AuthProvider";
+import { MySupport, SupportInboxLink } from "@/components/support/MySupport";
 import { getSupabaseBrowser } from "@/lib/supabase/client";
 import { ROLE_LABEL } from "@/lib/auth/roles";
 
@@ -133,6 +134,9 @@ function Account() {
           Signed in as {user?.email}
           {role && <span className="ml-2 rounded-full bg-[#16241c] text-white px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide align-middle">{ROLE_LABEL[role]}</span>}
         </p>
+
+        {role === "master" && <SupportInboxLink />}
+        <MySupport />
 
         {/* Plan */}
         <Card title="Plan">

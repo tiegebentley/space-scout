@@ -10,6 +10,7 @@ import Link from "next/link";
 import { clsx } from "clsx";
 import { Markdown } from "./Markdown";
 import { SUPPORT_EMAIL } from "@/data/help/articles";
+import { TalkToPerson } from "./TalkToPerson";
 
 type Msg = { role: "user" | "assistant"; content: string };
 const STORE = "siq_help_chat_v1";
@@ -82,6 +83,7 @@ export function HelpChat({ onClose, prefill = "", embedded = false, onNavigate }
 }) {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [input, setInput] = useState(prefill);
+  const [person, setPerson] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
@@ -150,6 +152,12 @@ export function HelpChat({ onClose, prefill = "", embedded = false, onNavigate }
       </header>
 
       <div ref={scroller} className="flex-1 min-h-0 overflow-y-auto px-3 py-3 space-y-3" aria-live="polite">
+        {person ? (
+          <div className="rounded-2xl bg-white border border-[rgba(20,60,35,.1)] p-3">
+            <p className="font-extrabold text-[14px] text-[#16241c] mb-1">Talk to a person</p>
+            <TalkToPerson compact onDone={() => setPerson(false)} />
+          </div>
+        ) : (<>
         <Bubble role="assistant">{GREETING}</Bubble>
         {msgs.length === 0 && (
           <div className="flex flex-wrap gap-1.5 pl-1">
@@ -166,6 +174,7 @@ export function HelpChat({ onClose, prefill = "", embedded = false, onNavigate }
           </Bubble>
         ))}
         {err && <p className="text-[12.5px] font-bold text-[#C0392B] px-1">{err} You can also email <a href={mail} className="underline">{SUPPORT_EMAIL}</a>.</p>}
+        </>)}
       </div>
 
       <form onSubmit={(e) => { e.preventDefault(); void send(input); }} className="border-t border-[rgba(20,60,35,.1)] bg-white p-2.5">
@@ -179,7 +188,7 @@ export function HelpChat({ onClose, prefill = "", embedded = false, onNavigate }
           </button>
         </div>
         <p className="text-[10.5px] font-semibold text-[#7b8a80] mt-1.5 px-1">
-          AI answers can be wrong. Need a person? <a href={mail} className="font-extrabold text-[#2E6FE0] underline">Email support</a> · <Link href="/help" target={embedded ? "_blank" : undefined} onClick={onNavigate} className="font-extrabold text-[#2E6FE0] underline">Help Center</Link>
+          AI answers can be wrong. Need a person? <button type="button" onClick={() => setPerson(true)} className="font-extrabold text-[#2E6FE0] underline cursor-pointer">Talk to a person</button> · <Link href="/help" target={embedded ? "_blank" : undefined} onClick={onNavigate} className="font-extrabold text-[#2E6FE0] underline">Help Center</Link>
         </p>
       </form>
     </div>
