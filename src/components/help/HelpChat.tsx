@@ -91,10 +91,10 @@ export function HelpChat({ onClose, prefill = "", embedded = false, onNavigate }
 
   // Keep the conversation for this browser tab (survives page changes).
   useEffect(() => {
-    try { const s = sessionStorage.getItem(STORE); if (s) setMsgs(JSON.parse(s)); } catch { /* storage unavailable */ }
+    try { const s = localStorage.getItem(STORE); if (s) setMsgs(JSON.parse(s)); } catch { /* storage unavailable */ }
   }, []);
   useEffect(() => {
-    try { sessionStorage.setItem(STORE, JSON.stringify(msgs.slice(-20))); } catch { /* storage unavailable */ }
+    try { localStorage.setItem(STORE, JSON.stringify(msgs.slice(-20))); } catch { /* storage unavailable */ }
     scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" });
   }, [msgs]);
   useEffect(() => { if (prefill) setInput(prefill); inputRef.current?.focus(); }, [prefill]);
@@ -135,7 +135,7 @@ export function HelpChat({ onClose, prefill = "", embedded = false, onNavigate }
     }
   }, [busy, msgs]);
 
-  const reset = () => { setMsgs([]); setErr(null); try { sessionStorage.removeItem(STORE); } catch { /* ignore */ } };
+  const reset = () => { setMsgs([]); setErr(null); try { localStorage.removeItem(STORE); } catch { /* ignore */ } };
   const lastQ = [...msgs].reverse().find((m) => m.role === "user")?.content ?? "";
   const mail = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("Soccer IQ Lab help")}&body=${encodeURIComponent(lastQ ? `My question: ${lastQ}\n\n` : "")}`;
 
