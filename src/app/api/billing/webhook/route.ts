@@ -1,11 +1,13 @@
 // Stripe webhook: mirrors subscriptions into the database. Public route (Stripe
 // has no session) — authenticity comes from the signature check.
 // Events to enable: checkout.session.completed, customer.subscription.created,
-// customer.subscription.updated, customer.subscription.deleted.
+// customer.subscription.updated, customer.subscription.deleted (+ invoice.payment_failed
+// for failed-payment emails). After saving, the owner gets an email (lib/billingAlerts).
 import { NextResponse } from "next/server";
 import type Stripe from "stripe";
 import { saveSubscription, stripe } from "@/lib/billing";
 import { syncUser } from "@/lib/newsletter";
+import { sendBillingAlert } from "@/lib/billingAlerts";
 
 export async function POST(req: Request) {
   const s = stripe();
@@ -41,5 +43,6 @@ export async function POST(req: Request) {
     console.error("[billing] webhook", event.type, (e as Error).message);
     return NextResponse.json({ error: "Handler failed" }, { status: 500 }); // Stripe retries
   }
+  await sendBillingAlert(s, event); // never throws
   return NextResponse.json({ received: true });
 }
