@@ -47,7 +47,7 @@ body {
    status bar / notch in the native app. Single source of truth — no per-page
    padding to keep in sync, and no double-padding. */
 main {
-  padding-top: env(safe-area-inset-top, 0px);
+  padding-top: max(env(safe-area-inset-top, 0px), 16px);
 }
 
 .btn-primary {
