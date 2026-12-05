@@ -52,8 +52,8 @@ export function MySupport() {
             {isOpen && (
               <div className="pb-3">
                 <Thread ticket={t} viewer="customer" placeholder="Add a message for Marcus…"
-                  onReply={async (text) => {
-                    const r = await fetch("/api/support/mine", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: t.id, text }) });
+                  onReply={async (text, images) => {
+                    const r = await fetch("/api/support/mine", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: t.id, text, images }) });
                     const j = await r.json().catch(() => ({}));
                     if (!r.ok) return j.error ?? "Couldn't send";
                     setTickets((xs) => (xs ?? []).map((x) => (x.id === t.id ? j.ticket : x)));

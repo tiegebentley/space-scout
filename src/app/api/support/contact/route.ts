@@ -6,7 +6,7 @@ import { NextResponse } from "next/server";
 import { getSupabaseServer } from "@/lib/supabase/server";
 import { SUPPORT_EMAIL } from "@/data/help/articles";
 import { supportOpen, nextOpenLabel } from "@/lib/supportHours";
-import { createTicket, notifySupport, emailCustomer } from "@/lib/supportStore";
+import { createTicket, notifySupport, emailCustomer, checkImages } from "@/lib/supportStore";
 
 export const dynamic = "force-dynamic";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -30,12 +30,14 @@ export async function POST(req: Request) {
     const { data: { user } } = await (await getSupabaseServer()).auth.getUser();
     if (user?.email) { email = user.email; userId = user.id; }
   } catch { /* not signed in */ }
-  if (text.length < 5) return NextResponse.json({ error: "Please tell us a bit more." }, { status: 400 });
+  let images: string[] = [];
+  try { images = checkImages(b.images); } catch (e) { return NextResponse.json({ error: (e as Error).message }, { status: 400 }); }
+  if (text.length < 5 && !images.length) return NextResponse.json({ error: "Please tell us a bit more." }, { status: 400 });
   if (!EMAIL_RE.test(email)) return NextResponse.json({ error: "Please enter your email so we can reply." }, { status: 400 });
 
   const open = supportOpen(), nextOpen = nextOpenLabel();
   let t;
-  try { t = await createTicket({ userId, email, name, page, text }); }
+  try { t = await createTicket({ userId, email, name, page, text, images }); }
   catch (e) { console.error("[support] create", (e as Error).message); return NextResponse.json({ error: `We couldn't send that. Please email ${SUPPORT_EMAIL}` }, { status: 500 }); }
   // The conversation is saved in the support inbox either way; the alert email is a bonus.
   await notifySupport(t, open, true);

@@ -82,8 +82,8 @@ function Inbox() {
                     {t.page ? ` · sent from ${t.page}` : ""}
                   </p>
                   <Thread ticket={t} viewer="support" placeholder={`Reply to ${t.name?.split(/\s+/)[0] || "them"}… (sent by email from marcus@)`}
-                    onReply={async (text) => {
-                      try { const j = await post({ id: t.id, action: "reply", text }); replace(j.ticket); setNote(j.emailed ? "Reply sent." : "Saved, but the email didn't send. Check Resend."); return null; }
+                    onReply={async (text, images) => {
+                      try { const j = await post({ id: t.id, action: "reply", text, images }); replace(j.ticket); setNote(j.emailed ? "Reply sent." : "Saved, but the email didn't send. Check Resend."); return null; }
                       catch (e) { return (e as Error).message; }
                     }} />
                   <div className="flex flex-wrap gap-2 mt-3">

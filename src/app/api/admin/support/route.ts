@@ -4,7 +4,7 @@
 //        → { id, action: "status", status }                open | answered | closed
 import { NextResponse } from "next/server";
 import { getSupabaseServer } from "@/lib/supabase/server";
-import { listTickets, addMessage, setStatus, emailCustomer, type TicketStatus } from "@/lib/supportStore";
+import { listTickets, addMessage, setStatus, emailCustomer, withImageUrls, type TicketStatus } from "@/lib/supportStore";
 
 export const dynamic = "force-dynamic";
 
@@ -19,22 +19,22 @@ const bad = (msg: string, status = 400) => NextResponse.json({ error: msg }, { s
 
 export async function GET() {
   if (!(await isMaster())) return bad("Master only", 403);
-  return NextResponse.json({ tickets: await listTickets() });
+  return NextResponse.json({ tickets: await Promise.all((await listTickets()).map((t) => withImageUrls(t))) });
 }
 
 export async function POST(req: Request) {
   if (!(await isMaster())) return bad("Master only", 403);
-  const b = (await req.json().catch(() => ({}))) as { id?: string; action?: string; text?: string; status?: string };
+  const b = (await req.json().catch(() => ({}))) as { id?: string; action?: string; text?: string; status?: string; images?: string[] };
   try {
     if (b.action === "reply") {
       const text = String(b.text ?? "").trim().slice(0, 5000);
-      if (!text) return bad("Write a reply first");
-      const t = await addMessage(String(b.id), "support", text);
+      if (!text && !b.images?.length) return bad("Write a reply first");
+      const t = await addMessage(String(b.id), "support", text, b.images);
       const emailed = await emailCustomer(t, "reply");
-      return NextResponse.json({ ticket: t, emailed });
+      return NextResponse.json({ ticket: await withImageUrls(t), emailed });
     }
     if (b.action === "status" && ["open", "answered", "closed"].includes(String(b.status))) {
-      return NextResponse.json({ ticket: await setStatus(String(b.id), b.status as TicketStatus) });
+      return NextResponse.json({ ticket: await withImageUrls(await setStatus(String(b.id), b.status as TicketStatus)) });
     }
     return bad("Unknown action");
   } catch (e) {
