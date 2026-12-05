@@ -140,7 +140,7 @@ export type ScenarioObjective =
   | { type: "receiveInZone"; label: string; role: string; zone: EngineRect; target?: number }
   | { type: "score"; label: string; target: number }
   | { type: "keepPossession"; label: string; seconds: number }
-  | { type: "winBack"; label: string; withinSeconds: number };
+  | { type: "winBack"; label: string; withinSeconds: number; reps?: number };
 
 // Constrained setup for a Scenario step (boundaries/rules ride on zoneRules).
 export interface ScenarioSetup {

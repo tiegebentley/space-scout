@@ -78,9 +78,13 @@ export function ScenarioRun({ matchConfig, objective, onComplete, onRetry }: Pro
     // across reps — the rep timer just keeps re-serving the restart. Only
     // receiveInZone uses the one-credit-per-rep scoring below.
     if (objective.type !== "receiveInZone") {
+      const gained = next.progress > progressRef.current;
       progressRef.current = next.progress;
       setObj(next);
       if (next.done && !completedRef.current) { completedRef.current = true; onComplete(); }
+      // Win-back reps: one win per rep. After a win, give a beat to see it,
+      // then serve the next goal kick.
+      else if (gained && objective.type === "winBack") setTimeout(() => { if (!completedRef.current) resetRep(); }, 1500);
       return;
     }
 
@@ -106,7 +110,7 @@ export function ScenarioRun({ matchConfig, objective, onComplete, onRetry }: Pro
     const done = reps >= targetRef.current;
     setObj((prev) => ({ ...prev, progress: reps, done }));
     if (done && !completedRef.current) { completedRef.current = true; onComplete(); }
-  }, [onComplete, repActive, objective]);
+  }, [onComplete, repActive, objective, resetRep]);
 
   // Objective + setup must be on the config the engine reads.
   const cfgRef = useRef<Partial<MatchConfig>>({ ...matchConfig, objective });

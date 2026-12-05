@@ -738,6 +738,8 @@ export class GameEngine {
       }
     }
 
+    this.holdYouBehindBuildoutLine();
+
     // Any switch between live and dead ball repositions players (restarts,
     // kickoffs) — drop stale momentum so nobody slides off their set spot.
     if (this.gstate !== this.motionState) {
@@ -1329,8 +1331,32 @@ export class GameEngine {
 
     if (type === "kickoff") return byRole("hold") ?? mostOpen();
     if (type === "corner") return byRole("fwd") ?? byRole("am") ?? byRole("hold") ?? mostOpen();
-    // goalkick, throwin, and anything else: play to the most open teammate.
+    if (type === "goalkick") return this.safestReceiver(taker, team) ?? mostOpen();
+    // throwin, and anything else: play to the most open teammate.
     return mostOpen();
+  }
+
+  // Goal kicks: read where the pressers are (the human player above all) and
+  // play AWAY from them. For each teammate: how much sooner the ball gets there
+  // than the quickest presser could, whether the lane is clear, and how far the
+  // human attacker is — the keeper never plays it into the side YOU are on.
+  private safestReceiver(taker: Player, team: Player[]): Player | null {
+    const enemies = this.enemiesOf(taker.side).filter((e) => !e.gk);
+    let best: Player | null = null, bestSc = -Infinity;
+    for (const p of team) {
+      if (p === taker || p.gk) continue;
+      const dBall = dist(p, taker);
+      const tBall = dBall / 7;                                   // ~pass speed (px/frame)
+      const tPress = Math.min(...enemies.map((e) => Math.hypot(e.x - p.x, e.y - p.y) / 2.4)); // ~sprint speed
+      const margin = clamp((tPress - tBall) / 40, -1, 1);       // + = arrives well before any presser
+      const lane = clamp(this.laneClear(p.x, p.y, taker.x, taker.y, p.side) / 30, 0, 1);
+      const you = this.you && this.you.side !== taker.side ? Math.hypot(this.you.x - p.x, this.you.y - p.y) : 999;
+      const awayFromYou = clamp(you / 400, 0, 1);               // 0 = right next to you
+      const range = dBall > 380 ? -0.4 : 0;
+      const sc = margin * 0.35 + lane * 0.25 + awayFromYou * 0.40 + range;
+      if (sc > bestSc) { bestSc = sc; best = p; }
+    }
+    return best;
   }
 
   // ---------- Ball possession ----------
@@ -1721,6 +1747,23 @@ export class GameEngine {
     // A defender in (or stepping into) the lane all but rules the pass out.
     const laneGate = clamp((laneD - 12) / 22, 0.12, 1);
     return clamp((open * 0.36 + lane * 0.40 + range * 0.14 + fwd * 0.10) * laneGate, 0, 1);
+  }
+
+  // Build-out line rule for the human player (every mode with the lines on):
+  // while the OTHER team has a goal kick waiting, or their keeper holds the ball
+  // in their hands, you can't cross their build-out line. Once the ball is put
+  // into play the line no longer applies.
+  private holdYouBehindBuildoutLine() {
+    const you = this.you;
+    if (!this.showBuildoutLines || !you) return;
+    const oppSide = you.side === "us" ? "them" : "us";
+    const oppGk = oppSide === "us" ? this.gkUs : this.gkThem;
+    const oppGoalKick = this.gstate !== "live" && this.restart?.type === "goalkick" && this.restart.team === oppSide;
+    const oppKeeperHolds = this.ball.owner === oppGk && !!this.ball.inHands && !this.ball.flying;
+    if (!oppGoalKick && !oppKeeperHolds) return;
+    // "them" defend the TOP goal, so their line is THIRD_1_Y; "us" defend the bottom.
+    if (oppSide === "them") { if (you.y < THIRD_1_Y + 8) { you.y = THIRD_1_Y + 8; if ((you.vy ?? 0) < 0) you.vy = 0; } }
+    else if (you.y > THIRD_2_Y - 8) { you.y = THIRD_2_Y - 8; if ((you.vy ?? 0) > 0) you.vy = 0; }
   }
 
   // ---------- Player input ----------
@@ -3140,7 +3183,9 @@ export class GameEngine {
       const pressure = near < 30 ? 2.3 : near < 55 ? 1.5 : 1;
       // Passes to YOU are a little more accurate: you still have to get your
       // player onto the ball, but a good pass arrives at your feet.
-      const err = len * 0.06 * pressure * (toPlayer === this.you ? 0.4 : 1);
+      // Computer passers are accurate (small error); the human's passes keep the
+      // full error so passing well is still a skill.
+      const err = len * (from === this.you ? 0.06 * pressure : 0.012 * Math.min(pressure, 1.5)) * (toPlayer === this.you ? 0.4 : 1);
       const ang = Math.atan2(ty - from.y, tx - from.x);
       const side = gauss() * err, along = gauss() * err * 0.6;
       tx += Math.cos(ang) * along - Math.sin(ang) * side;
