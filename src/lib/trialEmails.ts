@@ -20,7 +20,23 @@ function greeting(name: string | null | undefined, email: string) {
   return `Hi ${esc(n.split(/\s+/)[0])},`;
 }
 
-function render(kind: TrialEmailKind, name: string | null | undefined, email: string, trialEnds: string) {
+export interface TrialOffer { code: string | null; feedbackDone: boolean }
+
+function offerParas(kind: TrialEmailKind, day: string, o?: TrialOffer): string[] {
+  if (!o) return [];
+  if (o.feedbackDone && o.code) return [
+    "Thank you for sending us feedback. As promised, you've earned the <b>founding-member price</b>: the yearly plan for <b>$49.99</b> instead of $79.99, for as long as you stay subscribed.",
+    `Choose the yearly plan and enter this code at checkout: <b style="font-size:17px;letter-spacing:1px;">${esc(o.code)}</b>`,
+  ];
+  if (o.feedbackDone) return [
+    "Thank you for sending us feedback. As promised, you've earned the <b>founding-member price</b>: the yearly plan for <b>$49.99</b> instead of $79.99. Just reply to this email and I'll set it up for you.",
+  ];
+  return [kind === "soon"
+    ? `Before ${esc(day)}, you can still earn the founding-member price ($49.99 a year instead of $79.99) by filling in our short <a href="${APP}/feedback" style="color:#2E6FE0;font-weight:bold;">feedback form</a>. Leave an honest review there too and we'll add a free month.`
+    : `It's not too late to earn the founding-member price ($49.99 a year instead of $79.99): fill in our short <a href="${APP}/feedback" style="color:#2E6FE0;font-weight:bold;">feedback form</a> and we'll email you a code.`];
+}
+
+function render(kind: TrialEmailKind, name: string | null | undefined, email: string, trialEnds: string, offer?: TrialOffer) {
   const day = fmtDay(trialEnds);
   const subject = kind === "soon" ? `Your Soccer IQ Lab trial ends ${day}` : "Your Soccer IQ Lab trial has ended";
   const paras = kind === "soon"
@@ -28,12 +44,14 @@ function render(kind: TrialEmailKind, name: string | null | undefined, email: st
         `Your free trial of Soccer IQ Lab ends on <b>${esc(day)}</b>.`,
         "If you'd like to keep going, pick a plan before then and nothing changes: your lessons, games and progress all carry on.",
         "It's $7.99 a month, or $79.99 a year, which works out to about two months free.",
+        ...offerParas(kind, day, offer),
         "If you don't subscribe, you don't need to do anything. You won't be charged, and your progress stays saved in case you come back later.",
       ]
     : [
         `Your free trial of Soccer IQ Lab ended on ${esc(day)}.`,
         "Your progress is saved. Pick a plan and you'll be right back where you left off.",
         "It's $7.99 a month, or $79.99 a year, which works out to about two months free.",
+        ...offerParas(kind, day, offer),
         "If Soccer IQ Lab wasn't for you, I'd really like to know why. Just reply and tell me. It helps a lot.",
       ];
   const button = kind === "soon" ? "Choose a plan →" : "Pick up where you left off →";
@@ -52,16 +70,16 @@ function render(kind: TrialEmailKind, name: string | null | undefined, email: st
     You're getting this because you have a Soccer IQ Lab account (${esc(email)}) on a free trial.
   </td></tr>
 </table></body></html>`;
-  const text = [greeting(name, email).replace(/&#39;/g, "'"), "", ...paras.map((p) => p.replace(/<[^>]+>/g, "").replace(/&#39;/g, "'") + "\n"),
+  const text = [greeting(name, email).replace(/&#39;/g, "'"), "", ...paras.map((p) => p.replace(/<a href="([^"]+)"[^>]*>([^<]+)<\/a>/g, "$2 ($1)").replace(/<[^>]+>/g, "").replace(/&#39;/g, "'") + "\n"),
     `${button.replace(" →", "")}: ${APP}/subscribe`, "", "Thanks,", "Marcus", "Founder, Soccer IQ Lab"].join("\n");
   return { subject, html, text };
 }
 
-export async function sendTrialEmail(kind: TrialEmailKind, to: string, name: string | null | undefined, trialEnds: string): Promise<boolean> {
+export async function sendTrialEmail(kind: TrialEmailKind, to: string, name: string | null | undefined, trialEnds: string, offer?: TrialOffer): Promise<boolean> {
   const key = process.env.RESEND_API_KEY;
   if (!key) { console.error("[trial-emails] RESEND_API_KEY not configured"); return false; }
   const from = process.env.RESEND_FROM_EMAIL || "noreply@thesocceriqlab.com";
-  const { subject, html, text } = render(kind, name, to, trialEnds);
+  const { subject, html, text } = render(kind, name, to, trialEnds, offer);
   const reply = process.env.SUPPORT_REPLY_TO;
   const { error } = await new Resend(key).emails.send({
     from: `Marcus at Soccer IQ Lab <${from}>`, to, subject, html, text, ...(reply ? { replyTo: reply } : {}),
