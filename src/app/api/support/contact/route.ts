@@ -37,8 +37,8 @@ export async function POST(req: Request) {
   let t;
   try { t = await createTicket({ userId, email, name, page, text }); }
   catch (e) { console.error("[support] create", (e as Error).message); return NextResponse.json({ error: `We couldn't send that. Please email ${SUPPORT_EMAIL}` }, { status: 500 }); }
-  const notified = await notifySupport(t, open, true);
-  if (!notified) return NextResponse.json({ error: `We couldn't send that. Please email ${SUPPORT_EMAIL}` }, { status: 502 });
+  // The conversation is saved in the support inbox either way; the alert email is a bonus.
+  await notifySupport(t, open, true);
   await emailCustomer(t, "received", open ? "I'm online now, so you should hear back from me shortly." : `I'm offline right now. I'll reply when I'm back, ${nextOpen}.`);
   return NextResponse.json({ ok: true, id: t.id, open, nextOpen });
 }
