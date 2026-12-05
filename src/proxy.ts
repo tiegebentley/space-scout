@@ -11,7 +11,7 @@ import { NextResponse, type NextRequest } from "next/server";
 // login screen by people who don't have an account yet.
 // /api/cron is called by Vercel Cron (no user session) and checks CRON_SECRET itself.
 // /api/billing/webhook is called by Stripe (no session) and verifies its signature.
-const PUBLIC_PREFIXES = ["/login", "/auth", "/privacy", "/terms", "/help", "/api/help", "/api/cron", "/api/billing/webhook"];
+const PUBLIC_PREFIXES = ["/login", "/auth", "/privacy", "/terms", "/help", "/api/help", "/api/support/contact", "/api/cron", "/api/billing/webhook"];
 
 // Features that need an active trial or subscription. Everything else (home,
 // Team & Training — so a player can join a coach-paid team — the subscribe page,
