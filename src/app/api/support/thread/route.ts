@@ -5,7 +5,7 @@
 //   POST { id, token, text } → { ticket }   reply (re-opens it, tells Marcus)
 import { NextResponse } from "next/server";
 import { timingSafeEqual } from "crypto";
-import { getTicket, addMessage, notifySupport, publicView } from "@/lib/supportStore";
+import { getTicket, addMessage, notifySupport, publicView, withImageUrls } from "@/lib/supportStore";
 import { supportOpen } from "@/lib/supportHours";
 
 export const dynamic = "force-dynamic";
@@ -20,16 +20,17 @@ async function unlock(id: string, token: string) {
 export async function GET(req: Request) {
   const u = new URL(req.url);
   const t = await unlock(u.searchParams.get("id") ?? "", u.searchParams.get("token") ?? "");
-  return t ? NextResponse.json({ ticket: publicView(t) }) : bad("Not found", 404);
+  return t ? NextResponse.json({ ticket: await withImageUrls(publicView(t)) }) : bad("Not found", 404);
 }
 
 export async function POST(req: Request) {
-  const b = (await req.json().catch(() => ({}))) as { id?: string; token?: string; text?: string };
+  const b = (await req.json().catch(() => ({}))) as { id?: string; token?: string; text?: string; images?: string[] };
   const text = String(b.text ?? "").trim().slice(0, 3000);
-  if (text.length < 2) return bad("Write a message first");
+  if (text.length < 2 && !b.images?.length) return bad("Write a message first");
   const t0 = await unlock(String(b.id ?? ""), String(b.token ?? ""));
   if (!t0) return bad("Not found", 404);
-  const t = await addMessage(t0.id, "customer", text);
+  let t;
+  try { t = await addMessage(t0.id, "customer", text, b.images); } catch (e) { return bad((e as Error).message); }
   await notifySupport(t, supportOpen(), false);
-  return NextResponse.json({ ticket: publicView(t) });
+  return NextResponse.json({ ticket: await withImageUrls(publicView(t)) });
 }
