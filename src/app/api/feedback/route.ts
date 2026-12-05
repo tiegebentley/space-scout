@@ -6,6 +6,7 @@
 import { NextResponse } from "next/server";
 import { Resend } from "resend";
 import { getSupabaseServer } from "@/lib/supabase/server";
+import { saveEntry } from "@/lib/feedbackStore";
 
 type Body = {
   lessonId?: string;
@@ -30,6 +31,12 @@ export async function POST(req: Request) {
   if (!body || !Number.isInteger(rating) || rating < 1 || rating > 5) {
     return NextResponse.json({ error: "Provide a rating from 1 to 5" }, { status: 400 });
   }
+
+  // Keep a copy for the admin Feedback page (best effort).
+  await saveEntry({
+    kind: "lesson", createdAt: new Date().toISOString(), userId: user.id, email: user.email ?? null, name: null, rating,
+    answers: { lesson: String(body.lessonTitle || body.lessonId || ""), score: typeof body.pct === "number" ? `${body.pct}%` : "", comment: (body.comment || "").trim().slice(0, 2000) },
+  }).catch((e) => console.error("[feedback] save", e.message));
 
   const apiKey = process.env.RESEND_API_KEY;
   const to = process.env.FEEDBACK_TO_EMAIL;

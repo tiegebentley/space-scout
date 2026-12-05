@@ -84,6 +84,16 @@ export default function HomePage() {
           </Link>
         )}
 
+        {/* Founding-member feedback & review rewards */}
+        {(plan?.status === "trial" || plan?.status === "expired") && (
+          <Link href="/feedback" className="block mb-4">
+            <div className="rounded-2xl px-4 py-3 bg-[#e8f0ff] border-2 border-[#2E6FE0] text-[#16241c] shadow">
+              <p className="text-[13px] font-extrabold">Help us build Soccer IQ Lab</p>
+              <p className="text-[12px] font-bold text-[#5d6f63]">Share feedback for the founding price ($49.99/yr). Leave a review for a free month. <span className="text-[#2E6FE0]">Go →</span></p>
+            </div>
+          </Link>
+        )}
+
         {/* Next training banner */}
         {nextSession && (
           <Link href="/team" className="block mb-5">
