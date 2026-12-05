@@ -11,7 +11,7 @@ const BUCKET = "feedback";
 const PUBLIC_BUCKET = "site-public";
 const PUBLIC_PATH = "testimonials.json";
 
-export type FeedbackKind = "lesson" | "form" | "review";
+export type FeedbackKind = "lesson" | "form" | "review" | "support";
 export interface ShareInfo { ok: boolean; displayName: string; relation: string; ageGroup?: string }
 export interface FeedbackEntry {
   path?: string;
@@ -41,7 +41,7 @@ export async function saveEntry(e: FeedbackEntry): Promise<string> {
 export async function listEntries(): Promise<FeedbackEntry[]> {
   const st = getSupabaseAdmin().storage.from(BUCKET);
   const out: FeedbackEntry[] = [];
-  for (const folder of ["review", "form", "lesson"] as const) {
+  for (const folder of ["support", "review", "form", "lesson"] as const) {
     const { data } = await st.list(folder, { limit: 1000, sortBy: { column: "name", order: "desc" } });
     for (const f of data ?? []) {
       if (!f.name.endsWith(".json")) continue;

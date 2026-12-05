@@ -8,17 +8,17 @@ import { BackButton } from "@/components/ui/BackButton";
 import { FORM_QUESTIONS } from "@/lib/feedbackQuestions";
 
 interface Entry {
-  path: string; kind: "lesson" | "form" | "review"; createdAt: string; email: string | null; name: string | null;
+  path: string; kind: "lesson" | "form" | "review" | "support"; createdAt: string; email: string | null; name: string | null;
   rating?: number; answers: Record<string, string>;
   share?: { ok: boolean; displayName: string; relation: string; ageGroup?: string }; published?: boolean;
 }
-const TABS = [["review", "Reviews"], ["form", "Feedback forms"], ["lesson", "Lesson ratings"]] as const;
-const LABEL: Record<string, string> = { ...FORM_QUESTIONS, lesson: "Lesson", score: "Score", comment: "Comment", review: "Review" };
+const TABS = [["support", "Support"], ["review", "Reviews"], ["form", "Feedback forms"], ["lesson", "Lesson ratings"]] as const;
+const LABEL: Record<string, string> = { ...FORM_QUESTIONS, lesson: "Lesson", score: "Score", comment: "Comment", review: "Review", message: "Message", page: "Page" };
 const when = (iso: string) => new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
 export default function FeedbackInbox() {
   const [entries, setEntries] = useState<Entry[] | null>(null);
-  const [tab, setTab] = useState<Entry["kind"]>("review");
+  const [tab, setTab] = useState<Entry["kind"]>("support");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState("");
 
