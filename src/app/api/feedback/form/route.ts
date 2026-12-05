@@ -81,7 +81,6 @@ export async function POST(req: Request) {
     if (s.ok === true) {
       const first = clip(s.displayName, 40).split(/\s+/)[0] ?? "";
       const relation = RELATIONS.includes(String(s.relation)) ? String(s.relation) : "Parent";
-      if (s.adultOk !== true) return bad("To share a review publicly, a parent or guardian (or someone 18+) needs to tick the permission box");
       share = { ok: true, displayName: first || (relation === "Coach" ? "A coach" : "A parent"), relation, ageGroup: clip(s.ageGroup, 12) || undefined };
     }
     await saveEntry({ kind: "review", createdAt: now, userId: user.id, email: user.email ?? null, name, rating, answers: { review: text }, share, published: false });

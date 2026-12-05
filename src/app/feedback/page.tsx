@@ -17,11 +17,10 @@ export default function FeedbackPage() {
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [rating, setRating] = useState(0);
   const [text, setText] = useState("");
-  const [share, setShare] = useState(false);
+  const [share, setShare] = useState(true);
   const [first, setFirst] = useState("");
   const [relation, setRelation] = useState("Parent");
   const [ageGroup, setAgeGroup] = useState("");
-  const [adultOk, setAdultOk] = useState(false);
   const [busy, setBusy] = useState<"" | "form" | "review">("");
   const [msg, setMsg] = useState<{ form?: string; review?: string; err?: string }>({});
 
@@ -30,7 +29,7 @@ export default function FeedbackPage() {
 
   async function send(kind: "form" | "review") {
     setBusy(kind); setMsg({});
-    const body = kind === "form" ? { kind, answers } : { kind, rating, text, share: share ? { ok: true, displayName: first, relation, ageGroup, adultOk } : { ok: false } };
+    const body = kind === "form" ? { kind, answers } : { kind, rating, text, share: share ? { ok: true, displayName: first, relation, ageGroup } : { ok: false } };
     const r = await fetch("/api/feedback/form", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const j = await r.json().catch(() => ({}));
     setBusy("");
@@ -99,26 +98,19 @@ export default function FeedbackPage() {
             ))}
           </div>
           <textarea rows={4} className={input} placeholder="What would you tell another family or coach about Soccer IQ Lab?" value={text} onChange={(e) => setText(e.target.value)} />
-          <label className="flex items-start gap-2 mt-3 text-sm font-bold text-[#16241c]">
-            <input type="checkbox" className="mt-1" checked={share} onChange={(e) => setShare(e.target.checked)} />
-            You can show this review on the Soccer IQ Lab website
-          </label>
-          {share && (
-            <div className="mt-3 pl-6 space-y-2">
-              <div className="grid grid-cols-3 gap-2">
-                <input className={input} placeholder="First name" value={first} onChange={(e) => setFirst(e.target.value)} />
-                <select className={input} value={relation} onChange={(e) => setRelation(e.target.value)}>{RELATIONS.map((r) => <option key={r}>{r}</option>)}</select>
-                <select className={input} value={ageGroup} onChange={(e) => setAgeGroup(e.target.value)}>
-                  <option value="">Age group</option>{AGE_GROUPS.map((a) => <option key={a}>{a}</option>)}
-                </select>
-              </div>
-              <p className="text-xs font-semibold text-[#5d6f63]">We only ever show a first name, never a photo or surname.</p>
-              <label className="flex items-start gap-2 text-sm font-bold text-[#16241c]">
-                <input type="checkbox" className="mt-1" checked={adultOk} onChange={(e) => setAdultOk(e.target.checked)} />
-                I&apos;m 18 or over, or I&apos;m the player&apos;s parent or guardian and I agree to this being shared
-              </label>
-            </div>
-          )}
+          <div className="mt-3 grid grid-cols-3 gap-2">
+            <input className={input} placeholder="First name" value={first} onChange={(e) => setFirst(e.target.value)} aria-label="First name" />
+            <select className={input} value={relation} onChange={(e) => setRelation(e.target.value)} aria-label="You are a">{RELATIONS.map((r) => <option key={r}>{r}</option>)}</select>
+            <select className={input} value={ageGroup} onChange={(e) => setAgeGroup(e.target.value)} aria-label="Age group">
+              <option value="">Age group</option>{AGE_GROUPS.map((a) => <option key={a}>{a}</option>)}
+            </select>
+          </div>
+          <p className="mt-2 text-xs font-semibold text-[#5d6f63]">
+            Reviews may appear on our website with a first name only, never a surname or photo.{" "}
+            <label className="inline-flex items-center gap-1 font-bold text-[#16241c]">
+              <input type="checkbox" checked={!share} onChange={(e) => setShare(!e.target.checked)} /> Keep mine private
+            </label>
+          </p>
           <button disabled={busy !== "" || !rating} onClick={() => send("review")} className="mt-4 rounded-xl bg-[#E0A500] text-white font-extrabold px-5 py-3 disabled:opacity-50">
             {busy === "review" ? "Sending…" : "Send review"}
           </button>

@@ -71,7 +71,7 @@ export default function FeedbackInbox() {
             {e.kind === "review" && (
               <div className="flex flex-wrap items-center justify-between gap-2 mt-3 pt-3 border-t border-[#e5ece3]">
                 <span className="text-xs font-bold text-[#5d6f63]">
-                  {e.share?.ok ? `OK to share as “${e.share.displayName}, ${e.share.relation}${e.share.ageGroup ? ` · ${e.share.ageGroup}` : ""}”` : "Private — didn’t allow sharing"}
+                  {e.share?.ok ? `Can be shared as “${e.share.displayName}, ${e.share.relation}${e.share.ageGroup ? ` · ${e.share.ageGroup}` : ""}”${e.share.relation === "Player" ? " · written by a player: check with a parent before publishing" : ""}` : "Private: asked to keep it off the website"}
                 </span>
                 {e.share?.ok && (
                   <button disabled={busy === e.path} onClick={() => publish(e, !e.published)}
