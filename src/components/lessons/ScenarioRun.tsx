@@ -171,7 +171,7 @@ export function ScenarioRun({ matchConfig, objective, onComplete, onRetry }: Pro
                   </span>
             )}
             <p className="text-sm font-extrabold text-[#2B8A4E]">{obj.progress}/{obj.target}</p>
-            {started && !obj.done && (
+            {started && (
               <TapButton
                 onTap={onPause}
                 title={paused ? "Resume" : "Pause"}
@@ -193,7 +193,7 @@ export function ScenarioRun({ matchConfig, objective, onComplete, onRetry }: Pro
       <div className="lg:grid lg:grid-cols-[1fr_222px] lg:gap-3 lg:items-start">
         <div className="relative w-full">
           <GameCanvas engineRef={engine} canvasRef={canvasRef} className="w-full rounded-2xl shadow-sm" />
-          {paused && started && !obj.done && (
+          {paused && started && (
             <TapButton
               onTap={onPause}
               className="absolute inset-0 m-auto h-fit w-fit rounded-xl bg-[rgba(11,40,22,.72)] backdrop-blur-sm text-white font-[Fredoka] font-bold text-base px-5 py-3 shadow-lg cursor-pointer"
@@ -206,7 +206,8 @@ export function ScenarioRun({ matchConfig, objective, onComplete, onRetry }: Pro
           )}
         </div>
 
-        {started && !obj.done && (
+        {/* Controls stay after the objective is done: the game carries on as free play. */}
+        {started && (
           <div className="flex items-center justify-between mt-3 lg:mt-0 lg:flex-col lg:items-stretch lg:gap-4">
             <Joystick engineRef={engine} />
             <ActionButtons canPass={canPass} canShoot={canShoot} onPass={doPass} onShoot={doShoot} layout="sidebar" />
@@ -217,7 +218,7 @@ export function ScenarioRun({ matchConfig, objective, onComplete, onRetry }: Pro
       {obj.done && (
         <div className="mt-3 rounded-xl bg-[#2B8A4E14] border border-[#2B8A4E55] px-4 py-3 text-center">
           <p className="font-[Fredoka] font-bold text-lg text-[#1e5e36]">✓ Objective complete!</p>
-          <p className="text-sm font-semibold text-[#33433a]">Nice work — you can continue.</p>
+          <p className="text-sm font-semibold text-[#33433a]">Nice work! Keep playing, or tap the button below to continue.</p>
         </div>
       )}
       {obj.failed && !obj.done && (

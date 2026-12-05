@@ -988,6 +988,7 @@ export class GameEngine {
       this.positionOppositionForGoalkick(r.team, oppTeamArr);
     }
 
+    const gkSide = r.type === "goalkick" ? (this.goalkickSquareFlip = -this.goalkickSquareFlip) : 1;
     for (const p of team) {
       if (p.gk || p === r.taker) continue;
 
@@ -1005,7 +1006,13 @@ export class GameEngine {
       }
 
       if (r.type === "goalkick") {
-        // On goalkicks: spread wide and find space to play out from the back
+        // 5v5: play out of the back in the coached shape (the "twist"): the #6
+        // opens to one side, level with the keeper; the far winger drops to the
+        // other side of the keeper; the near winger holds the width high; the
+        // #10 slides across to finish the square. The side alternates.
+        const sq = !p.isUser ? this.goalkickSquareSpot(p, team, r.team, gkSide) : null;
+        if (sq) { p.x = sq.x; p.y = sq.y; continue; }
+        // Otherwise: spread wide and find space to play out from the back
         const bestSpot = this.findOpenSpace(p, r.x, r.y, enemies, r.team);
         p.x = bestSpot.x;
         p.y = bestSpot.y;
@@ -1188,6 +1195,27 @@ export class GameEngine {
   }
 
   // Position the opposition for a goalkick — rotate through preset setups
+  // Which side (screen x: +1 right, -1 left) the #6 opens to on the next goal kick.
+  private goalkickSquareFlip = Math.random() < 0.5 ? 1 : -1;
+
+  // 5v5 goal-kick "square" (see positionForRestart). Null when the team isn't the
+  // standard 5v5 numbering (#6, #7, #10, #11), so other formats keep their logic.
+  private goalkickSquareSpot(p: Player, team: Player[], side: "us" | "them", S: number): Position | null {
+    const outfield = team.filter((q) => !q.gk);
+    const nums = new Set(outfield.map((q) => q.number));
+    if (outfield.length !== 4 || ![6, 7, 10, 11].every((n) => nums.has(n))) return null;
+    const fxOf = (q: Player) => (side === "them" ? 1 - q.home.fx : q.home.fx); // screen-x fraction of their lane
+    const at = (fx: number, depth: number): Position => ({ x: L + (R - L) * clamp(fx, 0.06, 0.94), y: depthToY(side, depth) });
+    const wingers = outfield.filter((q) => q.number === 7 || q.number === 11);
+    // Near winger = the one whose lane is on the side the #6 opens to.
+    const near = wingers.reduce((a, b) => ((fxOf(a) - 0.5) * S >= (fxOf(b) - 0.5) * S ? a : b));
+    if (p.number === 6) return at(0.5 + S * 0.27, 0.04);            // OPEN + FLAT: beside the box, level with the keeper
+    if (p.number === 10) return at(0.5 - S * 0.17, 0.40);           // slides across to finish the square
+    if (p === near) return at(0.5 + S * 0.42, 0.44);                // holds the width, high
+    if (p.number === 7 || p.number === 11) return at(0.5 - S * 0.30, 0.06); // far winger drops to the other side of the keeper
+    return null;
+  }
+
   private positionOppositionForGoalkick(goalkickTeam: "us" | "them", oppPlayers: Player[]) {
     const oppSide = goalkickTeam === "us" ? "them" : "us";
     const setup = GOALKICK_SETUPS[this.goalkickSetupIdx % GOALKICK_SETUPS.length];
