@@ -626,13 +626,13 @@ Still nothing? Email [${SUPPORT_EMAIL}](mailto:${SUPPORT_EMAIL}) and tell us whi
     keywords: "contact human person agent email support talk live hours",
     body: `For now, the person who answers is **Marcus, our founder**.
 
-**Support hours:** 8:00 AM–5:00 PM and 8:00–9:00 PM Eastern, every day. During those hours you'll usually hear back within a few hours; outside them, we reply first thing when we're back, and always within 24 hours.
+**Support hours:** 8:00 AM–5:00 PM and 8:00–9:00 PM Eastern, Monday to Friday. During those hours you'll usually hear back within a few hours. Messages sent in the evening are answered the next morning, and weekend messages on Monday morning.
 
 ## Ways to reach us
 1. Open the [Help Center](${APP}/help), scroll to **Still need help?**, and send a message. Or tap **Talk to a person** at the bottom of the help assistant chat.
 2. Or email [${SUPPORT_EMAIL}](mailto:${SUPPORT_EMAIL}).
 
-You'll get an email confirming we have your message, and Marcus's reply comes to your inbox.
+You'll get an email confirming we have your message, and Marcus's reply comes to your inbox. If you're signed in, you can also see the conversation and reply under **Account → Messages with support**.
 
 To help us help you faster, include:
 - the **email address** on your account,

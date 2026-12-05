@@ -66,7 +66,7 @@ export default function HelpHome() {
 
         <div className="mt-8 rounded-2xl bg-white border-2 border-[rgba(20,60,35,.1)] p-4">
           <p className="font-[Fredoka] font-semibold text-lg text-[#16241c]">Still need help?</p>
-          <p className="text-[13.5px] font-semibold text-[#33433a] mb-3">Talk to a person. For now, that person is Marcus, our founder. Send a message below and his reply comes to your inbox, usually within a few hours during support hours and always within 24 hours. You can also email <a href={`mailto:${SUPPORT_EMAIL}`} className="font-extrabold text-[#2E6FE0] underline">{SUPPORT_EMAIL}</a>.</p>
+          <p className="text-[13.5px] font-semibold text-[#33433a] mb-3">Talk to a person. For now, that person is Marcus, our founder. Send a message below and his reply comes to your inbox, usually within a few hours during support hours (weekend messages are answered on Monday). You can also email <a href={`mailto:${SUPPORT_EMAIL}`} className="font-extrabold text-[#2E6FE0] underline">{SUPPORT_EMAIL}</a>.</p>
           <TalkToPerson page="/help" />
         </div>
       </div>

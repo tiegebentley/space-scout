@@ -3,7 +3,7 @@
 // (/api/support/contact), with live support hours and online/offline status.
 import { useEffect, useState } from "react";
 import { clsx } from "clsx";
-import { supportOpen, nextOpenLabel, SUPPORT_HOURS_LABEL } from "@/lib/supportHours";
+import { supportOpen, nextOpenLabel, SUPPORT_HOURS_LABEL, SUPPORT_DAYS_LABEL } from "@/lib/supportHours";
 
 export function SupportStatus({ className }: { className?: string }) {
   const [open, setOpen] = useState<boolean | null>(null);
@@ -19,7 +19,7 @@ export function SupportStatus({ className }: { className?: string }) {
     <p className={clsx("text-[12.5px] font-bold", className)}>
       <span className={clsx("inline-block w-2 h-2 rounded-full mr-1.5 align-middle", open ? "bg-[#2B8A4E]" : "bg-[#b9c2bc]")} />
       {open ? "Marcus is online now" : `Offline · back ${next}`}
-      <span className="block font-semibold text-[#5d6f63] mt-0.5">Support hours: {SUPPORT_HOURS_LABEL}, every day</span>
+      <span className="block font-semibold text-[#5d6f63] mt-0.5">Support hours: {SUPPORT_HOURS_LABEL}, {SUPPORT_DAYS_LABEL}</span>
     </p>
   );
 }
@@ -50,7 +50,7 @@ export function TalkToPerson({ page, onDone, compact }: { page?: string; onDone?
       <div className="rounded-xl bg-[#eafaef] border border-[#2B8A4E55] p-3 text-[13.5px] font-semibold text-[#16241c]">
         <b>Thanks, your message is with Marcus.</b>{" "}
         {done.open ? "He's online now, so you should hear back shortly." : `He's offline right now and will reply ${done.nextOpen}.`}{" "}
-        We've emailed you a copy, and his reply will come to your inbox.
+        We've emailed you a copy. His reply will come to your inbox, and if you're signed in you'll also find it under Account → Messages with support.
         {onDone && <button onClick={onDone} className="block mt-2 text-[#2E6FE0] font-extrabold underline cursor-pointer">Back</button>}
       </div>
     );

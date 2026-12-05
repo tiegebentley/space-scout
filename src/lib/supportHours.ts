@@ -2,8 +2,9 @@
 // Change SUPPORT_WINDOWS / SUPPORT_DAYS here and every screen and email follows.
 export const SUPPORT_TZ = "America/New_York";
 export const SUPPORT_WINDOWS: [number, number][] = [[8, 17], [20, 21]]; // 8:00 AM–5:00 PM, 8:00–9:00 PM
-export const SUPPORT_DAYS = [0, 1, 2, 3, 4, 5, 6]; // every day (0 = Sunday)
+export const SUPPORT_DAYS = [1, 2, 3, 4, 5]; // Monday to Friday (0 = Sunday)
 export const SUPPORT_HOURS_LABEL = "8:00 AM–5:00 PM and 8:00–9:00 PM Eastern";
+export const SUPPORT_DAYS_LABEL = "Monday to Friday";
 
 function nowET(d = new Date()) {
   const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: SUPPORT_TZ, weekday: "short", hour: "numeric", minute: "numeric", hourCycle: "h23" })
