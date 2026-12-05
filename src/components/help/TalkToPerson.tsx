@@ -6,11 +6,7 @@ import { clsx } from "clsx";
 import { supportOpen, nextOpenLabel, SUPPORT_HOURS_LABEL, SUPPORT_DAYS_LABEL } from "@/lib/supportHours";
 import { Thread, STATUS_STYLE, when, type Ticket } from "@/components/support/Thread";
 
-// Conversations this browser started, so replies can be read after closing it.
-const SAVED = "siq_support_threads_v1";
-type Saved = { id: string; token: string };
-function readSaved(): Saved[] { try { return JSON.parse(localStorage.getItem(SAVED) || "[]"); } catch { return []; } }
-function writeSaved(x: Saved[]) { try { localStorage.setItem(SAVED, JSON.stringify(x.slice(-10))); } catch { /* storage unavailable */ } }
+import { readSaved, writeSaved, isUnread, markSeen, type SavedThread as Saved } from "@/lib/supportUnread";
 
 export function MyConversations({ refreshKey, openFirst }: { refreshKey?: number; openFirst?: boolean }) {
   const [items, setItems] = useState<{ s: Saved; t: Ticket }[]>([]);
@@ -26,7 +22,9 @@ export function MyConversations({ refreshKey, openFirst }: { refreshKey?: number
       const ok = xs.filter(Boolean) as { s: Saved; t: Ticket }[];
       ok.sort((a, b) => b.t.updatedAt.localeCompare(a.t.updatedAt));
       setItems(ok);
-      if (openFirst && ok[0]) setOpenId(ok[0].t.id);
+      const firstUnread = ok.find((x) => isUnread(x.t));
+      const pick = firstUnread ?? (openFirst ? ok[0] : undefined);
+      if (pick) { setOpenId(pick.t.id); markSeen(pick.t); }
       if (ok.length !== saved.length) writeSaved(ok.map((x) => x.s)); // forget ones that no longer exist
     });
   }, [refreshKey, openFirst]);
@@ -36,10 +34,11 @@ export function MyConversations({ refreshKey, openFirst }: { refreshKey?: number
       <p className="text-[12px] font-extrabold tracking-wide uppercase text-[#5d6f63]">Your messages</p>
       {items.map(({ s, t }) => {
         const isOpen = openId === t.id;
-        const [label, cls] = t.status === "open" ? ["Waiting for Marcus", STATUS_STYLE.open[1]] : t.status === "answered" ? ["Marcus replied", STATUS_STYLE.answered[1]] : STATUS_STYLE.closed;
+        const fresh = !isOpen && isUnread(t);
+        const [label, cls] = fresh ? ["New reply", "bg-[#E0463B] text-white"] : t.status === "open" ? ["Waiting for Marcus", STATUS_STYLE.open[1]] : t.status === "answered" ? ["Marcus replied", STATUS_STYLE.answered[1]] : STATUS_STYLE.closed;
         return (
           <div key={t.id} className="rounded-xl border border-[rgba(20,60,35,.12)] bg-white">
-            <button onClick={() => setOpenId(isOpen ? null : t.id)} className="w-full text-left px-3 py-2 cursor-pointer">
+            <button onClick={() => { setOpenId(isOpen ? null : t.id); if (!isOpen) markSeen(t); }} className="w-full text-left px-3 py-2 cursor-pointer">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[13.5px] font-extrabold text-[#16241c] truncate">{t.subject}</span>
                 <span className={clsx("shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-extrabold", cls)}>{label}</span>
