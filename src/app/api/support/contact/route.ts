@@ -40,5 +40,5 @@ export async function POST(req: Request) {
   // The conversation is saved in the support inbox either way; the alert email is a bonus.
   await notifySupport(t, open, true);
   await emailCustomer(t, "received", open ? "I'm online now, so you should hear back from me shortly." : `I'm offline right now. I'll reply when I'm back, ${nextOpen}.`);
-  return NextResponse.json({ ok: true, id: t.id, open, nextOpen });
+  return NextResponse.json({ ok: true, id: t.id, token: t.token, open, nextOpen });
 }

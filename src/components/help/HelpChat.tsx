@@ -11,6 +11,7 @@ import { clsx } from "clsx";
 import { Markdown } from "./Markdown";
 import { SUPPORT_EMAIL } from "@/data/help/articles";
 import { TalkToPerson } from "./TalkToPerson";
+import { unreadCount, UNREAD_EVENT } from "@/lib/supportUnread";
 
 type Msg = { role: "user" | "assistant"; content: string };
 const STORE = "siq_help_chat_v1";
@@ -44,7 +45,28 @@ function hiddenOn(path: string): boolean {
   return false;
 }
 
+/** Number of support replies not yet read; re-checks every 2 minutes, on focus and when one is read. */
+export function useSupportUnread(): number {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    const check = () => { unreadCount().then((c) => alive && setN(c)).catch(() => {}); };
+    check();
+    const t = setInterval(check, 120_000);
+    window.addEventListener("focus", check);
+    window.addEventListener(UNREAD_EVENT, check);
+    return () => { alive = false; clearInterval(t); window.removeEventListener("focus", check); window.removeEventListener(UNREAD_EVENT, check); };
+  }, []);
+  return n;
+}
+
+function Badge({ n }: { n: number }) {
+  if (!n) return null;
+  return <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-[#E0463B] text-white text-[11px] font-extrabold grid place-items-center ring-2 ring-white" aria-label={`${n} new message${n > 1 ? "s" : ""}`}>{n}</span>;
+}
+
 export function HelpChatBubble() {
+  const unread = useSupportUnread();
   const path = usePathname() || "/";
   const [open, setOpen] = useState(false);
   const [prefill, setPrefill] = useState("");
@@ -63,10 +85,11 @@ export function HelpChatBubble() {
         </div>
       )}
       {!hidden && (
-        <button onClick={() => setOpen((o) => !o)} aria-label={open ? "Close help" : "Open help chat"}
+        <button onClick={() => setOpen((o) => !o)} aria-label={open ? "Close help" : unread ? `Open help chat, ${unread} new message${unread > 1 ? "s" : ""}` : "Open help chat"}
           className={clsx("fixed z-[61] bottom-5 right-5 w-14 h-14 rounded-full bg-[#1F6E3D] text-white shadow-lg grid place-items-center cursor-pointer hover:bg-[#1a5e34]",
             open && "hidden sm:grid")}
           style={{ marginBottom: "env(safe-area-inset-bottom)" }}>
+          {!open && <Badge n={unread} />}
           {open ? <span className="text-2xl leading-none">×</span> : (
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
               <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
@@ -84,6 +107,7 @@ export function HelpChat({ onClose, prefill = "", embedded = false, onNavigate }
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [input, setInput] = useState(prefill);
   const [person, setPerson] = useState(false);
+  useEffect(() => { unreadCount().then((c) => { if (c) setPerson(true); }).catch(() => {}); }, []);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
@@ -91,10 +115,10 @@ export function HelpChat({ onClose, prefill = "", embedded = false, onNavigate }
 
   // Keep the conversation for this browser tab (survives page changes).
   useEffect(() => {
-    try { const s = sessionStorage.getItem(STORE); if (s) setMsgs(JSON.parse(s)); } catch { /* storage unavailable */ }
+    try { const s = localStorage.getItem(STORE); if (s) setMsgs(JSON.parse(s)); } catch { /* storage unavailable */ }
   }, []);
   useEffect(() => {
-    try { sessionStorage.setItem(STORE, JSON.stringify(msgs.slice(-20))); } catch { /* storage unavailable */ }
+    try { localStorage.setItem(STORE, JSON.stringify(msgs.slice(-20))); } catch { /* storage unavailable */ }
     scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" });
   }, [msgs]);
   useEffect(() => { if (prefill) setInput(prefill); inputRef.current?.focus(); }, [prefill]);
@@ -135,7 +159,7 @@ export function HelpChat({ onClose, prefill = "", embedded = false, onNavigate }
     }
   }, [busy, msgs]);
 
-  const reset = () => { setMsgs([]); setErr(null); try { sessionStorage.removeItem(STORE); } catch { /* ignore */ } };
+  const reset = () => { setMsgs([]); setErr(null); try { localStorage.removeItem(STORE); } catch { /* ignore */ } };
   const lastQ = [...msgs].reverse().find((m) => m.role === "user")?.content ?? "";
   const mail = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("Soccer IQ Lab help")}&body=${encodeURIComponent(lastQ ? `My question: ${lastQ}\n\n` : "")}`;
 

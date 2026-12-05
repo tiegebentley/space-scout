@@ -15,6 +15,7 @@ export interface Ticket {
   id: string; createdAt: string; updatedAt: string; status: TicketStatus;
   userId: string | null; email: string; name: string | null; page: string;
   subject: string; messages: TicketMsg[];
+  token?: string; // lets the sender see the conversation without signing in
 }
 
 const st = () => getSupabaseAdmin().storage.from(BUCKET);
@@ -49,6 +50,7 @@ export async function createTicket(p: { userId: string | null; email: string; na
   const t: Ticket = {
     id, createdAt: now, updatedAt: now, status: "open", userId: p.userId, email: p.email, name: p.name, page: p.page,
     subject: p.text.replace(/\s+/g, " ").slice(0, 70), messages: [{ from: "customer", text: p.text, at: now }],
+    token: randomBytes(16).toString("hex"),
   };
   await write(t);
   return t;
@@ -115,4 +117,10 @@ export async function emailCustomer(t: Ticket, kind: "received" | "reply", extra
   });
   if (error) console.error("[support] customer email", error.message);
   return !error;
+}
+
+/** What a customer may see of their own conversation. */
+export function publicView(t: Ticket) {
+  return { id: t.id, createdAt: t.createdAt, updatedAt: t.updatedAt, status: t.status, subject: t.subject, messages: t.messages,
+    email: t.email, name: t.name, page: "", userId: null };
 }
