@@ -34,8 +34,9 @@ export default function HomePage() {
   const trialDays = plan?.trial_ends_at ? Math.max(0, Math.ceil((new Date(plan.trial_ends_at).getTime() - Date.now()) / 86400000)) : 0;
 
   return (
-    <main className="flex-1 flex items-center justify-center p-4">
-      <div className="w-full max-w-md">
+    <main className="flex-1 flex p-4">
+      {/* m-auto centers when there's room but never pushes the top bar off-screen */}
+      <div className="w-full max-w-md m-auto">
         {/* Account bar (top inset handled globally by `main` padding). */}
         <div className="flex items-center justify-between mb-4 text-xs">
           <span className="flex items-center gap-2 min-w-0">
