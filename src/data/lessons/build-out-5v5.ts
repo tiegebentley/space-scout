@@ -253,10 +253,17 @@ export const DEFEND_GOAL_KICK_5V5_LESSON: Lesson = {
   id: "5v5-defend-goal-kick",
   title: "Defending Their Goal Kick",
   description:
-    "When it's their goal kick, you have to wait behind THEIR build-out line. Learn where to wait, which pass to block, and when to press.",
+    "When it's their goal kick, wait behind THEIR build-out line, then make it predictable: keep the ball on one side, and win it with an intercept or a tackle.",
   difficulty: "beginner",
   category: "defending",
   steps: [
+    {
+      kind: "video",
+      title: "Watch first: One side · Intercept or tackle",
+      body: "Watch the whole video. Then you'll make the decisions yourself.",
+      src: "builtin/defending-their-goal-kick.mp4",
+      poster: "builtin/defending-their-goal-kick.jpg",
+    },
     {
       kind: "explain",
       title: "Their goal kick: wait, then go",
