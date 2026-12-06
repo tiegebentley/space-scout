@@ -460,4 +460,140 @@ export const THE_TEN_LESSON: Lesson = {
   ],
 };
 
-export const BUILDING_OUT_BEGINNER_LESSONS = [MEET_TEAM_LESSON, WHAT_IS_BUILDING_OUT_LESSON, TRIANGLES_WINDOWS_LESSON, THE_TEN_LESSON];
+// ─────────────────────────────────────────────────────────────────────────────
+// Lesson 7 — The keeper: set it up
+// ─────────────────────────────────────────────────────────────────────────────
+type BoardObj = { id: string; type: "player" | "ball"; x: number; y: number; team?: "home" | "away"; label?: string };
+// Our square after the twist: #6 open and flat on one side, #11 beside the keeper on the other.
+const GK_BOARD = (p: string, gk: [number, number], r10: [number, number], extra: BoardObj[] = []) => [
+  { id: `${p}-gk`, type: "player" as const, x: gk[0], y: gk[1], team: "home" as const, label: "1" },
+  { id: `${p}-6`, type: "player" as const, x: 120, y: 470, team: "home" as const, label: "6" },
+  { id: `${p}-11`, type: "player" as const, x: 105, y: 150, team: "home" as const, label: "11" },
+  { id: `${p}-7`, type: "player" as const, x: 430, y: 560, team: "home" as const, label: "7" },
+  { id: `${p}-10`, type: "player" as const, x: 560, y: 215, team: "home" as const, label: "10" },
+  { id: `${p}-a10`, type: "player" as const, x: r10[0], y: r10[1], team: "away" as const, label: "10" },
+  { id: `${p}-a7`, type: "player" as const, x: 350, y: 180, team: "away" as const, label: "7" },
+  { id: `${p}-a11`, type: "player" as const, x: 350, y: 440, team: "away" as const, label: "11" },
+  ...extra.map((o) => ({ ...o })),
+];
+
+export const KEEPER_SET_IT_UP_LESSON: Lesson = {
+  id: "the-keeper-set-it-up",
+  title: "The Keeper: Set It Up",
+  description: "Every attack starts with the keeper. Set it up and look up, pick the side away from their #10, give the #6 an angle back, then switch it after the reset.",
+  difficulty: "beginner",
+  category: "positioning",
+  steps: [
+    {
+      kind: "video",
+      title: "Watch first: Set it up · Pick a side · Switch it",
+      body: "Watch the whole video. Then you'll make the keeper's choices yourself.",
+      src: "builtin/the-keeper-set-it-up.mp4",
+      poster: "builtin/the-keeper-set-it-up.jpg",
+    },
+    {
+      kind: "scenario",
+      scenario: {
+        id: "gk-set-it-up",
+        format: "5v5-1-2-1",
+        type: "decision",
+        difficulty: "beginner",
+        youAre: "home",
+        attackDir: "right",
+        buildoutLines: true,
+        question: "Goal kick for us. You're the keeper, and their team is waiting behind the build-out line. What do you do first?",
+        optimalNote: "Set it up: place the ball and look up. They have to wait, so you have time.",
+        explanation: "Nobody can cross the build-out line until you play the ball. So don't rush: place it, look up, and let your team get into the square.",
+        nudge: "Can they press you before you play it?",
+        answer: { mode: "choice", objectId: null },
+        choices: [
+          { text: "Set it up: place the ball and look up", correct: true },
+          { text: "Kick it as far as I can", correct: false },
+          { text: "Pass it right away, before anyone moves", correct: false },
+        ],
+        board: { objects: GK_BOARD("gk1", [70, 310], [330, 310], [{ id: "gk1-ball", type: "ball", x: 88, y: 330 }]) },
+      },
+    },
+    {
+      kind: "scenario",
+      scenario: {
+        id: "gk-pick-a-side",
+        format: "5v5-1-2-1",
+        type: "decision",
+        difficulty: "beginner",
+        youAre: "home",
+        attackDir: "right",
+        buildoutLines: true,
+        question: "Pick a side. Their #10 is leaning toward the #11's side. Who do you play to?",
+        optimalNote: "The #6, on the other side, away from their #10.",
+        explanation: "Their #10 will press the side they're closest to. Play the other way, firm and on the ground, so your teammate has time.",
+        nudge: "Which of your players is furthest from their #10?",
+        answer: { mode: "choice", objectId: null },
+        choices: [
+          { text: "The #6, on the other side", correct: true },
+          { text: "The #11, on their #10's side", correct: false },
+          { text: "A long kick to the #10", correct: false },
+        ],
+        board: { objects: GK_BOARD("gk2", [70, 310], [330, 200], [{ id: "gk2-ball", type: "ball", x: 88, y: 330 }]) },
+      },
+    },
+    {
+      kind: "scenario",
+      scenario: {
+        id: "gk-angle-back",
+        format: "5v5-1-2-1",
+        type: "movement",
+        difficulty: "beginner",
+        youAre: "home",
+        attackDir: "right",
+        question: "The #6 has it and their #10 is pressing. Drag the keeper so the #6 can pass it back to you.",
+        instruction: "Step across toward the #6's side, so the back pass has a clear path.",
+        optimalNote: "Stepped across: the #6 can always pass it back. That's the reset.",
+        explanation: "If you stay in the middle, their #10 is in the way of the back pass. Step across toward the ball, so the #6 always has an easy pass back to you.",
+        nudges: ["Look at the line from the #6 to you. Is their #10 on it?", "Step toward the #6's side of the goal."],
+        answer: { mode: "move", objectIds: ["gk3-gk"] },
+        zones: { "gk3-gk": [{ x: 30, y: 385, w: 75, h: 85 }] },
+        optimals: { "gk3-gk": { x: 60, y: 420 } },
+        board: { objects: GK_BOARD("gk3", [70, 310], [150, 395], [{ id: "gk3-ball", type: "ball", x: 136, y: 490 }]) },
+      },
+    },
+    {
+      kind: "scenario",
+      scenario: {
+        id: "gk-switch-it",
+        format: "5v5-1-2-1",
+        type: "decision",
+        difficulty: "beginner",
+        youAre: "home",
+        attackDir: "right",
+        question: "Freeze. The #6 reset it back to you. Their players all moved to the #6's side. Where do you play it?",
+        optimalNote: "Switch it to the #11, away from the pressure.",
+        explanation: "After the reset, their players are all on one side, so the other side is wide open. Switch it to the #11, who has time to play forward.",
+        nudge: "Where are their players? Where aren't they?",
+        answer: { mode: "choice", objectId: null },
+        choices: [
+          { text: "Switch it to the #11, on the other side", correct: true },
+          { text: "Back to the #6", correct: false },
+          { text: "Kick it long up the middle", correct: false },
+        ],
+        board: { objects: GK_BOARD("gk4", [60, 420], [110, 400], [{ id: "gk4-ball", type: "ball", x: 76, y: 440 }]) },
+      },
+    },
+    {
+      kind: "live-scenario",
+      title: "Reset through your keeper",
+      body: "In the game the computer plays keeper, and you're the #6. When you're pressed, reset: play it back to the keeper 3 times, and watch the keeper switch it.",
+      matchConfig: { format: "5v5", userRole: "hold", duration: 180000, aiDifficulty: "easy", buildoutLines: true, zoneRules: [] },
+      scenarioSetup: { forcedRestart: "goalkick", restartTeam: "us", repSeconds: 15, restartDelaySec: 4 },
+      objective: { type: "passCount", label: "Back passes to the keeper", target: 3, toRole: "gk" },
+    },
+    {
+      kind: "play",
+      title: "Now play a 5v5 game",
+      body: "A full 5v5. Use your keeper: set it up, pick a side, and reset and switch when they press.",
+      matchConfig: { format: "5v5", userRole: "hold", duration: 180000, aiDifficulty: "medium", buildoutLines: true, zoneRules: [] },
+    },
+  ],
+};
+
+export const BUILDING_OUT_BEGINNER_LESSONS = [MEET_TEAM_LESSON, WHAT_IS_BUILDING_OUT_LESSON, TRIANGLES_WINDOWS_LESSON, THE_TEN_LESSON, KEEPER_SET_IT_UP_LESSON];
