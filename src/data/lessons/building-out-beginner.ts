@@ -1,0 +1,352 @@
+// 5v5: Building Out of the Back (Beginner) — the first three lessons of the
+// phase course (course plan: lessons 1–3). Each opens with its tactics-board
+// video, then Think / Move steps, a live drill and a game.
+//
+// Coordinate spaces: static boards use LAB coords (1000×620, our goal on the
+// left attacking right, so y≈0 is our LEFT touchline); live steps use ENGINE
+// coords (900×650, our goal at the bottom).
+import type { Lesson } from "@/types/lessons";
+import { W, H } from "@/engine/constants";
+
+const HOME = (p: string) => [
+  { id: `${p}-gk`, type: "player" as const, x: 70, y: 310, team: "home" as const, label: "1" },
+  { id: `${p}-6`, type: "player" as const, x: 230, y: 310, team: "home" as const, label: "6" },
+  { id: `${p}-11`, type: "player" as const, x: 330, y: 120, team: "home" as const, label: "11" },
+  { id: `${p}-7`, type: "player" as const, x: 330, y: 500, team: "home" as const, label: "7" },
+  { id: `${p}-10`, type: "player" as const, x: 470, y: 310, team: "home" as const, label: "10" },
+];
+const AWAY = (p: string) => [
+  { id: `${p}-a10`, type: "player" as const, x: 390, y: 310, team: "away" as const, label: "10" },
+  { id: `${p}-a7`, type: "player" as const, x: 420, y: 160, team: "away" as const, label: "7" },
+  { id: `${p}-a11`, type: "player" as const, x: 420, y: 460, team: "away" as const, label: "11" },
+  { id: `${p}-a6`, type: "player" as const, x: 560, y: 310, team: "away" as const, label: "6" },
+  { id: `${p}-a1`, type: "player" as const, x: 940, y: 310, team: "away" as const, label: "1" },
+];
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Lesson 1 — Meet your 5v5 team
+// ─────────────────────────────────────────────────────────────────────────────
+export const MEET_TEAM_LESSON: Lesson = {
+  id: "meet-your-5v5-team",
+  title: "Meet Your 5v5 Team",
+  description: "Five players, five jobs. Learn every number, name and job, and the diamond shape. Every job has two halves: with the ball and without it.",
+  difficulty: "beginner",
+  category: "positioning",
+  steps: [
+    {
+      kind: "video",
+      title: "Watch first: Five numbers, one team",
+      body: "Watch the whole video. Then you'll meet each player yourself.",
+      src: "builtin/meet-your-5v5-team.mp4",
+      poster: "builtin/meet-your-5v5-team.jpg",
+    },
+    {
+      kind: "scenario",
+      scenario: {
+        id: "mt-roles",
+        format: "5v5-1-2-1",
+        type: "positioning",
+        difficulty: "beginner",
+        youAre: "home",
+        attackDir: "right",
+        question: "Meet your team. Tap each Blue player to learn their job.",
+        instruction: "Tap each highlighted player. View all 5 to continue.",
+        optimalNote: "That's your whole team: one, six, seven, eleven, ten.",
+        explanation:
+          "Five jobs, one team. Every job has two halves: what you do when we have the ball, and what you do when we don't.",
+        answer: { mode: "info", objectIds: ["mt-gk", "mt-6", "mt-7", "mt-11", "mt-10"] },
+        infoCards: {
+          "mt-gk": { title: "#1 · Goalkeeper", text: "With the ball: starts our attacks and is always there for a pass back. Without it: protects the goal and talks to the team." },
+          "mt-6": { title: "#6 · Holding midfielder", text: "With the ball: plays in front of the keeper, connects everyone and makes the first pass out. Without it: protects the middle." },
+          "mt-7": { title: "#7 · Right winger", text: "With the ball: stays wide on the right and stretches the field. Without it: stays goal side of their winger." },
+          "mt-11": { title: "#11 · Left winger", text: "With the ball: stays wide on the left and stretches the field. Without it: stays goal side of their winger." },
+          "mt-10": { title: "#10 · Attacking midfielder", text: "With the ball: plays highest and makes things happen near their goal. Without it: presses first." },
+        },
+        board: { objects: HOME("mt") },
+      },
+    },
+    {
+      kind: "scenario",
+      scenario: {
+        id: "mt-who-left",
+        format: "5v5-1-2-1",
+        type: "decision",
+        difficulty: "beginner",
+        youAre: "home",
+        attackDir: "right",
+        question: "We're attacking to the right. Who stays wide on the LEFT?",
+        optimalNote: "The #11, our left winger.",
+        explanation: "The #11 is the left winger: stay wide on the left and stretch the field. The #7 does the same on the right.",
+        nudge: "Wingers stay wide. Which number plays on the left?",
+        answer: { mode: "choice", objectId: null },
+        choices: [
+          { text: "#11", correct: true },
+          { text: "#7", correct: false },
+          { text: "#6", correct: false },
+        ],
+        board: { objects: HOME("mt2") },
+      },
+    },
+    {
+      kind: "scenario",
+      scenario: {
+        id: "mt-press-first",
+        format: "5v5-1-2-1",
+        type: "decision",
+        difficulty: "beginner",
+        youAre: "home",
+        attackDir: "right",
+        question: "We just lost the ball. Who presses first?",
+        optimalNote: "The #10. It's the closest to their goal, so it presses first.",
+        explanation: "Every job has two halves. With the ball, the #10 creates chances. Without it, the #10 presses first, and everyone behind cuts out the next pass.",
+        nudge: "Think about who plays highest, closest to their goal.",
+        answer: { mode: "choice", objectId: null },
+        choices: [
+          { text: "#10", correct: true },
+          { text: "#1", correct: false },
+          { text: "#6", correct: false },
+        ],
+        board: { objects: [...HOME("mt3"), { id: "mt3-a6", type: "player", x: 560, y: 330, team: "away", label: "6" }, { id: "mt3-ball", type: "ball", x: 575, y: 340 }] },
+      },
+    },
+    {
+      kind: "live-scenario",
+      title: "Play your position: left winger",
+      body: "You're the #11, our left winger. Stay wide on the left and stretch the field. Receive the ball in your wide lane 3 times.",
+      matchConfig: { format: "5v5", userRole: "lw", duration: 180000, aiDifficulty: "easy", buildoutLines: true, zoneRules: [] },
+      scenarioSetup: { forcedRestart: "goalkick", restartTeam: "us", repSeconds: 12, restartDelaySec: 4 },
+      objective: { type: "receiveInZone", label: "#11 receives wide", role: "lw", zone: { x: 18, y: H * 0.3, w: 190, h: H * 0.5 }, target: 3 },
+    },
+    {
+      kind: "play",
+      title: "Now play a 5v5 game",
+      body: "A full 5v5. You're the #11: stay wide when we have the ball, and stay goal side of their winger when we don't.",
+      matchConfig: { format: "5v5", userRole: "lw", duration: 180000, aiDifficulty: "medium", buildoutLines: true, zoneRules: [] },
+    },
+  ],
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Lesson 2 — What is building out of the back?
+// ─────────────────────────────────────────────────────────────────────────────
+export const WHAT_IS_BUILDING_OUT_LESSON: Lesson = {
+  id: "what-is-building-out",
+  title: "What Is Building Out of the Back?",
+  description: "The build-out line rules, why we pass our way out instead of kicking it long, and how: Reset. Find your shape. Stretch.",
+  difficulty: "beginner",
+  category: "attacking",
+  steps: [
+    {
+      kind: "video",
+      title: "Watch first: Reset · Find your shape · Stretch",
+      body: "Watch the whole video. Then you'll answer and move the players yourself.",
+      src: "builtin/what-is-building-out.mp4",
+      poster: "builtin/what-is-building-out.jpg",
+    },
+    {
+      kind: "scenario",
+      scenario: {
+        id: "wb-punt",
+        format: "5v5-1-2-1",
+        type: "decision",
+        difficulty: "beginner",
+        youAre: "home",
+        attackDir: "right",
+        buildoutLines: true,
+        question: "Goal kick for us. Can our keeper punt it long?",
+        optimalNote: "No. In 5v5 the keeper can't punt or drop-kick it.",
+        explanation: "No punts. Instead, the other team has to back off behind the build-out line, and we use that time to pass our way out.",
+        nudge: "Remember the first rule in the video.",
+        answer: { mode: "choice", objectId: null },
+        choices: [
+          { text: "No: we pass it out", correct: true },
+          { text: "Yes, as far as possible", correct: false },
+          { text: "Only on a goal kick", correct: false },
+        ],
+        board: { objects: [...HOME("wb1"), ...AWAY("wb1").map((o) => ({ ...o, x: Math.max(o.x, 345) }))] },
+      },
+    },
+    {
+      kind: "scenario",
+      scenario: {
+        id: "wb-cross",
+        format: "5v5-1-2-1",
+        type: "decision",
+        difficulty: "beginner",
+        youAre: "home",
+        attackDir: "right",
+        buildoutLines: true,
+        question: "Their team is waiting behind the build-out line. When can they come and press?",
+        optimalNote: "The moment our keeper plays the ball.",
+        explanation: "They wait behind the line until our keeper plays it. Then they can press, so our first pass has to be a good one.",
+        nudge: "What has to happen first?",
+        answer: { mode: "choice", objectId: null },
+        choices: [
+          { text: "The moment our keeper plays the ball", correct: true },
+          { text: "Whenever they want", correct: false },
+          { text: "After the ball crosses halfway", correct: false },
+        ],
+        board: { objects: [...HOME("wb2"), ...AWAY("wb2").map((o) => ({ ...o, x: Math.max(o.x, 345) }))] },
+      },
+    },
+    {
+      kind: "scenario",
+      scenario: {
+        id: "wb-stretch",
+        format: "5v5-1-2-1",
+        type: "movement",
+        difficulty: "beginner",
+        youAre: "home",
+        attackDir: "right",
+        buildoutLines: true,
+        question: "Stretch! Drag the #11 and the #7 wide and high, so they can't guard everyone.",
+        instruction: "Drag both wingers out to their touchlines, past the build-out line.",
+        optimalNote: "Wide and high: now the field is big, and their players are spread thin.",
+        explanation: "Stretch means spread out, wide and high. Wingers go to the touchlines and up past the build-out line, so the other team can't cover everyone.",
+        nudges: ["Wide means right by the touchline.", "High means up past the build-out line."],
+        answer: { mode: "move", objectIds: ["wb3-11", "wb3-7"] },
+        zones: { "wb3-11": { x: 345, y: 0, w: 250, h: 110 }, "wb3-7": { x: 345, y: 510, w: 250, h: 110 } },
+        optimals: { "wb3-11": { x: 430, y: 45 }, "wb3-7": { x: 430, y: 575 } },
+        board: { objects: [...HOME("wb3").map((o) => (o.label === "11" || o.label === "7" ? { ...o, x: 260, y: o.label === "11" ? 230 : 390 } : o)), ...AWAY("wb3").map((o) => ({ ...o, x: Math.max(o.x, 345) }))] },
+      },
+    },
+    {
+      kind: "live-scenario",
+      title: "Get it past their first line",
+      body: "Our goal kick. You're the #10. Find space past their first line of players and receive the ball there 3 times.",
+      matchConfig: { format: "5v5", userRole: "fwd", duration: 180000, aiDifficulty: "easy", buildoutLines: true, zoneRules: [] },
+      scenarioSetup: { forcedRestart: "goalkick", restartTeam: "us", repSeconds: 15, restartDelaySec: 4 },
+      objective: { type: "receiveInZone", label: "#10 receives past their first line", role: "fwd", zone: { x: 18, y: H * 0.15, w: W - 36, h: H * 0.27 }, target: 3 },
+    },
+    {
+      kind: "play",
+      title: "Now play a 5v5 game",
+      body: "A full 5v5 with build-out lines on. Every goal kick: reset, find your shape, stretch.",
+      matchConfig: { format: "5v5", userRole: "fwd", duration: 180000, aiDifficulty: "medium", buildoutLines: true, zoneRules: [] },
+    },
+  ],
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Lesson 3 — Triangles, windows, opening up
+// ─────────────────────────────────────────────────────────────────────────────
+export const TRIANGLES_WINDOWS_LESSON: Lesson = {
+  id: "triangles-windows-opening-up",
+  title: "Triangles, Windows, Opening Up",
+  description: "How to get the ball: make a triangle (an angle of support), find a window (a passing lane), and open up so your first touch goes forward.",
+  difficulty: "beginner",
+  category: "attacking",
+  steps: [
+    {
+      kind: "video",
+      title: "Watch first: Make a triangle · Find a window · Open up",
+      body: "Watch the whole video. Then you'll find the windows yourself.",
+      src: "builtin/triangles-windows-opening-up.mp4",
+      poster: "builtin/triangles-windows-opening-up.jpg",
+    },
+    {
+      kind: "scenario",
+      scenario: {
+        id: "tw-window",
+        format: "5v5-1-2-1",
+        type: "decision",
+        difficulty: "beginner",
+        youAre: "home",
+        attackDir: "right",
+        question: "Our #6 has the ball. Who has a window?",
+        optimalNote: "The #11. Nobody is in the way.",
+        explanation: "A window is a gap between defenders: a passing lane. The #10 is hiding behind their #10, so that pass is blocked. The #11 can see the ball through a gap.",
+        nudge: "Look for the player with no red player between them and the ball.",
+        answer: { mode: "choice", objectId: null },
+        choices: [
+          { text: "#11", correct: true },
+          { text: "#10", correct: false },
+          { text: "#7", correct: false },
+        ],
+        board: {
+          objects: [
+            { id: "tw-gk", type: "player", x: 70, y: 310, team: "home", label: "1" },
+            { id: "tw-6", type: "player", x: 250, y: 310, team: "home", label: "6" },
+            { id: "tw-11", type: "player", x: 400, y: 90, team: "home", label: "11" },
+            { id: "tw-10", type: "player", x: 450, y: 310, team: "home", label: "10" },
+            { id: "tw-7", type: "player", x: 330, y: 540, team: "home", label: "7" },
+            { id: "tw-a10", type: "player", x: 350, y: 310, team: "away", label: "10" },
+            { id: "tw-a7", type: "player", x: 330, y: 445, team: "away", label: "7" },
+            { id: "tw-a11", type: "player", x: 330, y: 175, team: "away", label: "11" },
+            { id: "tw-a6", type: "player", x: 560, y: 300, team: "away", label: "6" },
+            { id: "tw-ball", type: "ball", x: 268, y: 330 },
+          ],
+        },
+      },
+    },
+    {
+      kind: "scenario",
+      scenario: {
+        id: "tw-angle",
+        format: "5v5-1-2-1",
+        type: "movement",
+        difficulty: "beginner",
+        youAre: "home",
+        attackDir: "right",
+        question: "The #10 is hiding behind their #10. Drag the #10 to an angle so the ball can reach you.",
+        instruction: "Take a step to the side, out of the straight line, into a window.",
+        optimalNote: "Now it's a triangle with the #6 and the #11, and the ball can reach you. That's an angle of support.",
+        explanation: "In a straight line, one defender blocks everything. A step to the side makes a triangle, and opens a window for the pass.",
+        nudges: ["Don't stand straight behind a defender.", "Step to the side, where you can see the ball."],
+        answer: { mode: "move", objectIds: ["ta-10"] },
+        zones: { "ta-10": [{ x: 400, y: 380, w: 170, h: 130 }, { x: 400, y: 120, w: 170, h: 120 }] },
+        optimals: { "ta-10": { x: 460, y: 420 } },
+        board: {
+          objects: [
+            { id: "ta-gk", type: "player", x: 70, y: 310, team: "home", label: "1" },
+            { id: "ta-6", type: "player", x: 250, y: 310, team: "home", label: "6" },
+            { id: "ta-11", type: "player", x: 400, y: 90, team: "home", label: "11" },
+            { id: "ta-10", type: "player", x: 450, y: 310, team: "home", label: "10" },
+            { id: "ta-7", type: "player", x: 330, y: 560, team: "home", label: "7" },
+            { id: "ta-a10", type: "player", x: 350, y: 310, team: "away", label: "10" },
+            { id: "ta-a6", type: "player", x: 600, y: 310, team: "away", label: "6" },
+            { id: "ta-ball", type: "ball", x: 268, y: 330 },
+          ],
+        },
+      },
+    },
+    {
+      kind: "scenario",
+      scenario: {
+        id: "tw-open",
+        format: "5v5-1-2-1",
+        type: "decision",
+        difficulty: "beginner",
+        youAre: "home",
+        attackDir: "right",
+        question: "The #6 is about to pass to you, the #7. How should you stand before the ball arrives?",
+        optimalNote: "Sideways (open), so you can see the ball and the field.",
+        explanation: "Opening up means turning your body sideways before the ball comes. Then you can see the ball and the field, and your first touch can go forward, away from pressure.",
+        nudge: "You want to see two things at once.",
+        answer: { mode: "choice", objectId: null },
+        choices: [
+          { text: "Sideways, so I can see the ball and the field", correct: true },
+          { text: "Facing our own goal", correct: false },
+          { text: "Facing the touchline", correct: false },
+        ],
+        board: { objects: [...HOME("to"), { id: "to-a7", type: "player", x: 420, y: 470, team: "away", label: "7" }, { id: "to-ball", type: "ball", x: 248, y: 330 }] },
+      },
+    },
+    {
+      kind: "live-scenario",
+      title: "Triangles and windows: 5 passes",
+      body: "Our goal kick. You're the #6. Make triangles, find windows, open up, and complete 5 passes as a team.",
+      matchConfig: { format: "5v5", userRole: "hold", duration: 180000, aiDifficulty: "easy", buildoutLines: true, zoneRules: [] },
+      scenarioSetup: { forcedRestart: "goalkick", restartTeam: "us", repSeconds: 20, restartDelaySec: 4 },
+      objective: { type: "passCount", label: "Complete 5 passes", target: 5 },
+    },
+    {
+      kind: "play",
+      title: "Now play a 5v5 game",
+      body: "A full 5v5. You're the #6: make a triangle, find a window, open up.",
+      matchConfig: { format: "5v5", userRole: "hold", duration: 180000, aiDifficulty: "medium", buildoutLines: true, zoneRules: [] },
+    },
+  ],
+};
+
+export const BUILDING_OUT_BEGINNER_LESSONS = [MEET_TEAM_LESSON, WHAT_IS_BUILDING_OUT_LESSON, TRIANGLES_WINDOWS_LESSON];

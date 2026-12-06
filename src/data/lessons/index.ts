@@ -26,6 +26,7 @@ import { SEVEN_V_SEVEN_LESSONS } from "./7v7-intro";
 import { PILOT_SCAN_TURN_LESSON, PILOT_SWITCH_LESSON } from "./pilot-2-3";
 import { BUILD_OUT_LINE_LESSON } from "./build-out-line";
 import { BUILD_OUT_5V5_LESSON, DEFEND_GOAL_KICK_5V5_LESSON } from "./build-out-5v5";
+import { BUILDING_OUT_BEGINNER_LESSONS } from "./building-out-beginner";
 
 // Position + small-sided modules register as id→lesson entries like everything else.
 const POSITION_MODULE_LESSONS = Object.fromEntries(
@@ -37,6 +38,7 @@ const POSITION_MODULE_LESSONS = Object.fromEntries(
     ...CB6_MODULE_LESSONS,
     ...ST9_MODULE_LESSONS,
     ...SEVEN_V_SEVEN_LESSONS,
+    ...BUILDING_OUT_BEGINNER_LESSONS,
   ].map((l) => [l.id, l]),
 );
 
@@ -125,6 +127,22 @@ export function isEditOfBuiltin(id: string): boolean {
 }
 
 export const COURSES: Course[] = [
+  {
+    id: "5v5-building-out-beginner",
+    category: "5v5",
+    title: "5v5: Building Out of the Back (Beginner)",
+    icon: "🧱",
+    level: "beginner",
+    description:
+      "Start here. Meet your team, learn the build-out line rules, then how to get the ball: triangles, windows and opening up. Then each position's job when we build out: the #6 (Open, Flat, Twist, Positive) and the wingers (high and wide).",
+    lessonIds: [
+      "meet-your-5v5-team",
+      "what-is-building-out",
+      "triangles-windows-opening-up",
+      "playing-out-of-the-back",
+      "5v5-build-out-line",
+    ],
+  },
   {
     id: "5v5-pilot",
     category: "5v5",
