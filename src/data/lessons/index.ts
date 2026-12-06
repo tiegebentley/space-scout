@@ -134,13 +134,14 @@ export const COURSES: Course[] = [
     icon: "🧱",
     level: "beginner",
     description:
-      "Start here. Meet your team, learn the build-out line rules, then how to get the ball: triangles, windows and opening up. Then each position's job when we build out: the #6 (Open, Flat, Twist, Positive) and the wingers (high and wide).",
+      "Start here. Meet your team, learn the build-out line rules, then how to get the ball: triangles, windows and opening up. Then each position's job when we build out: the #6 (Open, Flat, Twist, Positive), the wingers (high and wide) and the #10 (Pin, Check in, Turn).",
     lessonIds: [
       "meet-your-5v5-team",
       "what-is-building-out",
       "triangles-windows-opening-up",
       "playing-out-of-the-back",
       "5v5-build-out-line",
+      "the-10-highest-player",
     ],
   },
   {

@@ -349,4 +349,115 @@ export const TRIANGLES_WINDOWS_LESSON: Lesson = {
   ],
 };
 
-export const BUILDING_OUT_BEGINNER_LESSONS = [MEET_TEAM_LESSON, WHAT_IS_BUILDING_OUT_LESSON, TRIANGLES_WINDOWS_LESSON];
+// ─────────────────────────────────────────────────────────────────────────────
+// Lesson 6 — The #10: the highest player
+// ─────────────────────────────────────────────────────────────────────────────
+const TEN_BOARD = (p: string, tenX: number, tenY: number, extra: { id: string; type: "player" | "ball"; x: number; y: number; team?: "home" | "away"; label?: string }[] = []) => [
+  { id: `${p}-gk`, type: "player" as const, x: 70, y: 310, team: "home" as const, label: "1" },
+  { id: `${p}-6`, type: "player" as const, x: 200, y: 310, team: "home" as const, label: "6" },
+  { id: `${p}-11`, type: "player" as const, x: 440, y: 75, team: "home" as const, label: "11" },
+  { id: `${p}-7`, type: "player" as const, x: 440, y: 545, team: "home" as const, label: "7" },
+  { id: `${p}-10`, type: "player" as const, x: tenX, y: tenY, team: "home" as const, label: "10" },
+  { id: `${p}-a10`, type: "player" as const, x: 330, y: 310, team: "away" as const, label: "10" },
+  { id: `${p}-a7`, type: "player" as const, x: 350, y: 180, team: "away" as const, label: "7" },
+  { id: `${p}-a11`, type: "player" as const, x: 350, y: 440, team: "away" as const, label: "11" },
+  ...extra.map((o) => ({ ...o })),
+];
+
+export const THE_TEN_LESSON: Lesson = {
+  id: "the-10-highest-player",
+  title: "The #10: The Highest Player",
+  description: "The #10's job when we build out: pin their #6, check in at an angle into a window, then turn. And when you can't turn, play it back or one touch out wide.",
+  difficulty: "beginner",
+  category: "positioning",
+  steps: [
+    {
+      kind: "video",
+      title: "Watch first: Pin · Check in · Turn",
+      body: "Watch the whole video. Then you'll play the #10 yourself.",
+      src: "builtin/the-10-highest-player.mp4",
+      poster: "builtin/the-10-highest-player.jpg",
+    },
+    {
+      kind: "scenario",
+      scenario: {
+        id: "ten-why-high",
+        format: "5v5-1-2-1",
+        type: "decision",
+        difficulty: "beginner",
+        youAre: "home",
+        attackDir: "right",
+        buildoutLines: true,
+        question: "Our goal kick. Why does the #10 start high, right by their #6?",
+        optimalNote: "To pin their #6: while they watch you, they can't press our #6.",
+        explanation: "That's pinning. The #10 stays high so their #6 has to stay with you. Now our #6 has time on the ball.",
+        nudge: "Think about who their #6 would press if you weren't there.",
+        answer: { mode: "choice", objectId: null },
+        choices: [
+          { text: "So their #6 watches me and can't press our #6", correct: true },
+          { text: "So the keeper can kick it long to me", correct: false },
+          { text: "So I'm out of the way", correct: false },
+        ],
+        board: { objects: TEN_BOARD("tw1", 640, 300, [{ id: "tw1-a6", type: "player", x: 690, y: 300, team: "away", label: "6" }, { id: "tw1-ball", type: "ball", x: 88, y: 330 }]) },
+      },
+    },
+    {
+      kind: "scenario",
+      scenario: {
+        id: "ten-check-in",
+        format: "5v5-1-2-1",
+        type: "movement",
+        difficulty: "beginner",
+        youAre: "home",
+        attackDir: "right",
+        question: "Our #6 has the ball. Check in: drag the #10 toward the ball, at an angle, into a window.",
+        instruction: "Come toward the ball, but not straight down the middle behind their #10.",
+        optimalNote: "Checked in at an angle, in the window between their #10 and #7: the ball can reach you, and you can see the goal.",
+        explanation: "Run straight down the middle and you're hiding behind their #10. Check in at an angle, into a gap between defenders, so the ball can reach you.",
+        nudges: ["Not straight down the middle.", "Find the gap between two red players."],
+        answer: { mode: "move", objectIds: ["tw2-10"] },
+        zones: { "tw2-10": [{ x: 390, y: 165, w: 140, h: 125 }, { x: 390, y: 330, w: 140, h: 125 }] },
+        optimals: { "tw2-10": { x: 455, y: 205 } },
+        board: { objects: TEN_BOARD("tw2", 640, 300, [{ id: "tw2-a6", type: "player", x: 690, y: 300, team: "away", label: "6" }, { id: "tw2-ball", type: "ball", x: 218, y: 330 }]) },
+      },
+    },
+    {
+      kind: "scenario",
+      scenario: {
+        id: "ten-cant-turn",
+        format: "5v5-1-2-1",
+        type: "decision",
+        difficulty: "beginner",
+        youAre: "home",
+        attackDir: "right",
+        question: "You've got the ball, but their #6 is right on your back. What do you do?",
+        optimalNote: "Play it back, or one touch out to a winger.",
+        explanation: "If a defender is tight on your back, turning loses the ball. Play it back to the #6, or one touch out to a winger, then move again (or spin in behind).",
+        nudge: "Can you see the goal with a defender right behind you?",
+        answer: { mode: "choice", objectId: null },
+        choices: [
+          { text: "Play it back, or one touch out to a winger", correct: true },
+          { text: "Turn anyway", correct: false },
+          { text: "Stop and wait", correct: false },
+        ],
+        board: { objects: TEN_BOARD("tw3", 455, 205, [{ id: "tw3-a6", type: "player", x: 500, y: 205, team: "away", label: "6" }, { id: "tw3-ball", type: "ball", x: 440, y: 225 }]) },
+      },
+    },
+    {
+      kind: "live-scenario",
+      title: "Check in and receive between the lines",
+      body: "Our goal kick. You're the #10. Start high, then check in at an angle and receive in the space between their players 3 times.",
+      matchConfig: { format: "5v5", userRole: "fwd", duration: 180000, aiDifficulty: "easy", buildoutLines: true, zoneRules: [] },
+      scenarioSetup: { forcedRestart: "goalkick", restartTeam: "us", repSeconds: 15, restartDelaySec: 4 },
+      objective: { type: "receiveInZone", label: "#10 receives between the lines", role: "fwd", zone: { x: W * 0.22, y: H * 0.28, w: W * 0.56, h: H * 0.22 }, target: 3 },
+    },
+    {
+      kind: "play",
+      title: "Now play a 5v5 game",
+      body: "A full 5v5. You're the #10: pin their #6, check in at an angle, and turn when you can.",
+      matchConfig: { format: "5v5", userRole: "fwd", duration: 180000, aiDifficulty: "medium", buildoutLines: true, zoneRules: [] },
+    },
+  ],
+};
+
+export const BUILDING_OUT_BEGINNER_LESSONS = [MEET_TEAM_LESSON, WHAT_IS_BUILDING_OUT_LESSON, TRIANGLES_WINDOWS_LESSON, THE_TEN_LESSON];
