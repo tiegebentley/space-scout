@@ -91,7 +91,7 @@ export const THROW_IN_6_LESSON: Lesson = {
         difficulty: "beginner",
         youAre: "home",
         attackDir: "right",
-        question: "Your #11 has a throw-in on the right. Where should the #6 move to receive?",
+        question: "Your #11 has a throw-in on the left. Where should the #6 move to receive?",
         instruction: "Drag the #6 to an open pocket where the #11 can throw to you.",
         optimalNote:
           "The #6 steps INTO the field, into the open space just inside the #11 — short, central, and away from the red marker. That gives the thrower an easy, safe angle.",
@@ -107,7 +107,7 @@ export const THROW_IN_6_LESSON: Lesson = {
         optimals: { "pob2-6": { x: 210, y: 310 } },
         board: {
           objects: [
-            // Blue (home) — #11 in the right corner taking the throw-in.
+            // Blue (home) — #11 up the left touchline taking the throw-in.
             { id: "pob2-gk", type: "player", x: 70, y: 310, team: "home", label: "1" },
             { id: "pob2-6", type: "player", x: 209.54467328345902, y: 310, team: "home", label: "6" },
             { id: "pob2-7", type: "player", x: 360, y: 520, team: "home", label: "7" },
