@@ -596,4 +596,138 @@ export const KEEPER_SET_IT_UP_LESSON: Lesson = {
   ],
 };
 
-export const BUILDING_OUT_BEGINNER_LESSONS = [MEET_TEAM_LESSON, WHAT_IS_BUILDING_OUT_LESSON, TRIANGLES_WINDOWS_LESSON, THE_TEN_LESSON, KEEPER_SET_IT_UP_LESSON];
+// ─────────────────────────────────────────────────────────────────────────────
+// Lesson 8 — Team: diamond to square (around, through, over)
+// ─────────────────────────────────────────────────────────────────────────────
+type Spot = [number, number];
+const SQUARE_SPOTS: Record<string, Spot> = {
+  gk: [70, 310], "6": [120, 470], "11": [105, 150], "7": [430, 560], "10": [560, 215],
+  a10: [190, 300], a7: [395, 170], a11: [395, 450],
+};
+const TEAM_BOARD = (p: string, over: Partial<Record<string, Spot>> = {}, ball: Spot = [136, 490]) => {
+  const at = (k: string) => over[k] ?? SQUARE_SPOTS[k];
+  const home = (k: string, label: string) => ({ id: `${p}-${k}`, type: "player" as const, x: at(k)[0], y: at(k)[1], team: "home" as const, label });
+  const away = (k: string, label: string) => ({ id: `${p}-${k}`, type: "player" as const, x: at(k)[0], y: at(k)[1], team: "away" as const, label });
+  return [home("gk", "1"), home("6", "6"), home("11", "11"), home("7", "7"), home("10", "10"),
+    away("a10", "10"), away("a7", "7"), away("a11", "11"), { id: `${p}-ball`, type: "ball" as const, x: ball[0], y: ball[1] }];
+};
+
+export const DIAMOND_TO_SQUARE_LESSON: Lesson = {
+  id: "team-diamond-to-square",
+  title: "Team: Diamond to Square",
+  description: "Everyone together: start in the diamond, twist into the square, then pick the way forward. Around, through, or over, and back to the keeper if it's all closed.",
+  difficulty: "beginner",
+  category: "positioning",
+  steps: [
+    {
+      kind: "video",
+      title: "Watch first: Diamond · Twist · Around, through, or over",
+      body: "Watch the whole video. Then you'll run the whole team.",
+      src: "builtin/team-diamond-to-square.mp4",
+      poster: "builtin/team-diamond-to-square.jpg",
+    },
+    {
+      kind: "scenario",
+      scenario: {
+        id: "dts-twist",
+        format: "5v5-1-2-1",
+        type: "movement",
+        difficulty: "beginner",
+        youAre: "home",
+        attackDir: "right",
+        buildoutLines: true,
+        question: "The #6 has opened up and gone flat. Now twist: drag the #11 beside the keeper, and slide the #10 across to finish the square.",
+        instruction: "The #11 drops to the other side of the keeper. The #10 slides toward the #11's side.",
+        optimalNote: "That's the square: a passing option at every corner, and the #11 ready for the switch.",
+        explanation: "When the #6 moves, everyone moves. The #11 drops beside the keeper on the other side, so a ball back to the keeper can be switched. The #10 slides across to finish the square.",
+        nudges: ["Which side of the keeper is the #6 on? The #11 goes to the other side.", "The #10 slides toward the #11's side."],
+        answer: { mode: "move", objectIds: ["dt1-11", "dt1-10"] },
+        zones: { "dt1-11": [{ x: 40, y: 85, w: 125, h: 130 }], "dt1-10": [{ x: 470, y: 150, w: 170, h: 125 }] },
+        optimals: { "dt1-11": { x: 105, y: 150 }, "dt1-10": { x: 560, y: 215 } },
+        board: { objects: TEAM_BOARD("dt1", { "11": [440, 75], "10": [560, 310], a10: [385, 310], a7: [395, 170], a11: [395, 450] }, [88, 330]) },
+      },
+    },
+    {
+      kind: "scenario",
+      scenario: {
+        id: "dts-through",
+        format: "5v5-1-2-1",
+        type: "decision",
+        difficulty: "beginner",
+        youAre: "home",
+        attackDir: "right",
+        question: "The #6 has it. Their #11 is on our #7, and there's a window to our #10. Which way?",
+        optimalNote: "Through: play it to the #10 in the window, and the #10 turns.",
+        explanation: "Around is closed because their #11 is on our #7. But there's a gap between their #10 and #11, so go through it to the #10.",
+        nudge: "Which pass goes through a gap between two red players?",
+        answer: { mode: "choice", objectId: null },
+        choices: [
+          { text: "Through, to the #10 in the window", correct: true },
+          { text: "Around, to the #7", correct: false },
+          { text: "Back to the keeper", correct: false },
+        ],
+        board: { objects: TEAM_BOARD("dt2", { "10": [440, 330], a10: [230, 280], a11: [380, 520] }) },
+      },
+    },
+    {
+      kind: "scenario",
+      scenario: {
+        id: "dts-over",
+        format: "5v5-1-2-1",
+        type: "decision",
+        difficulty: "beginner",
+        youAre: "home",
+        attackDir: "right",
+        question: "Their whole team rushed forward to press. Our #10 is alone behind them. Which way?",
+        optimalNote: "Over: lift it over them to the #10.",
+        explanation: "When they all rush forward, there's lots of space behind them. Lift the ball over their first line to the #10.",
+        nudge: "Where is all the space?",
+        answer: { mode: "choice", objectId: null },
+        choices: [
+          { text: "Over: lift it over them to the #10", correct: true },
+          { text: "Through, along the ground", correct: false },
+          { text: "Dribble past all of them", correct: false },
+        ],
+        board: { objects: TEAM_BOARD("dt3", { a10: [165, 400], a7: [240, 230], a11: [250, 500] }) },
+      },
+    },
+    {
+      kind: "scenario",
+      scenario: {
+        id: "dts-closed",
+        format: "5v5-1-2-1",
+        type: "decision",
+        difficulty: "beginner",
+        youAre: "home",
+        attackDir: "right",
+        question: "Their #10 is pressing the #6, their #11 is on our #7, and their #7 blocks the window. It's all closed. What now?",
+        optimalNote: "Back to the keeper, then around the other way to the #11.",
+        explanation: "If every way forward is closed, don't force it. Play it back to the keeper, who switches it to the #11 on the other side, away from the pressure.",
+        nudge: "Who's on the other side of the keeper?",
+        answer: { mode: "choice", objectId: null },
+        choices: [
+          { text: "Back to the keeper, then around the other way", correct: true },
+          { text: "Force it through anyway", correct: false },
+          { text: "Kick it out of play", correct: false },
+        ],
+        board: { objects: TEAM_BOARD("dt4", { a10: [175, 430], a11: [380, 520], a7: [330, 300] }) },
+      },
+    },
+    {
+      kind: "live-scenario",
+      title: "Build it out: 5 passes in a row",
+      body: "Our goal kick. You're the #6: open and flat, then play around, through or over. Complete 5 passes in a row to finish.",
+      matchConfig: { format: "5v5", userRole: "hold", duration: 180000, aiDifficulty: "easy", buildoutLines: true, zoneRules: [] },
+      scenarioSetup: { forcedRestart: "goalkick", restartTeam: "us", repSeconds: 25, restartDelaySec: 4 },
+      objective: { type: "passCount", label: "Passes in a row", target: 5, consecutive: true },
+    },
+    {
+      kind: "play",
+      title: "Now play a 5v5 game",
+      body: "A full 5v5. Every goal kick: diamond, twist, then around, through or over.",
+      matchConfig: { format: "5v5", userRole: "hold", duration: 180000, aiDifficulty: "medium", buildoutLines: true, zoneRules: [] },
+    },
+  ],
+};
+
+export const BUILDING_OUT_BEGINNER_LESSONS = [MEET_TEAM_LESSON, WHAT_IS_BUILDING_OUT_LESSON, TRIANGLES_WINDOWS_LESSON, THE_TEN_LESSON, KEEPER_SET_IT_UP_LESSON, DIAMOND_TO_SQUARE_LESSON];
