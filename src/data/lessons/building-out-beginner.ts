@@ -352,15 +352,15 @@ export const TRIANGLES_WINDOWS_LESSON: Lesson = {
 // ─────────────────────────────────────────────────────────────────────────────
 // Lesson 6 — The #10: the highest player
 // ─────────────────────────────────────────────────────────────────────────────
-const TEN_BOARD = (p: string, tenX: number, tenY: number, extra: { id: string; type: "player" | "ball"; x: number; y: number; team?: "home" | "away"; label?: string }[] = []) => [
+const TEN_BOARD = (p: string, tenX: number, tenY: number, extra: { id: string; type: "player" | "ball"; x: number; y: number; team?: "home" | "away"; label?: string }[] = [], behind = false) => [
   { id: `${p}-gk`, type: "player" as const, x: 70, y: 310, team: "home" as const, label: "1" },
   { id: `${p}-6`, type: "player" as const, x: 200, y: 310, team: "home" as const, label: "6" },
   { id: `${p}-11`, type: "player" as const, x: 440, y: 75, team: "home" as const, label: "11" },
   { id: `${p}-7`, type: "player" as const, x: 440, y: 545, team: "home" as const, label: "7" },
   { id: `${p}-10`, type: "player" as const, x: tenX, y: tenY, team: "home" as const, label: "10" },
-  { id: `${p}-a10`, type: "player" as const, x: 330, y: 310, team: "away" as const, label: "10" },
-  { id: `${p}-a7`, type: "player" as const, x: 350, y: 180, team: "away" as const, label: "7" },
-  { id: `${p}-a11`, type: "player" as const, x: 350, y: 440, team: "away" as const, label: "11" },
+  { id: `${p}-a10`, type: "player" as const, x: behind ? 385 : 330, y: 310, team: "away" as const, label: "10" },
+  { id: `${p}-a7`, type: "player" as const, x: behind ? 395 : 350, y: 180, team: "away" as const, label: "7" },
+  { id: `${p}-a11`, type: "player" as const, x: behind ? 395 : 350, y: 440, team: "away" as const, label: "11" },
   ...extra.map((o) => ({ ...o })),
 ];
 
@@ -398,7 +398,7 @@ export const THE_TEN_LESSON: Lesson = {
           { text: "So the keeper can kick it long to me", correct: false },
           { text: "So I'm out of the way", correct: false },
         ],
-        board: { objects: TEN_BOARD("tw1", 640, 300, [{ id: "tw1-a6", type: "player", x: 690, y: 300, team: "away", label: "6" }, { id: "tw1-ball", type: "ball", x: 88, y: 330 }]) },
+        board: { objects: TEN_BOARD("tw1", 640, 300, [{ id: "tw1-a6", type: "player", x: 690, y: 300, team: "away", label: "6" }, { id: "tw1-ball", type: "ball", x: 88, y: 330 }], true) },
       },
     },
     {
@@ -465,15 +465,15 @@ export const THE_TEN_LESSON: Lesson = {
 // ─────────────────────────────────────────────────────────────────────────────
 type BoardObj = { id: string; type: "player" | "ball"; x: number; y: number; team?: "home" | "away"; label?: string };
 // Our square after the twist: #6 open and flat on one side, #11 beside the keeper on the other.
-const GK_BOARD = (p: string, gk: [number, number], r10: [number, number], extra: BoardObj[] = []) => [
+const GK_BOARD = (p: string, gk: [number, number], r10: [number, number], extra: BoardObj[] = [], behind = false) => [
   { id: `${p}-gk`, type: "player" as const, x: gk[0], y: gk[1], team: "home" as const, label: "1" },
   { id: `${p}-6`, type: "player" as const, x: 120, y: 470, team: "home" as const, label: "6" },
   { id: `${p}-11`, type: "player" as const, x: 105, y: 150, team: "home" as const, label: "11" },
   { id: `${p}-7`, type: "player" as const, x: 430, y: 560, team: "home" as const, label: "7" },
   { id: `${p}-10`, type: "player" as const, x: 560, y: 215, team: "home" as const, label: "10" },
   { id: `${p}-a10`, type: "player" as const, x: r10[0], y: r10[1], team: "away" as const, label: "10" },
-  { id: `${p}-a7`, type: "player" as const, x: 350, y: 180, team: "away" as const, label: "7" },
-  { id: `${p}-a11`, type: "player" as const, x: 350, y: 440, team: "away" as const, label: "11" },
+  { id: `${p}-a7`, type: "player" as const, x: behind ? 395 : 350, y: 180, team: "away" as const, label: "7" },
+  { id: `${p}-a11`, type: "player" as const, x: behind ? 395 : 350, y: 440, team: "away" as const, label: "11" },
   ...extra.map((o) => ({ ...o })),
 ];
 
@@ -511,7 +511,7 @@ export const KEEPER_SET_IT_UP_LESSON: Lesson = {
           { text: "Kick it as far as I can", correct: false },
           { text: "Pass it right away, before anyone moves", correct: false },
         ],
-        board: { objects: GK_BOARD("gk1", [70, 310], [330, 310], [{ id: "gk1-ball", type: "ball", x: 88, y: 330 }]) },
+        board: { objects: GK_BOARD("gk1", [70, 310], [385, 310], [{ id: "gk1-ball", type: "ball", x: 88, y: 330 }], true) },
       },
     },
     {
@@ -534,7 +534,7 @@ export const KEEPER_SET_IT_UP_LESSON: Lesson = {
           { text: "The #11, on their #10's side", correct: false },
           { text: "A long kick to the #10", correct: false },
         ],
-        board: { objects: GK_BOARD("gk2", [70, 310], [330, 200], [{ id: "gk2-ball", type: "ball", x: 88, y: 330 }]) },
+        board: { objects: GK_BOARD("gk2", [70, 310], [385, 250], [{ id: "gk2-ball", type: "ball", x: 88, y: 330 }], true) },
       },
     },
     {
