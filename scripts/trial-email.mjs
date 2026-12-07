@@ -139,7 +139,7 @@ async function recipients(createdBefore = new Date("2026-12-02T00:00:00Z")) {
   const paying = new Set(subs.filter((s) => ["active", "trialing", "past_due"].includes(s.status)).map((s) => s.user_id));
   const byId = new Map(profs.map((p) => [p.id, p]));
   return users
-    .filter((u) => u.email && !u.email.endsWith(".test") && new Date(u.created_at) < createdBefore)
+    .filter((u) => u.email && !u.email.endsWith(".test") && !u.app_metadata?.email_opt_out && new Date(u.created_at) < createdBefore)
     .map((u) => ({ id: u.id, email: u.email, p: byId.get(u.id) }))
     .filter((x) => x.p && x.p.role === "player" && !x.p.comped && !paying.has(x.id))
     .map((x) => ({ id: x.id, email: x.email, name: x.p.display_name, trialEnds: x.p.trial_ends_at }));

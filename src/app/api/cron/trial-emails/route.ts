@@ -33,6 +33,7 @@ export async function GET(req: Request) {
     const { data: u } = await admin.auth.admin.getUserById(p.id);
     const user = u.user;
     if (!user?.email || user.email.endsWith(".test")) continue;
+    if ((user.app_metadata ?? {}).email_opt_out) continue; // asked us to stop emailing them
     const log = ((user.app_metadata ?? {}).trial_emails ?? {}) as Record<string, string>;
     const key = `${kind}:${p.trial_ends_at}`;
     if (log[key]) continue;
