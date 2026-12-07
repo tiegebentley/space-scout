@@ -131,7 +131,7 @@ async function send(to, data, tag) {
 
 // Who gets it: players whose trial started at the billing launch (Dec 2, 2026),
 // i.e. accounts created before then, not test accounts, not subscribed.
-async function recipients(createdBefore = new Date("2026-12-02T00:00:00Z")) {
+async function recipients(createdBefore = new Date()) {
   const h = { apikey: env.SUPABASE_SERVICE_ROLE_KEY, Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}` };
   const users = (await (await fetch(`${env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/admin/users?per_page=1000`, { headers: h })).json()).users;
   const profs = await (await fetch(`${env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/profiles?select=id,role,display_name,trial_ends_at,comped`, { headers: h })).json();
