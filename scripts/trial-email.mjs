@@ -39,8 +39,11 @@ function render({ name, email }) {
   const ends = TRIAL_END ? fmtDate(TRIAL_END) : null;
   const launchH = launch ? esc(launch) : hl("[LAUNCH DATE]");
   const endsH = ends ? esc(ends) : hl("[TRIAL END DATE]");
-  const subject = `Soccer IQ Lab launches ${launch || "[LAUNCH DATE]"}, and your free trial starts then`;
-  const preheader = "Why we went quiet, what we built, and the date your free trial starts.";
+  // On or after launch day the copy says "we're live / starts today".
+  const live = !!LAUNCH && Date.now() >= LAUNCH.getTime() - 12 * 3600e3; // from midnight ET on launch day
+  const subject = live ? "Soccer IQ Lab is live, and your free trial starts today"
+    : `Soccer IQ Lab launches ${launch || "[LAUNCH DATE]"}, and your free trial starts then`;
+  const preheader = live ? "Why we went quiet, what we built, and your free trial starts today." : "Why we went quiet, what we built, and the date your free trial starts.";
   const footerAddr = POSTAL ? esc(POSTAL) : `<span style="background:#fff3cd;color:#8a5a00;padding:1px 4px;border-radius:3px;">[Your mailing address goes here — required before sending to customers]</span>`;
   const unsub = REPLY_TO
     ? `Don't want these emails? <a href="mailto:${esc(REPLY_TO)}?subject=Unsubscribe" style="color:#5d6f63;">Unsubscribe</a>.`
@@ -60,7 +63,7 @@ function render({ name, email }) {
     <p style="margin:0 0 14px;">${greeting(name, email)}</p>
     <p style="margin:0 0 14px;">You signed up for Soccer IQ Lab a little while ago, so thank you. You may also have noticed we went quiet after that, and I want to be upfront about why.</p>
     <p style="margin:0 0 14px;">Over the past few weeks we've been heads-down on two things: the business side of getting Soccer IQ Lab ready to launch properly, and the product itself. That meant fixing bugs, tightening up how everything runs, and rebuilding the parts that weren't good enough yet. We'd rather earn your time than fill your inbox, so we waited until it was ready.</p>
-    <p style="margin:0 0 8px;"><b>We officially launch on ${launchH}.</b> Here's what's changed:</p>
+    <p style="margin:0 0 8px;"><b>${live ? `We launched today, ${launchH}.` : `We officially launch on ${launchH}.`}</b> Here's what's changed:</p>
     <table role="presentation" cellpadding="0" cellspacing="0" style="font-size:15px;line-height:1.5;">
       ${li("🎮", "Smarter live games:", "players move, press and support like real teammates.")}
       ${li("🔺", "Rondos &amp; small-sided games:", "3v1, 4v2, neutrals and bumpers, or build your own.")}
@@ -68,7 +71,7 @@ function render({ name, email }) {
       ${li("🔧", "Lots of fixes:", "smoother touch controls, reliable progress tracking, password reset, and a proper account page.")}
     </table>
     <div style="background:#F3F7F2;border-radius:12px;padding:14px 16px;font-size:14.5px;line-height:1.55;margin:20px 0 0;">
-      <b>Your 14-day free trial starts on launch day</b>, ${launchH}, and runs through <b>${endsH}</b>. No card needed. Because you signed up early, the app is open to you right now too, if you'd like a head start.
+      ${live ? `<b>Your 14-day free trial starts today</b> and runs through <b>${endsH}</b>. No card needed.` : `<b>Your 14-day free trial starts on launch day</b>, ${launchH}, and runs through <b>${endsH}</b>. No card needed. Because you signed up early, the app is open to you right now too, if you'd like a head start.`}
     </div>
     <table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0;"><tr><td style="background:#2E6FE0;border-radius:12px;">
       <a href="${APP}/" style="display:inline-block;padding:14px 28px;color:#ffffff;font-weight:bold;font-size:16px;text-decoration:none;">Take an early look →</a>
@@ -91,13 +94,13 @@ You signed up for Soccer IQ Lab a little while ago, so thank you. You may also h
 
 Over the past few weeks we've been heads-down on two things: the business side of getting Soccer IQ Lab ready to launch properly, and the product itself. That meant fixing bugs, tightening up how everything runs, and rebuilding the parts that weren't good enough yet. We'd rather earn your time than fill your inbox, so we waited until it was ready.
 
-We officially launch on ${launch || "[LAUNCH DATE]"}. Here's what's changed:
+${live ? `We launched today, ${launch}.` : `We officially launch on ${launch || "[LAUNCH DATE]"}.`} Here's what's changed:
 - Smarter live games: players move, press and support like real teammates.
 - Rondos & small-sided games: 3v1, 4v2, neutrals and bumpers, or build your own.
 - 9 courses, 54 lessons: every position, from 3v3 basics to 7v7.
 - Lots of fixes: smoother touch controls, reliable progress tracking, password reset, and a proper account page.
 
-Your 14-day free trial starts on launch day, ${launch || "[LAUNCH DATE]"}, and runs through ${ends || "[TRIAL END DATE]"}. No card needed. Because you signed up early, the app is open to you right now too, if you'd like a head start.
+${live ? `Your 14-day free trial starts today and runs through ${ends}. No card needed.` : `Your 14-day free trial starts on launch day, ${launch || "[LAUNCH DATE]"}, and runs through ${ends || "[TRIAL END DATE]"}. No card needed. Because you signed up early, the app is open to you right now too, if you'd like a head start.`}
 
 Take an early look: ${APP}/
 
