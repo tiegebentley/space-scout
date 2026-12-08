@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { TalkToPerson } from "@/components/help/TalkToPerson";
 import { BackButton } from "@/components/ui/BackButton";
-import { HELP_ARTICLES, HELP_CATEGORIES, SUPPORT_EMAIL } from "@/data/help/articles";
+import { HELP_ARTICLES, HELP_CATEGORIES, SUPPORT_EMAIL, TUTORIAL_VIDEOS, videoPoster } from "@/data/help/articles";
 import { openHelpChat } from "@/components/help/HelpChat";
 
 export default function HelpHome() {
@@ -54,6 +54,23 @@ export default function HelpHome() {
           </section>
         ) : (
           <div className="flex flex-col gap-5">
+            <section>
+              <h2 className="font-[Fredoka] font-semibold text-xl text-[#16241c]"><span aria-hidden>🎬</span> Video tutorials</h2>
+              <p className="text-[12.5px] font-semibold text-[#5d6f63] mb-2">Short videos that show you around the app.</p>
+              <div className="flex gap-3 overflow-x-auto pb-2 -mx-1 px-1 snap-x">
+                {TUTORIAL_VIDEOS.map((v) => (
+                  <Link key={v.name} href={`/help/${v.slug}`} className="snap-start shrink-0 w-[118px] group">
+                    <span className="relative block aspect-[9/16] rounded-xl overflow-hidden bg-[#16241c] border border-[rgba(20,60,35,.12)]">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={videoPoster(v.name)} alt="" loading="lazy" className="w-full h-full object-cover opacity-90 group-hover:opacity-100" />
+                      <span className="absolute inset-0 grid place-items-center"><span className="w-10 h-10 rounded-full bg-black/55 text-white grid place-items-center text-lg">▶</span></span>
+                      <span className="absolute bottom-1 right-1 rounded bg-black/65 text-white text-[10px] font-bold px-1">{v.length}</span>
+                    </span>
+                    <span className="block mt-1 text-[12.5px] font-extrabold leading-tight text-[#16241c]">{v.title}</span>
+                  </Link>
+                ))}
+              </div>
+            </section>
             {HELP_CATEGORIES.map((c) => (
               <section key={c.id}>
                 <h2 className="font-[Fredoka] font-semibold text-xl text-[#16241c]"><span aria-hidden>{c.icon}</span> {c.title}</h2>

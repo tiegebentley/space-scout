@@ -11,7 +11,21 @@ export const SUPPORT_EMAIL = "marcus@thesocceriqlab.com";
 import { COURSES, COURSE_CATEGORIES } from "@/data/lessons";
 
 export interface HelpCategory { id: string; title: string; icon: string; blurb: string }
-export interface HelpArticle { slug: string; category: string; title: string; summary: string; body: string; keywords?: string }
+export interface HelpArticle { slug: string; category: string; title: string; summary: string; body: string; keywords?: string; video?: string }
+
+// Narrated tutorial videos (public Supabase bucket "lesson-videos", folder tutorials/).
+// Recorded from the live app on a phone-sized screen; see /root/tutorials on the VPS.
+const VIDEO_BASE = "https://iwvymogdhvwnzqygtjim.supabase.co/storage/v1/object/public/lesson-videos/tutorials/";
+export const videoSrc = (name: string) => `${VIDEO_BASE}${name}.mp4`;
+export const videoPoster = (name: string) => `${VIDEO_BASE}${name}.jpg`;
+export const TUTORIAL_VIDEOS: { name: string; slug: string; title: string; length: string }[] = [
+  { name: "01-getting-started", slug: "getting-started", title: "Getting started", length: "0:57" },
+  { name: "02-take-a-lesson", slug: "lessons-and-courses", title: "Take a lesson", length: "1:24" },
+  { name: "03-match-controls", slug: "match-controls", title: "Match controls", length: "0:48" },
+  { name: "04-play-a-match", slug: "play-a-match", title: "Set up a match", length: "0:52" },
+  { name: "05-small-sided-games", slug: "rondos-and-small-sided-games", title: "Rondos and small-sided games", length: "0:50" },
+  { name: "06-progress-and-help", slug: "progress-and-xp", title: "Your progress and getting help", length: "0:43" },
+];
 
 export const HELP_CATEGORIES: HelpCategory[] = [
   { id: "start", title: "Getting started", icon: "🚀", blurb: "Create an account, install the app and find your way around." },
@@ -26,7 +40,7 @@ export const HELP_CATEGORIES: HelpCategory[] = [
 export const HELP_ARTICLES: HelpArticle[] = [
   // ───────────────────────────── Getting started ─────────────────────────────
   {
-    slug: "getting-started", category: "start", title: "Getting started with Soccer IQ Lab",
+    slug: "getting-started", video: "01-getting-started", category: "start", title: "Getting started with Soccer IQ Lab",
     summary: "What Soccer IQ Lab is and a tour of the home screen.",
     keywords: "tour home screen overview what is",
     body: `Soccer IQ Lab teaches young players (ages 7+) to read the game: where to stand, when to pass, when to press. Players learn with short interactive lessons, then play live games against computer players on a phone, tablet or computer.
@@ -399,7 +413,7 @@ Manage, switch or cancel it the same way as any plan: **Manage billing** on the 
 
   // ─────────────────────────────── Learn ───────────────────────────────
   {
-    slug: "lessons-and-courses", category: "learn", title: "How lessons and courses work",
+    slug: "lessons-and-courses", video: "02-take-a-lesson", category: "learn", title: "How lessons and courses work",
     summary: "Categories, courses, lessons, and how each lesson ends in a live game.",
     keywords: "learn course lesson category 3v3 5v5 7v7 positions progress complete",
     body: `## Find a lesson
@@ -473,7 +487,7 @@ Open the lesson's course and tap **Edit** on the lesson. Saving makes your versi
 
   // ─────────────────────────────── Play ───────────────────────────────
   {
-    slug: "play-a-match", category: "play", title: "Play a match",
+    slug: "play-a-match", video: "04-play-a-match", category: "play", title: "Play a match",
     summary: "Set up a 3v3, 5v5 or 7v7 game against computer players.",
     keywords: "play match setup format position difficulty opponent tactic length",
     body: `## Steps
@@ -490,7 +504,7 @@ You always play for the **Blues**, attacking the **top goal**. Learn the control
 To go back to the setup screen, tap **← Setup** at the top left.`,
   },
   {
-    slug: "match-controls", category: "play", title: "Match controls",
+    slug: "match-controls", video: "03-match-controls", category: "play", title: "Match controls",
     summary: "Joystick, pass, shoot, pause and game speed.",
     keywords: "controls joystick pass shoot keyboard pause speed left handed move",
     body: `You control the Blue player with the **gold ring**. Your team attacks the **top goal**.
@@ -542,7 +556,7 @@ Face your teammate before you pass. Look for space before the ball arrives, and 
 **Tip:** stay level with the yellow line, then time your run as the pass is played.`,
   },
   {
-    slug: "rondos-and-small-sided-games", category: "play", title: "Rondos and small-sided games",
+    slug: "rondos-and-small-sided-games", video: "05-small-sided-games", category: "play", title: "Rondos and small-sided games",
     summary: "Keep-the-ball games in a box: how to play and score.",
     keywords: "rondo small sided possession game box neutrals bumpers 3v1 4v2 touch limit",
     body: `## Start a game
@@ -576,7 +590,7 @@ Under **My games**, tap **Share** on the game. That copies a link that opens the
 **Edit** and **Delete** are on the same card. Custom games are saved on the device you built them on.`,
   },
   {
-    slug: "progress-and-xp", category: "play", title: "Your progress, XP and levels",
+    slug: "progress-and-xp", video: "06-progress-and-help", category: "play", title: "Your progress, XP and levels",
     summary: "How XP, levels, skill ratings and badges work.",
     keywords: "progress xp level badges achievements skill ratings stats",
     body: `Open **My Progress** from the home screen to see:

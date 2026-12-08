@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { BackButton } from "@/components/ui/BackButton";
 import { Markdown } from "@/components/help/Markdown";
 import { AskAssistantButton } from "@/components/help/HelpChat";
-import { HELP_ARTICLES, HELP_CATEGORIES, SUPPORT_EMAIL, articleBySlug } from "@/data/help/articles";
+import { HELP_ARTICLES, HELP_CATEGORIES, SUPPORT_EMAIL, articleBySlug, videoPoster, videoSrc } from "@/data/help/articles";
 
 export function generateStaticParams() {
   return HELP_ARTICLES.map((a) => ({ slug: a.slug }));
@@ -28,6 +28,12 @@ export default async function HelpArticlePage({ params }: { params: Promise<{ sl
         {cat && <p className="mt-3 text-[11px] font-extrabold tracking-wide uppercase text-[#2B8A4E]">{cat.icon} {cat.title}</p>}
         <h1 className="font-[Fredoka] font-bold text-3xl text-[#16241c] mt-1">{a.title}</h1>
         <p className="text-sm font-bold text-[#5d6f63] mb-4">{a.summary}</p>
+        {a.video && (
+          <div className="mb-4 flex justify-center">
+            <video src={videoSrc(a.video)} poster={videoPoster(a.video)} controls playsInline preload="metadata"
+              className="w-full max-w-[320px] aspect-[9/16] rounded-2xl bg-[#16241c] shadow-sm" aria-label={`Video: ${a.title}`} />
+          </div>
+        )}
         <article className="rounded-2xl bg-white border-2 border-[rgba(20,60,35,.1)] shadow-sm p-5 text-[15px] leading-relaxed font-semibold text-[#33433a]">
           <Markdown text={a.body} />
         </article>
