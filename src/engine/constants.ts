@@ -74,8 +74,10 @@ export const FORMATIONS: Record<string, Record<string, RoleConfig>> = {
     lcb:  { fx: 0.38, fy: 0.18, role: "def" },
     rcb:  { fx: 0.62, fy: 0.18, role: "def" },
     hold: { fx: 0.50, fy: 0.34, role: "hold" },
-    lw:   { fx: 0.08, fy: 0.50, role: "wide" },
-    rw:   { fx: 0.92, fy: 0.50, role: "wide" },
+    // Wingers start just inside our half: on the halfway line (fy .50) they sat
+    // exactly on top of the other team's wingers at kickoff and looked missing.
+    lw:   { fx: 0.08, fy: 0.43, role: "wide" },
+    rw:   { fx: 0.92, fy: 0.43, role: "wide" },
     am:   { fx: 0.50, fy: 0.58, role: "am" },
   },
 };

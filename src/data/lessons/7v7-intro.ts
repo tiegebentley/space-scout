@@ -32,12 +32,12 @@ export const SEVEN_V_SEVEN_LESSONS: Lesson[] = [
           attackDir: "right",
           question: "Tap each highlighted player to learn their new 7v7 job.",
           instruction: "Meet your team. Blue attacks toward the right.",
-          optimalNote: "Now you know the four kinds of players in a 2-3-1.",
+          optimalNote: "Now you know the job of all seven players in a 2-3-1.",
           explanation:
             "Every player in 7v7 has a home zone. The back two defend, the middle three connect, and the striker leads the attack. Knowing where you belong is the first step.",
           answer: {
             mode: "info",
-            objectIds: ["w-gk", "w-cb", "w-cm", "w-st"],
+            objectIds: ["w-gk", "w-cb", "w-cb2", "w-lm", "w-cm", "w-rm", "w-st"],
           },
           infoCards: {
             "w-gk": {
@@ -45,15 +45,27 @@ export const SEVEN_V_SEVEN_LESSONS: Lesson[] = [
               text: "Your last protector. Stays near the goal, uses hands inside the box, and talks loudly to the back two.",
             },
             "w-cb": {
-              title: "Defender / Fullback (#3)",
-              text: "One of your back two. Stops attackers and starts your attack with a calm pass. Stays behind the midfield.",
+              title: "Left Back (#3)",
+              text: "One of your back two, on the left. Stops attackers and starts your attack with a calm pass. Stays behind the midfield.",
+            },
+            "w-cb2": {
+              title: "Right Back (#2)",
+              text: "The other half of your back two, on the right. When one back steps up to the ball, the other drops and covers. Can run up the sideline when your team has the ball.",
+            },
+            "w-lm": {
+              title: "Left Wing (#11)",
+              text: "Stays wide on the left to stretch the field. Gets the ball in space, then dribbles at a defender, crosses it in, or passes inside. Runs back to help when you lose it.",
+            },
+            "w-rm": {
+              title: "Right Wing (#7)",
+              text: "Stays wide on the right to stretch the field. Gets the ball in space, then dribbles at a defender, crosses it in, or passes inside. Runs back to help when you lose it.",
             },
             "w-cm": {
               title: "Central Midfielder (#6)",
               text: "The engine in the middle. Helps defend AND attack. Always wants the ball to pass it forward.",
             },
             "w-st": {
-              title: "Striker (#10)",
+              title: "Forward / Striker (#10)",
               text: "Stays highest up the field. Hunts for goals and presses the other team's defenders.",
             },
           },
@@ -129,7 +141,9 @@ export const SEVEN_V_SEVEN_LESSONS: Lesson[] = [
               { id: "w-gk", type: "player", x: 70, y: 310, team: "home", label: "1" },
               { id: "w-cb", type: "player", x: 220, y: 220, team: "home", label: "3" },
               { id: "w-cb2", type: "player", x: 220, y: 400, team: "home", label: "2" },
+              { id: "w-lm", type: "player", x: 470, y: 110, team: "home", label: "11" },
               { id: "w-cm", type: "player", x: 450, y: 310, team: "home", label: "6" },
+              { id: "w-rm", type: "player", x: 470, y: 510, team: "home", label: "7" },
               { id: "w-st", type: "player", x: 800, y: 310, team: "home", label: "10" },
               { id: "a-gk", type: "player", x: 935, y: 310, team: "away", label: "1" },
             ],
