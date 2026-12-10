@@ -9,7 +9,7 @@ import { BackButton } from "@/components/ui/BackButton";
 import Link from "next/link";
 import { CategoryChips, CategoryTile, CategoryBlurb, useCategoryParam } from "@/components/ui/Categories";
 import { CourseCard } from "@/components/lessons/CourseCard";
-import { useCourseSettings, visibleCourses, visibleLessonIds } from "@/lib/courseSettings";
+import { statusOf, useCourseSettings, visibleCourses, visibleLessonIds } from "@/lib/courseSettings";
 import { COURSES, COURSE_CATEGORIES, isEditOfBuiltin } from "@/data/lessons";
 import { useGameStore } from "@/stores/gameStore";
 import { useAuth } from "@/lib/auth/AuthProvider";
@@ -71,7 +71,7 @@ function Learn() {
         {!group && <div className="grid grid-cols-2 gap-3 mb-8">
           {COURSE_CATEGORIES.map((g) => {
             const courses = visibleCourses(COURSES.filter((c) => c.category === g.id), courseSettings, role === "master");
-            const ids = courses.filter((c) => !c.comingSoon).flatMap((c) => visibleLessonIds(c, courseSettings, role === "master"));
+            const ids = courses.filter((c) => statusOf(c, courseSettings) === "live").flatMap((c) => visibleLessonIds(c, courseSettings, role === "master"));
             const done = ids.filter((id) => completed.includes(id) || completed.includes(`custom-of-${id}`)).length;
             return (
               <CategoryTile key={g.id} href={`/learn?cat=${g.id}`} icon={g.icon} title={g.title}

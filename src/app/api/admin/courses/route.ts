@@ -2,7 +2,7 @@
 //   GET  → { levels: { [courseId]: level }, hiddenLessons: string[] }   (admin-set only)
 //   POST → { courseId, level }        level null resets to the built-in level
 //        → { lessonId, hidden }       hide / show a lesson for players and coaches
-//        → { courseId, hidden }       hide / show a whole course
+//        → { courseId, status }       "live" | "coming-soon" | "hidden"
 // Stored as the published custom_lessons row "settings:courses" so every signed-in
 // user can read it (see src/lib/courseSettings.ts); only this route writes it.
 import { NextResponse } from "next/server";
@@ -21,10 +21,10 @@ async function masterId(): Promise<string | null> {
   return p?.role === "master" ? user.id : null;
 }
 
-async function current(): Promise<{ levels: Record<string, string>; hiddenLessons: string[]; hiddenCourses: string[] }> {
+async function current(): Promise<{ levels: Record<string, string>; hiddenLessons: string[]; hiddenCourses: string[]; courseStatus: Record<string, string> }> {
   const { data } = await getSupabaseAdmin().from("custom_lessons").select("data").eq("id", ID).maybeSingle();
-  const d = (data?.data ?? {}) as { levels?: Record<string, string>; hiddenLessons?: string[]; hiddenCourses?: string[] };
-  return { levels: d.levels ?? {}, hiddenLessons: Array.isArray(d.hiddenLessons) ? d.hiddenLessons : [], hiddenCourses: Array.isArray(d.hiddenCourses) ? d.hiddenCourses : [] };
+  const d = (data?.data ?? {}) as { levels?: Record<string, string>; hiddenLessons?: string[]; hiddenCourses?: string[]; courseStatus?: Record<string, string> };
+  return { levels: d.levels ?? {}, hiddenLessons: Array.isArray(d.hiddenLessons) ? d.hiddenLessons : [], hiddenCourses: Array.isArray(d.hiddenCourses) ? d.hiddenCourses : [], courseStatus: d.courseStatus ?? {} };
 }
 
 export async function GET() {
@@ -37,17 +37,20 @@ export async function POST(req: Request) {
   if (!uid) return NextResponse.json({ error: "Master only" }, { status: 403 });
   const body = await req.json().catch(() => ({}));
   const cur = await current();
-  const { courseId, level, lessonId, hidden } = body as { courseId?: string; level?: string | null; lessonId?: string; hidden?: boolean };
+  const { courseId, level, lessonId, hidden, status } = body as { courseId?: string; level?: string | null; lessonId?: string; hidden?: boolean; status?: string };
   if (lessonId !== undefined) {
     if (!COURSES.some((c) => c.lessonIds.includes(lessonId))) return NextResponse.json({ error: "Unknown lesson" }, { status: 400 });
     const set = new Set(cur.hiddenLessons);
     if (hidden) set.add(lessonId); else set.delete(lessonId);
     cur.hiddenLessons = [...set];
-  } else if (courseId !== undefined && hidden !== undefined) {
-    if (!COURSES.some((c) => c.id === courseId)) return NextResponse.json({ error: "Unknown course" }, { status: 400 });
-    const set = new Set(cur.hiddenCourses);
-    if (hidden) set.add(courseId); else set.delete(courseId);
-    cur.hiddenCourses = [...set];
+  } else if (courseId !== undefined && (status !== undefined || hidden !== undefined)) {
+    const c = COURSES.find((x) => x.id === courseId);
+    if (!c) return NextResponse.json({ error: "Unknown course" }, { status: 400 });
+    const st = status ?? (hidden ? "hidden" : "live");
+    if (!["live", "coming-soon", "hidden"].includes(st)) return NextResponse.json({ error: "Status must be live, coming-soon or hidden" }, { status: 400 });
+    cur.hiddenCourses = cur.hiddenCourses.filter((x) => x !== courseId); // status replaces the older hidden list
+    const builtIn = c.comingSoon ? "coming-soon" : "live";
+    if (st === builtIn) delete cur.courseStatus[courseId]; else cur.courseStatus[courseId] = st;
   } else {
     if (!courseId || !COURSES.some((c) => c.id === courseId)) return NextResponse.json({ error: "Unknown course" }, { status: 400 });
     if (level !== null && !LEVELS.includes(String(level))) return NextResponse.json({ error: "Level must be beginner, intermediate or advanced" }, { status: 400 });

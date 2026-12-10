@@ -6,8 +6,8 @@ import { BackButton } from "@/components/ui/BackButton";
 import { use, useState } from "react";
 import Link from "next/link";
 import { clsx } from "clsx";
-import { COURSE_LEVELS, levelOf, normalizeSettings, setCourseSettingsCache, useCourseSettings, type CourseLevel } from "@/lib/courseSettings";
-import { COURSES, COURSE_CATEGORIES, LESSONS, resolveLesson, editedIdFor, canAccessCourse } from "@/data/lessons";
+import { COURSE_LEVELS, COURSE_STATUSES, levelOf, normalizeSettings, setCourseSettingsCache, statusOf, useCourseSettings, type CourseLevel } from "@/lib/courseSettings";
+import { COURSES, COURSE_CATEGORIES, LESSONS, resolveLesson, editedIdFor } from "@/data/lessons";
 import { useGameStore } from "@/stores/gameStore";
 import { useAuth } from "@/lib/auth/AuthProvider";
 
@@ -50,7 +50,7 @@ export default function CoursePage({ params }: { params: Promise<{ courseId: str
   // Coming-soon courses are locked for coaches & players (the card isn't even
   // clickable for them); the master can still preview to author/manage. This
   // guards direct-URL access.
-  if (course.comingSoon && !can("course:edit")) {
+  if (statusOf(course, settings) === "coming-soon" && !isMaster) {
     return (
       <main className="flex-1 flex flex-col items-center justify-center p-6 text-center">
         <span className="text-4xl mb-3">{course.icon}</span>
@@ -63,10 +63,11 @@ export default function CoursePage({ params }: { params: Promise<{ courseId: str
   }
 
   // Hidden by the admin: players and coaches get the locked screen below too.
-  const courseHidden = settings.hiddenCourses.includes(course.id);
+  const status = statusOf(course, settings);
+  const courseHidden = status === "hidden";
   // Access gate (direct-URL guard): only the 5v5 Pilot is open to non-admins
   // right now. Non-master users hitting any other course URL get a locked screen.
-  if (!canAccessCourse(course.id, isMaster) || (courseHidden && !isMaster)) {
+  if (courseHidden && !isMaster) {
     return (
       <main className="flex-1 flex flex-col items-center justify-center p-6 text-center">
         <span className="text-4xl mb-3">🔒</span>
@@ -98,12 +99,16 @@ export default function CoursePage({ params }: { params: Promise<{ courseId: str
         <p className="text-sm font-semibold text-[#5d6f63] mb-5">{course.description}</p>
         {isMaster && (
           <div className="-mt-3 mb-4 flex items-center gap-2 flex-wrap">
-            <button onClick={() => saveSetting("course", { courseId: course.id, hidden: !courseHidden })} disabled={busy === "course"}
-              className={clsx("rounded-lg border text-[11px] font-extrabold px-2.5 py-1.5 cursor-pointer disabled:opacity-50",
-                courseHidden ? "bg-[#fff3e0] border-[#f0b657] text-[#8a5a00]" : "bg-white border-[rgba(20,60,35,.15)] text-[#5d6f63]")}>
-              {courseHidden ? "Course hidden · Show course" : "Hide course"}
-            </button>
-            <p className="flex-1 min-w-[180px] text-[11px] font-bold text-[#5d6f63]">Only you see the level picker and Hide buttons. Hidden courses and lessons don&apos;t show for players or coaches.</p>
+            <div role="group" aria-label="Course status" className="inline-flex rounded-lg border border-[rgba(20,60,35,.15)] bg-white overflow-hidden">
+              {COURSE_STATUSES.map((st) => (
+                <button key={st.id} onClick={() => status !== st.id && saveSetting("course", { courseId: course.id, status: st.id })} disabled={busy === "course"} aria-pressed={status === st.id}
+                  className={clsx("text-[11px] font-extrabold px-2.5 py-1.5 cursor-pointer disabled:opacity-50",
+                    status === st.id ? (st.id === "live" ? "bg-[#2B8A4E] text-white" : st.id === "hidden" ? "bg-[#f0b657] text-[#3a2e00]" : "bg-[#5d6f63] text-white") : "text-[#5d6f63]")}>
+                  {st.label}
+                </button>
+              ))}
+            </div>
+            <p className="flex-1 min-w-[180px] text-[11px] font-bold text-[#5d6f63]">Only you see these controls. Players and coaches can open Live courses only; Coming soon shows greyed out; Hidden doesn&apos;t show at all.</p>
           </div>
         )}
         {saveErr && <p className="mb-3 rounded-lg bg-[#fff3e0] border border-[#f0b657] text-[#8a5a00] text-xs font-bold px-3 py-2">{saveErr}</p>}

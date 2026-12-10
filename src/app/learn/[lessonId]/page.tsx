@@ -2,10 +2,10 @@
 import { use, Suspense } from "react";
 import Link from "next/link";
 import { LessonPlayer } from "@/components/lessons/LessonPlayer";
-import { resolveLesson, canAccessLesson, COURSES } from "@/data/lessons";
+import { resolveLesson, COURSES } from "@/data/lessons";
 import { useGameStore } from "@/stores/gameStore";
 import { useAuth } from "@/lib/auth/AuthProvider";
-import { useCourseSettings } from "@/lib/courseSettings";
+import { lessonOpenFor, useCourseSettings } from "@/lib/courseSettings";
 
 // Next 16: params is a Promise. In a client component we unwrap it with use().
 export default function LessonPage({ params }: { params: Promise<{ lessonId: string }> }) {
@@ -13,17 +13,14 @@ export default function LessonPage({ params }: { params: Promise<{ lessonId: str
   const customLessons = useGameStore((s) => s.customLessons) ?? [];
   const { role } = useAuth();
   const isMaster = role === "master";
-  const { hiddenLessons, hiddenCourses } = useCourseSettings();
-  const baseId = lessonId.replace(/^custom-of-/, "");
-  const inHiddenCourse = COURSES.some((c) => hiddenCourses.includes(c.id) && c.lessonIds.includes(baseId))
-    && !COURSES.some((c) => !hiddenCourses.includes(c.id) && c.lessonIds.includes(baseId)); // still open via another course
-  const hiddenForYou = !isMaster && (hiddenLessons.includes(baseId) || inHiddenCourse);
+  const courseSettings = useCourseSettings();
+  const hiddenForYou = !lessonOpenFor(lessonId, COURSES, courseSettings, isMaster);
   // Active version: a saved in-app edit of a built-in wins over the shipped one.
   const lesson = resolveLesson(lessonId, customLessons);
 
   // Access gate (direct-URL guard): lessons inside a locked course are blocked
   // for non-admins. Only the 5v5 Pilot's lessons are open to everyone for now.
-  if (lesson && (hiddenForYou || !canAccessLesson(lessonId, isMaster))) {
+  if (lesson && hiddenForYou) {
     return (
       <main className="flex-1 flex flex-col items-center justify-center p-6 text-center">
         <span className="text-4xl mb-3">🔒</span>

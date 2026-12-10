@@ -414,7 +414,7 @@ Manage, switch or cancel it the same way as any plan: **Manage billing** on the 
 Open the course from **Learn**. As the program admin you'll see two extra controls that nobody else sees:
 - **Level:** tap the level next to the course title and pick **Beginner**, **Intermediate** or **Advanced**.
 - **Hide:** tap **Hide** next to a lesson to hide it from players and coaches. Tap **Show** to bring it back.
-- **Hide course:** tap **Hide course** under the course description to hide the whole course. It disappears from Learn for players and coaches. Tap it again to show it.
+- **Status:** under the course description, pick **Live** (anyone can open it), **Coming soon** (shows greyed out and can't be opened) or **Hidden** (doesn't show for players or coaches at all).
 
 Hidden courses and lessons disappear for everyone else, can't be opened from a link, and don't count toward course progress. You still see them, marked **Hidden**.`,
   },
