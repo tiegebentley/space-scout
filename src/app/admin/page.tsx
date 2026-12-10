@@ -135,10 +135,11 @@ export default function AdminPage() {
     <main className="flex-1 flex flex-col items-center p-4">
       <div className="w-full max-w-2xl">
         <BackButton href="/" label="Home" />
-        <div className="flex items-center justify-between gap-3 mt-2 mb-1">
-          <h1 className="font-[Fredoka] font-bold text-3xl text-[#16241c]">Manage Users</h1>
-          <Link href="/admin/support" className="ml-auto shrink-0 rounded-xl bg-[#16241c] text-white text-sm font-extrabold px-4 py-2">Support</Link>
+        <div className="flex flex-wrap items-center justify-between gap-2 mt-2 mb-1">
+          <h1 className="font-[Fredoka] font-bold text-3xl text-[#16241c] w-full sm:w-auto">Manage Users</h1>
+          <Link href="/admin/support" className="sm:ml-auto shrink-0 rounded-xl bg-[#16241c] text-white text-sm font-extrabold px-4 py-2">Support</Link>
           <Link href="/admin/feedback" className="shrink-0 rounded-xl bg-white border-2 border-[#e5ece3] text-[#16241c] text-sm font-extrabold px-4 py-2">Feedback</Link>
+          <Link href="/admin/courses" className="shrink-0 rounded-xl bg-white border-2 border-[#e5ece3] text-[#16241c] text-sm font-extrabold px-4 py-2">Courses</Link>
           {!adding && (
             <button onClick={() => { setAdding(true); setOpenId(null); }} className="shrink-0 rounded-xl bg-[#2E6FE0] text-white text-sm font-extrabold px-4 py-2 cursor-pointer">+ Add user</button>
           )}

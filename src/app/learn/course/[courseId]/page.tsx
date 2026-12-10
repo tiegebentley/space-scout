@@ -6,6 +6,7 @@ import { BackButton } from "@/components/ui/BackButton";
 import { use } from "react";
 import Link from "next/link";
 import { clsx } from "clsx";
+import { levelOf, useCourseLevels } from "@/lib/courseSettings";
 import { COURSES, COURSE_CATEGORIES, LESSONS, resolveLesson, editedIdFor, canAccessCourse } from "@/data/lessons";
 import { useGameStore } from "@/stores/gameStore";
 import { useAuth } from "@/lib/auth/AuthProvider";
@@ -17,6 +18,7 @@ const LEVEL_STYLES: Record<string, string> = {
 };
 
 export default function CoursePage({ params }: { params: Promise<{ courseId: string }> }) {
+  const levels = useCourseLevels();
   const { courseId } = use(params);
   const completed = useGameStore((s) => s.progress.completedLessons) ?? [];
   const customLessons = useGameStore((s) => s.customLessons) ?? [];
@@ -69,7 +71,7 @@ export default function CoursePage({ params }: { params: Promise<{ courseId: str
         <div className="flex items-center gap-2 mt-2 mb-1">
           <span className="text-2xl">{course.icon}</span>
           <h1 className="font-[Fredoka] font-bold text-2xl text-[#16241c]">{course.title}</h1>
-          <span className={clsx("text-[10px] font-extrabold uppercase tracking-wide", LEVEL_STYLES[course.level])}>{course.level}</span>
+          <span className={clsx("text-[10px] font-extrabold uppercase tracking-wide", LEVEL_STYLES[levelOf(course, levels)])}>{levelOf(course, levels)}</span>
         </div>
         <p className="text-sm font-semibold text-[#5d6f63] mb-5">{course.description}</p>
 

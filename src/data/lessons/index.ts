@@ -271,7 +271,7 @@ export const COURSES: Course[] = [
     category: "7v7",
     title: "7v7 Intro",
     icon: "🟦",
-    level: "intermediate",
+    level: "beginner",
     description:
       "Step up to 7v7! Eight lessons on the bigger game: the build-out line, the 2-3-1 shape, the back two, the midfield three, width from the fullbacks, wide overloads, pressing as a unit, and transition — what all seven do the instant the ball changes hands.",
     lessonIds: [

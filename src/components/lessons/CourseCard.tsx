@@ -4,6 +4,7 @@ import Link from "next/link";
 import { clsx } from "clsx";
 import { LESSONS, canAccessCourse } from "@/data/lessons";
 import type { Course } from "@/types/lessons";
+import { levelOf, useCourseLevels } from "@/lib/courseSettings";
 
 const LEVEL_BADGE: Record<string, string> = {
   beginner: "bg-[#2B8A4E] text-white",
@@ -11,7 +12,9 @@ const LEVEL_BADGE: Record<string, string> = {
   advanced: "bg-[#E0463B] text-white",
 };
 
-export function CourseCard({ course, completed, isMaster }: { course: Course; completed: string[]; isMaster: boolean }) {
+export function CourseCard({ course: base, completed, isMaster }: { course: Course; completed: string[]; isMaster: boolean }) {
+  const levels = useCourseLevels();
+  const course = { ...base, level: levelOf(base, levels) };
   const builtIds = course.lessonIds.filter((id) => id in LESSONS);
   const doneCount = builtIds.filter((id) => completed.includes(id) || completed.includes(`custom-of-${id}`)).length;
   const total = course.lessonIds.length;

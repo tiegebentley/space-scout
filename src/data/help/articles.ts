@@ -408,7 +408,12 @@ Manage, switch or cancel it the same way as any plan: **Manage billing** on the 
 - **Change a role:** tap **Master**, **Coach** or **Player** on their row.
 - **Approve a coach:** people who signed up as coaches show **Wants coach access**. Change their role to **Coach**.
 - **Teams:** pick a team in the team filter to see who's on it, add people with **Add someone**, or tap **Remove from team**.
-- **Edit:** tap **Edit** on a row to change their name, email or teams, extend their trial, give free access, send a password reset, or remove them.`,
+- **Edit:** tap **Edit** on a row to change their name, email or teams, extend their trial, give free access, send a password reset, or remove them.
+
+## Change a course's level
+1. Open **Manage Users** and tap **Courses** at the top.
+2. Tap **Beginner**, **Intermediate** or **Advanced** next to the course.
+3. It saves straight away, and everyone sees the new tag on the course card.`,
   },
 
   // ─────────────────────────────── Learn ───────────────────────────────

@@ -17,7 +17,7 @@ async function uid(): Promise<string | null> {
 // ── custom lessons ──────────────────────────────────────────────────────────
 export async function fetchLessons(): Promise<{ lesson: Lesson; isPublished: boolean }[]> {
   const sb = getSupabaseBrowser();
-  const { data, error } = await sb.from("custom_lessons").select("data, is_published");
+  const { data, error } = await sb.from("custom_lessons").select("id, data, is_published").not("id", "like", "settings:%");
   if (error) { console.warn("[sync] fetchLessons", error.message); return []; }
   return ((data ?? []) as { data: Lesson; is_published: boolean }[])
     .map((r) => ({ lesson: r.data, isPublished: !!r.is_published }));
