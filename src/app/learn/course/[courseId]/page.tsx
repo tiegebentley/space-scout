@@ -62,9 +62,11 @@ export default function CoursePage({ params }: { params: Promise<{ courseId: str
     );
   }
 
+  // Hidden by the admin: players and coaches get the locked screen below too.
+  const courseHidden = settings.hiddenCourses.includes(course.id);
   // Access gate (direct-URL guard): only the 5v5 Pilot is open to non-admins
   // right now. Non-master users hitting any other course URL get a locked screen.
-  if (!canAccessCourse(course.id, isMaster)) {
+  if (!canAccessCourse(course.id, isMaster) || (courseHidden && !isMaster)) {
     return (
       <main className="flex-1 flex flex-col items-center justify-center p-6 text-center">
         <span className="text-4xl mb-3">🔒</span>
@@ -94,7 +96,16 @@ export default function CoursePage({ params }: { params: Promise<{ courseId: str
           )}
         </div>
         <p className="text-sm font-semibold text-[#5d6f63] mb-5">{course.description}</p>
-        {isMaster && <p className="-mt-3 mb-4 text-[11px] font-bold text-[#5d6f63]">Only you see the level picker and the Hide buttons. Hidden lessons don&apos;t show for players or coaches.</p>}
+        {isMaster && (
+          <div className="-mt-3 mb-4 flex items-center gap-2 flex-wrap">
+            <button onClick={() => saveSetting("course", { courseId: course.id, hidden: !courseHidden })} disabled={busy === "course"}
+              className={clsx("rounded-lg border text-[11px] font-extrabold px-2.5 py-1.5 cursor-pointer disabled:opacity-50",
+                courseHidden ? "bg-[#fff3e0] border-[#f0b657] text-[#8a5a00]" : "bg-white border-[rgba(20,60,35,.15)] text-[#5d6f63]")}>
+              {courseHidden ? "Course hidden · Show course" : "Hide course"}
+            </button>
+            <p className="flex-1 min-w-[180px] text-[11px] font-bold text-[#5d6f63]">Only you see the level picker and Hide buttons. Hidden courses and lessons don&apos;t show for players or coaches.</p>
+          </div>
+        )}
         {saveErr && <p className="mb-3 rounded-lg bg-[#fff3e0] border border-[#f0b657] text-[#8a5a00] text-xs font-bold px-3 py-2">{saveErr}</p>}
 
         <div className="flex flex-col gap-2">

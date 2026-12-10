@@ -2,6 +2,7 @@
 //   GET  → { levels: { [courseId]: level }, hiddenLessons: string[] }   (admin-set only)
 //   POST → { courseId, level }        level null resets to the built-in level
 //        → { lessonId, hidden }       hide / show a lesson for players and coaches
+//        → { courseId, hidden }       hide / show a whole course
 // Stored as the published custom_lessons row "settings:courses" so every signed-in
 // user can read it (see src/lib/courseSettings.ts); only this route writes it.
 import { NextResponse } from "next/server";
@@ -20,10 +21,10 @@ async function masterId(): Promise<string | null> {
   return p?.role === "master" ? user.id : null;
 }
 
-async function current(): Promise<{ levels: Record<string, string>; hiddenLessons: string[] }> {
+async function current(): Promise<{ levels: Record<string, string>; hiddenLessons: string[]; hiddenCourses: string[] }> {
   const { data } = await getSupabaseAdmin().from("custom_lessons").select("data").eq("id", ID).maybeSingle();
-  const d = (data?.data ?? {}) as { levels?: Record<string, string>; hiddenLessons?: string[] };
-  return { levels: d.levels ?? {}, hiddenLessons: Array.isArray(d.hiddenLessons) ? d.hiddenLessons : [] };
+  const d = (data?.data ?? {}) as { levels?: Record<string, string>; hiddenLessons?: string[]; hiddenCourses?: string[] };
+  return { levels: d.levels ?? {}, hiddenLessons: Array.isArray(d.hiddenLessons) ? d.hiddenLessons : [], hiddenCourses: Array.isArray(d.hiddenCourses) ? d.hiddenCourses : [] };
 }
 
 export async function GET() {
@@ -42,6 +43,11 @@ export async function POST(req: Request) {
     const set = new Set(cur.hiddenLessons);
     if (hidden) set.add(lessonId); else set.delete(lessonId);
     cur.hiddenLessons = [...set];
+  } else if (courseId !== undefined && hidden !== undefined) {
+    if (!COURSES.some((c) => c.id === courseId)) return NextResponse.json({ error: "Unknown course" }, { status: 400 });
+    const set = new Set(cur.hiddenCourses);
+    if (hidden) set.add(courseId); else set.delete(courseId);
+    cur.hiddenCourses = [...set];
   } else {
     if (!courseId || !COURSES.some((c) => c.id === courseId)) return NextResponse.json({ error: "Unknown course" }, { status: 400 });
     if (level !== null && !LEVELS.includes(String(level))) return NextResponse.json({ error: "Level must be beginner, intermediate or advanced" }, { status: 400 });

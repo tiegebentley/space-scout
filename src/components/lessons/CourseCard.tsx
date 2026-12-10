@@ -15,6 +15,7 @@ const LEVEL_BADGE: Record<string, string> = {
 export function CourseCard({ course: base, completed, isMaster }: { course: Course; completed: string[]; isMaster: boolean }) {
   const settings = useCourseSettings();
   const course = { ...base, level: levelOf(base, settings.levels), lessonIds: visibleLessonIds(base, settings, isMaster) };
+  const courseHidden = isMaster && settings.hiddenCourses.includes(base.id);
   const builtIds = course.lessonIds.filter((id) => id in LESSONS);
   const doneCount = builtIds.filter((id) => completed.includes(id) || completed.includes(`custom-of-${id}`)).length;
   const total = course.lessonIds.length;
@@ -67,7 +68,8 @@ export function CourseCard({ course: base, completed, isMaster }: { course: Cour
 
   return (
     <Link key={course.id} href={`/learn/course/${course.id}`} className="block">
-      <div className="h-full min-h-[176px] flex flex-col gap-2 rounded-2xl bg-white border-2 border-[rgba(20,60,35,.1)] shadow-sm p-4 hover:border-[#2E6FE0] hover:-translate-y-0.5 transition-all cursor-pointer">
+      <div className={clsx("relative h-full min-h-[176px] flex flex-col gap-2 rounded-2xl bg-white border-2 border-[rgba(20,60,35,.1)] shadow-sm p-4 hover:border-[#2E6FE0] hover:-translate-y-0.5 transition-all cursor-pointer", courseHidden && "opacity-60")}>
+        {courseHidden && <span title="Players and coaches don't see this course" className="absolute top-2.5 right-2.5 text-[9px] font-extrabold uppercase tracking-wide px-2 py-0.5 rounded bg-[#fff3e0] text-[#8a5a00]">Hidden</span>}
         <span className="text-3xl leading-none">{course.icon}</span>
         <h3 className="font-[Fredoka] font-semibold text-base text-[#16241c] leading-tight">{course.title}</h3>
         <span className={clsx("self-start text-[9px] font-extrabold uppercase tracking-wide px-2 py-0.5 rounded", LEVEL_BADGE[course.level])}>

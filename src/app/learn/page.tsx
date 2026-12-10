@@ -9,7 +9,7 @@ import { BackButton } from "@/components/ui/BackButton";
 import Link from "next/link";
 import { CategoryChips, CategoryTile, CategoryBlurb, useCategoryParam } from "@/components/ui/Categories";
 import { CourseCard } from "@/components/lessons/CourseCard";
-import { useCourseSettings, visibleLessonIds } from "@/lib/courseSettings";
+import { useCourseSettings, visibleCourses, visibleLessonIds } from "@/lib/courseSettings";
 import { COURSES, COURSE_CATEGORIES, isEditOfBuiltin } from "@/data/lessons";
 import { useGameStore } from "@/stores/gameStore";
 import { useAuth } from "@/lib/auth/AuthProvider";
@@ -42,7 +42,7 @@ function Learn() {
         <CategoryChips label="Course categories" items={COURSE_CATEGORIES.map((c) => [c.id, c.title])} value={cat} onPick={pickCat} />
 
         {group && (() => {
-          const courses = COURSES.filter((c) => c.category === group.id);
+          const courses = visibleCourses(COURSES.filter((c) => c.category === group.id), courseSettings, role === "master");
           const extra = ownLessons.filter((l) => l.learnCategory === group.id);
           return (
             <section className="mb-8">
@@ -70,7 +70,7 @@ function Learn() {
         {/* All: the category tiles. Tapping one picks its chip. */}
         {!group && <div className="grid grid-cols-2 gap-3 mb-8">
           {COURSE_CATEGORIES.map((g) => {
-            const courses = COURSES.filter((c) => c.category === g.id);
+            const courses = visibleCourses(COURSES.filter((c) => c.category === g.id), courseSettings, role === "master");
             const ids = courses.filter((c) => !c.comingSoon).flatMap((c) => visibleLessonIds(c, courseSettings, role === "master"));
             const done = ids.filter((id) => completed.includes(id) || completed.includes(`custom-of-${id}`)).length;
             return (
