@@ -10,6 +10,12 @@ export const SEVEN_V_SEVEN_LESSONS: Lesson[] = [
     category: "positioning",
     steps: [
       {
+        kind: "video",
+        title: "Watch first",
+        src: "builtin/7v7-welcome.mp4",
+        poster: "builtin/7v7-welcome.jpg",
+      },
+      {
         kind: "explain",
         title: "More Players, More Jobs",
         body:
