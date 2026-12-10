@@ -410,15 +410,12 @@ Manage, switch or cancel it the same way as any plan: **Manage billing** on the 
 - **Teams:** pick a team in the team filter to see who's on it, add people with **Add someone**, or tap **Remove from team**.
 - **Edit:** tap **Edit** on a row to change their name, email or teams, extend their trial, give free access, send a password reset, or remove them.
 
-## Change a course's level
-1. Open **Manage Users** and tap **Courses** at the top.
-2. Tap **Beginner**, **Intermediate** or **Advanced** next to the course.
-3. It saves straight away, and everyone sees the new tag on the course card.
+## Change a course's level or hide lessons
+Open the course from **Learn**. As the program admin you'll see two extra controls that nobody else sees:
+- **Level:** tap the level next to the course title and pick **Beginner**, **Intermediate** or **Advanced**.
+- **Hide:** tap **Hide** next to a lesson to hide it from players and coaches. Tap **Show** to bring it back.
 
-## Hide a lesson from players and coaches
-Open the course and tap **Hide** next to the lesson (tap **Show** to bring it back). You can also do it from **Manage Users → Courses → Lessons**. The level picker next to the course title changes the course's level.
-
-Hidden lessons disappear from the course for players and coaches, can't be opened from a link, and don't count toward course progress. You still see them, marked **Hidden**.`,
+Hidden lessons disappear from the course for everyone else, can't be opened from a link, and don't count toward course progress. You still see them, marked **Hidden**.`,
   },
 
   // ─────────────────────────────── Learn ───────────────────────────────

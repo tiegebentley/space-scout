@@ -1,4 +1,4 @@
-// Master-only course settings.
+// Master-only course settings (used by the level picker and Hide buttons on the course page).
 //   GET  → { levels: { [courseId]: level }, hiddenLessons: string[] }   (admin-set only)
 //   POST → { courseId, level }        level null resets to the built-in level
 //        → { lessonId, hidden }       hide / show a lesson for players and coaches
