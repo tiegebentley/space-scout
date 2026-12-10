@@ -593,7 +593,17 @@ function AuthorEditor() {
     next.splice(to, 0, step);
     commit(next); setIdx(to); setSelectedId(null);
   };
-  const addScenario = (kind: StepKind = "instructional") => { const next = [...scenarios, blankScenario(kind)]; commit(next); setIdx(next.length - 1); setSelectedId(null); };
+  // A 7v7 lesson (its Learn category, or any step already on a 7v7 board or game)
+  // gets new steps set up for 7v7: 7v7 board, 7v7 game with the build-out lines on.
+  const is7v7Lesson = learnCat === "7v7" || scenarios.some((s) => s.boardFormat?.startsWith("7v7") || ((s.stepKind === "game" || s.stepKind === "scenario") && s.format === "7v7"));
+  const addScenario = (kind: StepKind = "instructional") => {
+    const d = blankScenario(kind);
+    if (is7v7Lesson) {
+      d.boardFormat = "7v7-2-3-1"; d.format = "7v7";
+      if (kind === "game" || kind === "scenario") { d.buildoutLines = true; if (kind === "game") { d.offside = true; d.liveTitle = "Now play a 7v7 game"; } }
+    }
+    const next = [...scenarios, d]; commit(next); setIdx(next.length - 1); setSelectedId(null);
+  };
   const setStepKind = (kind: StepKind) => patch({ stepKind: kind });
   // Apply a saved zone-rule preset (built-in or custom) to this step's boundaries.
   const applyPreset = (presetId: string) => {

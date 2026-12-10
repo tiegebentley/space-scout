@@ -52,10 +52,10 @@ export const BUILD_OUT_LINE_LESSON: Lesson = {
           objects: [
             { id: "gk", type: "player", x: 45, y: 310, team: "home", label: "1" },
             { id: "lcb", type: "player", x: 150, y: 200, team: "home", label: "3" },
-            { id: "rcb", type: "player", x: 150, y: 420, team: "home", label: "4" },
-            { id: "r9", type: "player", x: 365, y: 300, team: "away", label: "9" },
-            { id: "r7", type: "player", x: 375, y: 130, team: "away", label: "7" },
-            { id: "r11", type: "player", x: 375, y: 490, team: "away", label: "11" },
+            { id: "rcb", type: "player", x: 150, y: 420, team: "home", label: "2" },
+            { id: "r9", type: "player", x: 365, y: 300, team: "away", label: "10" },
+            { id: "r7", type: "player", x: 375, y: 130, team: "away", label: "11" },
+            { id: "r11", type: "player", x: 375, y: 490, team: "away", label: "7" },
             { id: "ball", type: "ball", x: 70, y: 310 },
           ],
         },
@@ -71,8 +71,8 @@ export const BUILD_OUT_LINE_LESSON: Lesson = {
         youAre: "home",
         attackDir: "right",
         buildoutLines: true,
-        question: "Goal kick. Your two defenders are standing too close together. Drag #3 and #4 out WIDE so the keeper has an easy pass.",
-        instruction: "Drag #3 toward the left touchline and #4 toward the right, both still on your side of the line.",
+        question: "Goal kick. Your two defenders are standing too close together. Drag #3 and #2 out WIDE so the keeper has an easy pass.",
+        instruction: "Drag #3 toward the left touchline and #2 toward the right, both still on your side of the line.",
         optimalNote: "Wide and deep: two safe passes for the keeper, far from the red players.",
         explanation:
           "When the defenders split wide, the keeper has two easy passes and the reds can't cover both. Stay behind (on your side of) the build-out line so you have time to take a good first touch before they arrive.",
@@ -91,11 +91,11 @@ export const BUILD_OUT_LINE_LESSON: Lesson = {
           objects: [
             { id: "gk", type: "player", x: 45, y: 310, team: "home", label: "1" },
             { id: "lcb", type: "player", x: 160, y: 270, team: "home", label: "3" },
-            { id: "rcb", type: "player", x: 160, y: 350, team: "home", label: "4" },
+            { id: "rcb", type: "player", x: 160, y: 350, team: "home", label: "2" },
             { id: "h6", type: "player", x: 260, y: 310, team: "home", label: "6" },
-            { id: "r9", type: "player", x: 365, y: 310, team: "away", label: "9" },
-            { id: "r7", type: "player", x: 380, y: 150, team: "away", label: "7" },
-            { id: "r11", type: "player", x: 380, y: 470, team: "away", label: "11" },
+            { id: "r9", type: "player", x: 365, y: 310, team: "away", label: "10" },
+            { id: "r7", type: "player", x: 380, y: 150, team: "away", label: "11" },
+            { id: "r11", type: "player", x: 380, y: 470, team: "away", label: "7" },
             { id: "ball", type: "ball", x: 70, y: 310 },
           ],
         },
@@ -111,14 +111,14 @@ export const BUILD_OUT_LINE_LESSON: Lesson = {
         youAre: "home",
         attackDir: "right",
         buildoutLines: true,
-        question: "You're the keeper with the ball. The reds are behind the line and #4 is wide and open. What do you do?",
-        optimalNote: "Roll it to the open #4 and let them play forward.",
+        question: "You're the keeper with the ball. The reds are behind the line and #2 is wide and open. What do you do?",
+        optimalNote: "Roll it to the open #2 and let them play forward.",
         explanation:
           "This is playing out of the back. A short, simple pass to the open defender keeps the ball for your team. Punting isn't allowed in 7v7, and waiting only lets the reds get organised.",
         nudge: "Which choice keeps the ball for your team?",
         answer: { mode: "choice", objectId: null },
         choices: [
-          { text: "Roll or pass it to the open #4", correct: true },
+          { text: "Roll or pass it to the open #2", correct: true },
           { text: "Punt it as far up the field as you can", correct: false },
           { text: "Hold it and wait for the reds to come closer", correct: false },
         ],
@@ -126,11 +126,11 @@ export const BUILD_OUT_LINE_LESSON: Lesson = {
           objects: [
             { id: "gk", type: "player", x: 45, y: 310, team: "home", label: "1" },
             { id: "lcb", type: "player", x: 140, y: 80, team: "home", label: "3" },
-            { id: "rcb", type: "player", x: 140, y: 545, team: "home", label: "4" },
+            { id: "rcb", type: "player", x: 140, y: 545, team: "home", label: "2" },
             { id: "h6", type: "player", x: 270, y: 300, team: "home", label: "6" },
-            { id: "r9", type: "player", x: 360, y: 330, team: "away", label: "9" },
-            { id: "r7", type: "player", x: 380, y: 140, team: "away", label: "7" },
-            { id: "r11", type: "player", x: 395, y: 410, team: "away", label: "11" },
+            { id: "r9", type: "player", x: 360, y: 330, team: "away", label: "10" },
+            { id: "r7", type: "player", x: 380, y: 140, team: "away", label: "11" },
+            { id: "r11", type: "player", x: 395, y: 410, team: "away", label: "7" },
             { id: "ball", type: "ball", x: 70, y: 310 },
             { id: "pass", type: "arrow", x: 70, y: 310, x1: 70, y1: 330, x2: 130, y2: 525, color: "#FFD166", style: "pass" },
           ],
@@ -147,11 +147,11 @@ export const BUILD_OUT_LINE_LESSON: Lesson = {
         youAre: "home",
         attackDir: "right",
         buildoutLines: true,
-        question: "Your #9 is past halfway but hasn't crossed THEIR build-out line. Can she be offside?",
+        question: "Your #10 is past halfway but hasn't crossed THEIR build-out line. Can she be offside?",
         optimalNote: "No. In 7v7, offside is only called past the build-out line.",
         explanation:
-          "The build-out line has a second job: in 7v7, a player can only be offside between the other team's build-out line and their goal line. Between halfway and that line, you can't be offside, so the #9 can wait there for the pass.",
-        nudge: "Look at which line the #9 hasn't crossed yet.",
+          "The build-out line has a second job: in 7v7, a player can only be offside between the other team's build-out line and their goal line. Between halfway and that line, you can't be offside, so the #10 can wait there for the pass.",
+        nudge: "Look at which line the #10 hasn't crossed yet.",
         answer: { mode: "choice", objectId: null },
         choices: [
           { text: "No, offside only starts past the build-out line", correct: true },
@@ -160,10 +160,10 @@ export const BUILD_OUT_LINE_LESSON: Lesson = {
         ],
         board: {
           objects: [
-            { id: "h9", type: "player", x: 600, y: 300, team: "home", label: "9" },
+            { id: "h9", type: "player", x: 600, y: 300, team: "home", label: "10" },
             { id: "h6", type: "player", x: 430, y: 380, team: "home", label: "6" },
-            { id: "rcb", type: "player", x: 690, y: 240, team: "away", label: "4" },
-            { id: "rlb", type: "player", x: 700, y: 420, team: "away", label: "3" },
+            { id: "rcb", type: "player", x: 690, y: 240, team: "away", label: "3" },
+            { id: "rlb", type: "player", x: 700, y: 420, team: "away", label: "2" },
             { id: "rgk", type: "player", x: 950, y: 310, team: "away", label: "1" },
             { id: "ball", type: "ball", x: 450, y: 380 },
           ],
@@ -174,7 +174,7 @@ export const BUILD_OUT_LINE_LESSON: Lesson = {
       kind: "live-scenario",
       title: "Get wide for the goal kick — live",
       body:
-        "Our goal kick. The reds have to wait behind the build-out line. You're the #4: run out WIDE into the highlighted area on your side of the line. The keeper won't take the kick until you're there. Receive the ball in the area 3 times.",
+        "Our goal kick. The reds have to wait behind the build-out line. You're the #2: run out WIDE into the highlighted area on your side of the line. The keeper won't take the kick until you're there. Receive the ball in the area 3 times.",
       matchConfig: {
         format: "7v7",
         userRole: "rcb",
@@ -183,10 +183,10 @@ export const BUILD_OUT_LINE_LESSON: Lesson = {
         buildoutLines: true,
         zoneRules: [],
       },
-      // Rep-based: each rep opens on our goal kick and waits until the #4 steps
+      // Rep-based: each rep opens on our goal kick and waits until the #2 steps
       // into the wide zone (between our goal line and the build-out line).
       scenarioSetup: { forcedRestart: "goalkick", restartTeam: "us", restartX: 450, restartY: 600, repSeconds: 12, restartDelaySec: 10, startTrigger: "enter-zone" },
-      objective: { type: "receiveInZone", label: "#4 receives wide", role: "rcb", zone: WIDE_RIGHT_ZONE, target: 3 },
+      objective: { type: "receiveInZone", label: "#2 receives wide", role: "rcb", zone: WIDE_RIGHT_ZONE, target: 3 },
     },
     {
       kind: "play",

@@ -88,15 +88,15 @@ export const DEFAULT_USER_ROLE: Record<string, string> = {
 
 // Jersey numbers by role key
 export const JERSEY_NUMBERS: Record<string, number> = {
-  gk: 1, hold: 6, lw: 11, rw: 7, fwd: 10, am: 10, lcb: 5, rcb: 4, lcm: 8, rcm: 10,
+  gk: 1, hold: 6, lw: 11, rw: 7, fwd: 10, am: 10, lcb: 3, rcb: 2, lcm: 8, rcm: 10,
 };
 
 // Human-readable role names + zone box colors (shared by the rule editor and the
 // on-pitch draw tool).
 export const ROLE_LABELS: Record<string, string> = {
   gk: "Goalkeeper", hold: "Holding Mid (6)", lw: "Left Wing (11)",
-  rw: "Right Wing (7)", fwd: "Forward (10)", am: "Attacking Mid (10)",
-  lcb: "Left CB (5)", rcb: "Right CB (4)", lcm: "Left CM (8)", rcm: "Right CM (10)",
+  rw: "Right Wing (7)", fwd: "Forward (10)", am: "Forward (10)",
+  lcb: "Left Back (3)", rcb: "Right Back (2)", lcm: "Left CM (8)", rcm: "Right CM (10)",
 };
 
 export const ZONE_COLORS: Record<string, string> = {
