@@ -413,7 +413,14 @@ Manage, switch or cancel it the same way as any plan: **Manage billing** on the 
 ## Change a course's level
 1. Open **Manage Users** and tap **Courses** at the top.
 2. Tap **Beginner**, **Intermediate** or **Advanced** next to the course.
-3. It saves straight away, and everyone sees the new tag on the course card.`,
+3. It saves straight away, and everyone sees the new tag on the course card.
+
+## Hide a lesson from players and coaches
+1. Open **Manage Users** and tap **Courses** at the top.
+2. Tap **Lessons** next to the course.
+3. Tap **Shown** next to a lesson to switch it to **Hidden**. Tap again to show it.
+
+Hidden lessons disappear from the course for players and coaches, can't be opened from a link, and don't count toward course progress. You still see them, marked **Hidden**.`,
   },
 
   // ─────────────────────────────── Learn ───────────────────────────────

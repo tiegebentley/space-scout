@@ -5,6 +5,7 @@ import { LessonPlayer } from "@/components/lessons/LessonPlayer";
 import { resolveLesson, canAccessLesson } from "@/data/lessons";
 import { useGameStore } from "@/stores/gameStore";
 import { useAuth } from "@/lib/auth/AuthProvider";
+import { useCourseSettings } from "@/lib/courseSettings";
 
 // Next 16: params is a Promise. In a client component we unwrap it with use().
 export default function LessonPage({ params }: { params: Promise<{ lessonId: string }> }) {
@@ -12,12 +13,14 @@ export default function LessonPage({ params }: { params: Promise<{ lessonId: str
   const customLessons = useGameStore((s) => s.customLessons) ?? [];
   const { role } = useAuth();
   const isMaster = role === "master";
+  const { hiddenLessons } = useCourseSettings();
+  const hiddenForYou = !isMaster && (hiddenLessons.includes(lessonId) || hiddenLessons.includes(lessonId.replace(/^custom-of-/, "")));
   // Active version: a saved in-app edit of a built-in wins over the shipped one.
   const lesson = resolveLesson(lessonId, customLessons);
 
   // Access gate (direct-URL guard): lessons inside a locked course are blocked
   // for non-admins. Only the 5v5 Pilot's lessons are open to everyone for now.
-  if (lesson && !canAccessLesson(lessonId, isMaster)) {
+  if (lesson && (hiddenForYou || !canAccessLesson(lessonId, isMaster))) {
     return (
       <main className="flex-1 flex flex-col items-center justify-center p-6 text-center">
         <span className="text-4xl mb-3">🔒</span>

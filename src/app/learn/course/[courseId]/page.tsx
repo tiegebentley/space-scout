@@ -6,7 +6,7 @@ import { BackButton } from "@/components/ui/BackButton";
 import { use } from "react";
 import Link from "next/link";
 import { clsx } from "clsx";
-import { levelOf, useCourseLevels } from "@/lib/courseSettings";
+import { levelOf, useCourseSettings } from "@/lib/courseSettings";
 import { COURSES, COURSE_CATEGORIES, LESSONS, resolveLesson, editedIdFor, canAccessCourse } from "@/data/lessons";
 import { useGameStore } from "@/stores/gameStore";
 import { useAuth } from "@/lib/auth/AuthProvider";
@@ -18,7 +18,8 @@ const LEVEL_STYLES: Record<string, string> = {
 };
 
 export default function CoursePage({ params }: { params: Promise<{ courseId: string }> }) {
-  const levels = useCourseLevels();
+  const settings = useCourseSettings();
+  const levels = settings.levels;
   const { courseId } = use(params);
   const completed = useGameStore((s) => s.progress.completedLessons) ?? [];
   const customLessons = useGameStore((s) => s.customLessons) ?? [];
@@ -76,7 +77,8 @@ export default function CoursePage({ params }: { params: Promise<{ courseId: str
         <p className="text-sm font-semibold text-[#5d6f63] mb-5">{course.description}</p>
 
         <div className="flex flex-col gap-2">
-          {course.lessonIds.map((id) => {
+          {course.lessonIds.filter((id) => isMaster || !settings.hiddenLessons.includes(id)).map((id) => {
+            const hidden = settings.hiddenLessons.includes(id);
             const built = id in LESSONS;
             // Render the ACTIVE version: your saved in-app edit wins over the
             // shipped built-in, so the course shows what you last saved.
@@ -99,6 +101,7 @@ export default function CoursePage({ params }: { params: Promise<{ courseId: str
                   <p className="text-sm font-bold text-[#16241c]">
                     {title}
                     {edited && can("lesson:editBuiltin") && <span className="ml-2 align-middle text-[9px] font-extrabold uppercase tracking-wide text-[#2B8A4E] bg-[#2B8A4E14] rounded px-1.5 py-0.5">Your edit</span>}
+                    {hidden && <span title="Players and coaches don't see this lesson" className="ml-2 align-middle text-[9px] font-extrabold uppercase tracking-wide text-[#8a5a00] bg-[#fff3e0] rounded px-1.5 py-0.5">Hidden</span>}
                   </p>
                   {lesson?.description && <p className="text-[11px] font-semibold text-[#5d6f63]">{lesson.description}</p>}
                 </Link>

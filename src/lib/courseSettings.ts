@@ -1,5 +1,7 @@
 "use client";
-// Course settings an admin can change in the app (today: each course's level).
+// Course settings an admin can change in the app:
+//   levels         each course's level tag (beginner / intermediate / advanced)
+//   hiddenLessons  lessons players and coaches don't see (the master still does)
 // Stored as ONE published row in custom_lessons (id "settings:courses") so every
 // signed-in user can read it; only the master-only /api/admin/courses route
 // writes it. fetchLessons() skips "settings:" rows so it never shows as a lesson.
@@ -10,31 +12,42 @@ import type { Course } from "@/types/lessons";
 export const COURSE_SETTINGS_ID = "settings:courses";
 export type CourseLevel = Course["level"];
 export const COURSE_LEVELS: CourseLevel[] = ["beginner", "intermediate", "advanced"];
-type Levels = Record<string, CourseLevel>;
+export interface CourseSettings { levels: Record<string, CourseLevel>; hiddenLessons: string[] }
+const EMPTY: CourseSettings = { levels: {}, hiddenLessons: [] };
 
-let cache: Levels | null = null;
-let inflight: Promise<Levels> | null = null;
-const listeners = new Set<(l: Levels) => void>();
+let cache: CourseSettings | null = null;
+let inflight: Promise<CourseSettings> | null = null;
+const listeners = new Set<(s: CourseSettings) => void>();
 
-async function load(): Promise<Levels> {
+export function normalizeSettings(raw: unknown): CourseSettings {
+  const d = (raw ?? {}) as Partial<CourseSettings>;
+  const levels = Object.fromEntries(Object.entries(d.levels ?? {}).filter(([, v]) => COURSE_LEVELS.includes(v as CourseLevel))) as Record<string, CourseLevel>;
+  const hiddenLessons = Array.isArray(d.hiddenLessons) ? d.hiddenLessons.filter((x) => typeof x === "string") : [];
+  return { levels, hiddenLessons };
+}
+
+async function load(): Promise<CourseSettings> {
   try {
     const { data } = await getSupabaseBrowser().from("custom_lessons").select("data").eq("id", COURSE_SETTINGS_ID).maybeSingle();
-    const levels = ((data?.data as { levels?: Levels } | null)?.levels) ?? {};
-    return Object.fromEntries(Object.entries(levels).filter(([, v]) => COURSE_LEVELS.includes(v)));
-  } catch { return {}; }
+    return normalizeSettings(data?.data);
+  } catch { return EMPTY; }
 }
 
-export function setCourseLevelsCache(l: Levels) { cache = l; listeners.forEach((f) => f(l)); }
+export function setCourseSettingsCache(s: CourseSettings) { cache = s; listeners.forEach((f) => f(s)); }
 
-/** Admin-set levels by course id (empty until loaded; falls back to the built-in level). */
-export function useCourseLevels(): Levels {
-  const [levels, setLevels] = useState<Levels>(cache ?? {});
+/** Admin course settings (empty until loaded; built-in values apply meanwhile). */
+export function useCourseSettings(): CourseSettings {
+  const [s, setS] = useState<CourseSettings>(cache ?? EMPTY);
   useEffect(() => {
-    listeners.add(setLevels);
-    if (!cache) { inflight ??= load(); inflight.then((l) => { inflight = null; setCourseLevelsCache(l); }); }
-    return () => { listeners.delete(setLevels); };
+    listeners.add(setS);
+    if (!cache) { inflight ??= load(); inflight.then((v) => { inflight = null; setCourseSettingsCache(v); }); }
+    return () => { listeners.delete(setS); };
   }, []);
-  return levels;
+  return s;
 }
 
-export const levelOf = (course: Course, levels: Levels): CourseLevel => levels[course.id] ?? course.level;
+export const useCourseLevels = () => useCourseSettings().levels;
+export const levelOf = (course: Course, levels: Record<string, CourseLevel>): CourseLevel => levels[course.id] ?? course.level;
+/** Lesson ids a user should see in a course: hidden ones are dropped unless you're the master. */
+export const visibleLessonIds = (course: Course, s: CourseSettings, isMaster: boolean) =>
+  isMaster ? course.lessonIds : course.lessonIds.filter((id) => !s.hiddenLessons.includes(id));
