@@ -3,10 +3,10 @@
 // /learn). Built lessons are playable; others show "coming soon". Built-in
 // lessons carry an Edit button that forks an editable copy into the author.
 import { BackButton } from "@/components/ui/BackButton";
-import { use } from "react";
+import { use, useState } from "react";
 import Link from "next/link";
 import { clsx } from "clsx";
-import { levelOf, useCourseSettings } from "@/lib/courseSettings";
+import { COURSE_LEVELS, levelOf, normalizeSettings, setCourseSettingsCache, useCourseSettings, type CourseLevel } from "@/lib/courseSettings";
 import { COURSES, COURSE_CATEGORIES, LESSONS, resolveLesson, editedIdFor, canAccessCourse } from "@/data/lessons";
 import { useGameStore } from "@/stores/gameStore";
 import { useAuth } from "@/lib/auth/AuthProvider";
@@ -20,6 +20,17 @@ const LEVEL_STYLES: Record<string, string> = {
 export default function CoursePage({ params }: { params: Promise<{ courseId: string }> }) {
   const settings = useCourseSettings();
   const levels = settings.levels;
+  const [busy, setBusy] = useState("");
+  const [saveErr, setSaveErr] = useState("");
+  // Master-only: change the course level / hide a lesson right here (same API as Manage Users → Courses).
+  async function saveSetting(key: string, body: object) {
+    setBusy(key); setSaveErr("");
+    const r = await fetch("/api/admin/courses", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({}));
+    setBusy("");
+    if (!r.ok) { setSaveErr(j.error ?? "Couldn't save"); return; }
+    setCourseSettingsCache(normalizeSettings(j));
+  }
   const { courseId } = use(params);
   const completed = useGameStore((s) => s.progress.completedLessons) ?? [];
   const customLessons = useGameStore((s) => s.customLessons) ?? [];
@@ -72,9 +83,19 @@ export default function CoursePage({ params }: { params: Promise<{ courseId: str
         <div className="flex items-center gap-2 mt-2 mb-1">
           <span className="text-2xl">{course.icon}</span>
           <h1 className="font-[Fredoka] font-bold text-2xl text-[#16241c]">{course.title}</h1>
-          <span className={clsx("text-[10px] font-extrabold uppercase tracking-wide", LEVEL_STYLES[levelOf(course, levels)])}>{levelOf(course, levels)}</span>
+          {isMaster ? (
+            <select value={levelOf(course, levels)} disabled={busy === "level"} aria-label="Course level (only you can change this)"
+              onChange={(e) => saveSetting("level", { courseId: course.id, level: e.target.value as CourseLevel })}
+              className={clsx("text-[10px] font-extrabold uppercase tracking-wide bg-white border border-[rgba(20,60,35,.2)] rounded px-1 py-0.5 cursor-pointer", LEVEL_STYLES[levelOf(course, levels)])}>
+              {COURSE_LEVELS.map((l) => <option key={l} value={l}>{l}</option>)}
+            </select>
+          ) : (
+            <span className={clsx("text-[10px] font-extrabold uppercase tracking-wide", LEVEL_STYLES[levelOf(course, levels)])}>{levelOf(course, levels)}</span>
+          )}
         </div>
         <p className="text-sm font-semibold text-[#5d6f63] mb-5">{course.description}</p>
+        {isMaster && <p className="-mt-3 mb-4 text-[11px] font-bold text-[#5d6f63]">Only you see the level picker and the Hide buttons. Hidden lessons don&apos;t show for players or coaches.</p>}
+        {saveErr && <p className="mb-3 rounded-lg bg-[#fff3e0] border border-[#f0b657] text-[#8a5a00] text-xs font-bold px-3 py-2">{saveErr}</p>}
 
         <div className="flex flex-col gap-2">
           {course.lessonIds.filter((id) => isMaster || !settings.hiddenLessons.includes(id)).map((id) => {
@@ -107,6 +128,14 @@ export default function CoursePage({ params }: { params: Promise<{ courseId: str
                 </Link>
                 {done && <span className="shrink-0 inline-flex items-center justify-center w-7 h-7 rounded-full bg-[#2B8A4E] text-white text-sm font-bold">✓</span>}
                 {/* Editing a program lesson is master-only. */}
+                {isMaster && (
+                  <button onClick={() => saveSetting(id, { lessonId: id, hidden: !hidden })} disabled={busy === id}
+                    title={hidden ? "Show this lesson to players and coaches" : "Hide this lesson from players and coaches"}
+                    className={clsx("shrink-0 rounded-lg border text-[11px] font-extrabold px-2.5 py-1.5 cursor-pointer disabled:opacity-50",
+                      hidden ? "bg-[#fff3e0] border-[#f0b657] text-[#8a5a00]" : "bg-white border-[rgba(20,60,35,.15)] text-[#5d6f63]")}>
+                    {hidden ? "Show" : "Hide"}
+                  </button>
+                )}
                 {can("lesson:editBuiltin") && (
                   <Link href={`/author?edit=${id}`} title="Edit this lesson" className="shrink-0 rounded-lg bg-white border border-[rgba(20,60,35,.15)] text-[#2E6FE0] text-[11px] font-extrabold px-2.5 py-1.5">Edit</Link>
                 )}

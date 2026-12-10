@@ -416,9 +416,7 @@ Manage, switch or cancel it the same way as any plan: **Manage billing** on the 
 3. It saves straight away, and everyone sees the new tag on the course card.
 
 ## Hide a lesson from players and coaches
-1. Open **Manage Users** and tap **Courses** at the top.
-2. Tap **Lessons** next to the course.
-3. Tap **Shown** next to a lesson to switch it to **Hidden**. Tap again to show it.
+Open the course and tap **Hide** next to the lesson (tap **Show** to bring it back). You can also do it from **Manage Users → Courses → Lessons**. The level picker next to the course title changes the course's level.
 
 Hidden lessons disappear from the course for players and coaches, can't be opened from a link, and don't count toward course progress. You still see them, marked **Hidden**.`,
   },
