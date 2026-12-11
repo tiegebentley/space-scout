@@ -189,7 +189,7 @@ function Subscribe() {
               </p>
             )}
 
-            {(a?.status === "trial" || a?.status === "expired" || (a?.status === "paid" && a.via === "team")) && (
+            {(a?.status === "trial" || a?.status === "expired" || (a?.status === "paid" && a.via === "team") || st.role === "master") && (
               <CodeBox onRedeemed={() => void load()} />
             )}
 
