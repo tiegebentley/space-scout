@@ -175,6 +175,9 @@ export interface ScenarioSetup {
   // space the engine's formation uses. Undragged players keep their formation
   // spot. Applied on every kickoff/rep reset so each rep starts identically.
   startPositions?: Record<string, { fx: number; fy: number }>;
+  // Who an AI-taken restart is played to (role key, e.g. "lcb"), overriding the objective's role,
+  // so a drill can start properly (goal kick → #3 → you) instead of straight to you.
+  restartTo?: string;
 }
 
 export interface MatchConfig {

@@ -12,8 +12,8 @@ export const SEVEN_V_SEVEN_LESSONS: Lesson[] = [
       {
         kind: "video",
         title: "Watch first",
-        src: "builtin/7v7-welcome-v2.mp4",
-        poster: "builtin/7v7-welcome-v2.jpg",
+        src: "builtin/7v7-welcome-v3.mp4",
+        poster: "builtin/7v7-welcome-v3.jpg",
       },
       {
         kind: "explain",

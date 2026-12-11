@@ -6,7 +6,7 @@
 // (+ best score) in the store.
 import { courseForLesson } from "@/data/lessons";
 import { BackButton } from "@/components/ui/BackButton";
-import { useMemo, useState, useCallback } from "react";
+import { useMemo, useState, useCallback, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { TapButton } from "@/components/ui/TapButton";
@@ -76,6 +76,9 @@ export function LessonPlayer({ lesson, progressId }: { lesson: Lesson; progressI
     (step.kind === "video" && (watched[stepIdx] || canSkipVideo));
 
   const isLastStep = stepIdx >= total - 1;
+
+  // Each step starts at the top of the page (not wherever the last one was scrolled to).
+  useEffect(() => { window.scrollTo({ top: 0 }); }, [stepIdx]);
 
   const goNext = useCallback(() => {
     if (stepIdx >= total - 1) return;

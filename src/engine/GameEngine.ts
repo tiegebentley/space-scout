@@ -118,6 +118,9 @@ export class GameEngine {
   private lastCarrierPos: { p: Player; x: number; y: number } | null = null;
   private config: MatchConfig;
   private eventQueue: EngineEvent[] = [];
+  // Drill feed (scenarioSetup.restartTo): the teammate the restart went to passes to YOU next.
+  private feedFrom: Player | null = null;
+  private feedWait = 0;
   private goalkickSetupIdx = 0;
   private passFrom: Player | null = null;
   private mustPassYou = false; // you're taking a restart: aim and pass, no dribbling
@@ -1314,6 +1317,9 @@ export class GameEngine {
     if (taker && taker !== this.you) {
       const target = this.restartReceiver(taker, type);
       if (target && target !== taker) this.doPass(taker, target);
+      const feedRole = this.config.scenarioSetup?.restartTo;
+      this.feedFrom = feedRole && target && target !== this.you && this.roleKeyOf(target) === feedRole ? target : null;
+      this.feedWait = 0;
     }
   }
 
@@ -1329,7 +1335,7 @@ export class GameEngine {
 
     // Scenario-named receiver (e.g. "#6 receives in the zone") takes precedence.
     const objCfg = this.config.objective as { role?: string; fromRole?: string } | undefined;
-    const objRole = objCfg?.role ?? objCfg?.fromRole; // "#3 plays it to #11": serve the restart to #3
+    const objRole = this.config.scenarioSetup?.restartTo ?? objCfg?.role ?? objCfg?.fromRole; // "#3 plays it to #11": serve the restart to #3
     if (objRole) {
       const named = team.find((p) => p !== taker && !p.gk && this.roleKeyOf(p) === objRole);
       if (named) return named;
@@ -2879,6 +2885,15 @@ export class GameEngine {
     // BEFORE the dribble/breakaway gates so it actually keeps possession instead
     // of running into space. Falls through if nobody's safe to give it to.
     if (action === "recycle" && this.tryRecycle(carrier)) return;
+
+    // Drill feed: the player a scenario restart was played to gives it to YOU as
+    // soon as you're open (e.g. goal kick → #3 → the #6 in a window). Holds it up
+    // to ~3s while you find the window, then plays normally.
+    if (this.feedFrom === carrier) {
+      if (this.availability(this.you, carrier) >= 0.25) { this.feedFrom = null; this.doPass(carrier, this.you); return; }
+      if (++this.feedWait < 180) return;
+      this.feedFrom = null;
+    }
 
     const team = carrier.side === "us" ? this.teamUs : this.teamThem;
     const dir = this.attackDir(carrier.side);

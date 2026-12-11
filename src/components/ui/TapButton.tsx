@@ -12,6 +12,18 @@ import { forwardRef } from "react";
  * Use this for in-game / in-scenario controls (Back, Restart, Pause, Pass,
  * Shoot, Kick off, etc.) instead of a raw <button onClick>.
  */
+// The browser still sends a "click" right after pointerup, at the same spot. If
+// the tap changed the screen (e.g. Next → a new question), that click lands on
+// whatever is now under the finger, like an answer choice, and picks it. Swallow
+// the one click that follows a TapButton tap.
+function swallowNextClick() {
+  if (typeof window === "undefined") return;
+  const kill = (ev: MouseEvent) => { ev.stopPropagation(); ev.preventDefault(); cleanup(); };
+  const cleanup = () => { window.removeEventListener("click", kill, true); clearTimeout(t); };
+  window.addEventListener("click", kill, true);
+  const t = setTimeout(cleanup, 600);
+}
+
 type Props = Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "onClick"> & {
   onTap: () => void;
 };
@@ -31,6 +43,7 @@ export const TapButton = forwardRef<HTMLButtonElement, Props>(function TapButton
         if (disabled) return;
         e.preventDefault();
         e.stopPropagation();
+        swallowNextClick();
         onTap();
       }}
       onClick={(e) => {
