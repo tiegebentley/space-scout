@@ -21,6 +21,12 @@ export const BUILD_OUT_LINE_LESSON: Lesson = {
   category: "positioning",
   steps: [
     {
+      kind: "video",
+      title: "Watch first",
+      src: "builtin/7v7-build-out-line.mp4",
+      poster: "builtin/7v7-build-out-line.jpg",
+    },
+    {
       kind: "explain",
       title: "Meet the build-out line",
       body:
