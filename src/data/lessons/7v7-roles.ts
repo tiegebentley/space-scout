@@ -106,8 +106,8 @@ export const SEVEN_V_SEVEN_ROLE_LESSONS: Lesson[] = [
     difficulty: "beginner",
     category: "positioning",
     steps: [
-      video("Watch first", "7v7-center-mid-intro"),
-      video("With the ball", "7v7-center-mid-with-ball"),
+      video("Watch first", "7v7-center-mid-intro-v2"),
+      video("With the ball", "7v7-center-mid-with-ball-v2"),
       choice("7v7-center-mid-choice-angle",
         "Your #3 has the ball and a red player is between you. Where should you, the #6, move?",
         [["Slide sideways into the open window, staying in the middle", true], ["Drop back right next to the #3", false], ["Stay right behind the red player", false]],
