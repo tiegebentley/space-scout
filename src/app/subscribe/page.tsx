@@ -2,7 +2,7 @@
 // Subscribe / billing page: trial status, the player plan, the coach team plan,
 // and "Manage billing" (Stripe portal: cancel, change card, invoices).
 import { BackButton } from "@/components/ui/BackButton";
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { clsx } from "clsx";
@@ -199,7 +199,7 @@ function Subscribe() {
             )}
 
             {(a?.status === "trial" || a?.status === "expired" || (a?.status === "paid" && a.via === "team") || showPlans || st.role === "master") && (
-              <CodeBox onRedeemed={() => void load()} onDiscount={(code, label) => setPromo({ code, label })} />
+              <CodeBox startOpen={q.get("code") === "1"} onRedeemed={() => void load()} onDiscount={(code, label) => setPromo({ code, label })} />
             )}
 
             {st.hasCustomer && st.configured && (
@@ -240,8 +240,11 @@ function Plan({ title, price, per, badge, points, foot, cta, disabled, onClick }
 
 // "Have a code?" — redeems an in-app promo code (e.g. free lifetime access).
 // Discount codes for paid plans are typed on the Stripe checkout page instead.
-function CodeBox({ onRedeemed, onDiscount }: { onRedeemed: () => void; onDiscount: (code: string, label: string) => void }) {
-  const [open, setOpen] = useState(false);
+function CodeBox({ startOpen = false, onRedeemed, onDiscount }: { startOpen?: boolean; onRedeemed: () => void; onDiscount: (code: string, label: string) => void }) {
+  const [open, setOpen] = useState(startOpen);
+  const boxRef = useRef<HTMLDivElement>(null);
+  // Arriving from "Have a code?" on the Account page: bring the box into view.
+  useEffect(() => { if (startOpen) boxRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }); }, [startOpen]);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -258,7 +261,7 @@ function CodeBox({ onRedeemed, onDiscount }: { onRedeemed: () => void; onDiscoun
     setBusy(false);
   };
   return (
-    <div className="mt-4 rounded-2xl bg-white border-2 border-[rgba(20,60,35,.1)] shadow-sm p-4">
+    <div ref={boxRef} className="mt-4 rounded-2xl bg-white border-2 border-[rgba(20,60,35,.1)] shadow-sm p-4">
       {!open ? (
         <button onClick={() => setOpen(true)} className="w-full text-left text-[13.5px] font-extrabold text-[#2E6FE0] cursor-pointer">🎟️ Have a code? Redeem it here</button>
       ) : (

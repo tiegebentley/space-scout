@@ -153,6 +153,9 @@ function Account() {
               </button>
             )}
             <Link href="/subscribe" className="rounded-xl px-2 py-2 text-sm font-extrabold text-[#2E6FE0] hover:underline">Plan details →</Link>
+            {(a?.status === "trial" || a?.status === "expired" || (a?.status === "paid" && a.via === "team")) && (
+              <Link href="/subscribe?code=1" className="rounded-xl px-2 py-2 text-sm font-extrabold text-[#2E6FE0] hover:underline">🎟️ Have a code?</Link>
+            )}
           </div>
           {plan?.hasCustomer && <p className="text-[12px] font-semibold text-[#5d6f63] mt-2">Manage billing: cancel, switch monthly ↔ annual, update your card, download receipts.</p>}
           <Msg m={msg} k="plan" />
