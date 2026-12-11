@@ -75,10 +75,26 @@ export function HelpChatBubble() {
     window.addEventListener(OPEN_EVENT, h);
     return () => window.removeEventListener(OPEN_EVENT, h);
   }, []);
+  // Get out of the way while the page scrolls down (so it never sits on a button
+  // you're scrolling to); slide back when you scroll up or stop for a moment.
+  const [tucked, setTucked] = useState(false);
+  useEffect(() => {
+    let lastY = window.scrollY, t: ReturnType<typeof setTimeout> | undefined;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (y > lastY + 4) setTucked(true); else if (y < lastY - 4) setTucked(false);
+      lastY = y;
+      clearTimeout(t); t = setTimeout(() => setTucked(false), 1200);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => { window.removeEventListener("scroll", onScroll); clearTimeout(t); };
+  }, []);
   const hidden = hiddenOn(path);
   if (hidden && !open) return null;
   return (
     <>
+      {/* Room at the end of every page, so the last buttons can scroll clear of the bubble. */}
+      {!hidden && <div aria-hidden className="h-20 shrink-0" />}
       {open && (
         <div className="fixed z-[60] inset-0 sm:inset-auto sm:bottom-24 sm:right-5 sm:w-[390px] sm:h-[min(620px,calc(100dvh-120px))] sm:rounded-2xl overflow-hidden shadow-[0_18px_50px_rgba(20,60,35,.35)] bg-white flex flex-col">
           <HelpChat onClose={() => setOpen(false)} prefill={prefill} onNavigate={() => { if (window.innerWidth < 640) setOpen(false); }} />
@@ -86,12 +102,12 @@ export function HelpChatBubble() {
       )}
       {!hidden && (
         <button onClick={() => setOpen((o) => !o)} aria-label={open ? "Close help" : unread ? `Open help chat, ${unread} new message${unread > 1 ? "s" : ""}` : "Open help chat"}
-          className={clsx("fixed z-[61] bottom-5 right-5 w-14 h-14 rounded-full bg-[#1F6E3D] text-white shadow-lg grid place-items-center cursor-pointer hover:bg-[#1a5e34]",
-            open && "hidden sm:grid")}
+          className={clsx("fixed z-[61] bottom-4 right-4 sm:bottom-5 sm:right-5 w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-[#1F6E3D] text-white shadow-lg grid place-items-center cursor-pointer hover:bg-[#1a5e34] transition-[transform,opacity] duration-300",
+            open && "hidden sm:grid", tucked && !open && "translate-x-[calc(100%+1.25rem)] opacity-0 pointer-events-none")}
           style={{ marginBottom: "env(safe-area-inset-bottom)" }}>
           {!open && <Badge n={unread} />}
           {open ? <span className="text-2xl leading-none">×</span> : (
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
               <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
             </svg>
           )}
