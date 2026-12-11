@@ -100,7 +100,10 @@ const fracToScreen = (side: "us" | "them", fx: number, fy: number) => {
 
 function spotToScreen(fx: number, fy: number, side: "us" | "them") {
   const labX = (side === "us" ? fy : 1 - fy) * 1000;
-  const labY = fx * 620;
+  // The reds face the other way, so their left is our right: mirror the flank
+  // exactly like the engine's homeXY does (and fracToScreen above), or the board
+  // shows their #3/#11 on the opposite side from where they line up in play.
+  const labY = (side === "them" ? 1 - fx : fx) * 620;
   return labToScreen(labX, labY);
 }
 

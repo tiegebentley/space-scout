@@ -1007,6 +1007,14 @@ export class GameEngine {
         continue;
       }
 
+      if (r.type === "goalkick" && this.config.format === "7v7") {
+        // 7v7: everyone (you included) lines up in the 2-3-1 the lesson boards
+        // show (the formation home spots), and plays out from there. findOpenSpace
+        // scattered them (a winger in the keeper's corner, the #3 behind the ball).
+        const h = this.homeXY(p.side, p.home);
+        p.x = h.x; p.y = h.y;
+        continue;
+      }
       if (r.type === "goalkick") {
         // 5v5: play out of the back in the coached shape (the "twist"): the #6
         // opens to one side, level with the keeper; the far winger drops to the
@@ -1252,6 +1260,15 @@ export class GameEngine {
   private oppGoalkickSpot(opp: Player, goalkickTeam: "us" | "them", setup: GoalkickSetupDef): Position {
     const oppSide = goalkickTeam === "us" ? "them" : "us";
     const buildoutY = goalkickTeam === "us" ? THIRD_2_Y : THIRD_1_Y;
+    // 7v7: the pressing team waits in its own 2-3-1 (formation home, mirrored
+    // for the reds), held behind the build-out line. The setups below are 5v5
+    // shapes: they put the 7v7 #6/#10 off-centre and the wingers on the wrong flank.
+    if (this.config.format === "7v7") {
+      const h = this.homeXY(oppSide, opp.home);
+      const y = !this.showBuildoutLines ? h.y
+        : goalkickTeam === "us" ? Math.min(h.y, buildoutY - 10) : Math.max(h.y, buildoutY + 10);
+      return { x: h.x, y };
+    }
     const behind = (y: number) => !this.showBuildoutLines ? clamp(y, TOP + 10, BOT - 10)
       : goalkickTeam === "us" ? clamp(y, TOP + 10, buildoutY - 10) : clamp(y, buildoutY + 10, BOT - 10);
     // The setups are written for the 5v5 roles (hold/fwd/lw/rw); alias the central
