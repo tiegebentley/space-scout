@@ -3,6 +3,7 @@
 //   POST → { action: "checkout", plan: "player" | "team", interval?: "month" | "year" } → { url }  (Stripe Checkout)
 //        → { action: "portal" } → { url }                             (Stripe billing portal: cancel, card, invoices)
 import { NextResponse } from "next/server";
+import { loadCodes, normCode } from "@/lib/promoCodes";
 import { getSupabaseServer } from "@/lib/supabase/server";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { accessFor, annualAvailable, ANNUAL_PRICE_LABEL, billingConfigured, customerFor, PRICE_LABEL, priceIdFor, stripe, teamSeatCount, type Interval } from "@/lib/billing";
@@ -57,7 +58,7 @@ export async function POST(req: Request) {
 async function handlePost(req: Request) {
   const u = await me();
   if (!u) return bad("Not signed in", 401);
-  const body = (await req.json().catch(() => ({}))) as { action?: string; plan?: string; interval?: string };
+  const body = (await req.json().catch(() => ({}))) as { action?: string; plan?: string; interval?: string; promoCode?: string };
   const s = stripe();
   if (!s || !billingConfigured()) return bad("Payments aren't switched on yet — check back soon.", 503);
 
@@ -89,6 +90,14 @@ async function handlePost(req: Request) {
       const t = Math.floor(new Date(access.trial_ends_at).getTime() / 1000);
       if (t - Date.now() / 1000 > 48 * 3600) trialEnd = t; // Stripe needs ≥ 48h of trial
     }
+    // A discount code redeemed on the Plan page is applied for them (Stripe won't take
+    // both a pre-applied discount and its own code box, so it's one or the other).
+    let promoId: string | undefined;
+    if (body.promoCode) {
+      const c = (await loadCodes()).codes.find((x) => x.type === "discount" && normCode(x.code) === normCode(body.promoCode!));
+      if (!c || !c.active || !c.stripePromoId) return bad("That discount code isn't valid any more. Remove it and try again.");
+      promoId = c.stripePromoId;
+    }
     const meta = { user_id: u.id, kind: plan, interval };
     const session = await s.checkout.sessions.create({
       mode: "subscription",
@@ -97,7 +106,7 @@ async function handlePost(req: Request) {
       line_items: [{ price, quantity }],
       subscription_data: { metadata: meta, ...(trialEnd ? { trial_end: trialEnd } : {}) },
       metadata: meta,
-      allow_promotion_codes: true,
+      ...(promoId ? { discounts: [{ promotion_code: promoId }] } : { allow_promotion_codes: true }),
       success_url: `${origin(req)}/subscribe?success=1`,
       cancel_url: `${origin(req)}/subscribe?canceled=1`,
     });

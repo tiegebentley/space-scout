@@ -1,12 +1,14 @@
 // Redeem an in-app promo code for the signed-in user.
 //   POST { code } → { ok: true, message } | { error }
 // A "lifetime" code gives free access forever (profiles.comped = true).
+// A "discount" code is only checked here → { ok, kind: "discount", code, label };
+// the Plan page then passes it to checkout, where Stripe applies and counts it.
 import { NextResponse } from "next/server";
 import { getSupabaseServer } from "@/lib/supabase/server";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { accessFor } from "@/lib/billing";
 import { syncUser } from "@/lib/newsletter";
-import { loadCodes, normCode, saveCodes, usesLeft } from "@/lib/promoCodes";
+import { describeDiscount, discountRedeemed, loadCodes, normCode, saveCodes, usesLeft } from "@/lib/promoCodes";
 
 const bad = (msg: string, status = 400) => NextResponse.json({ error: msg }, { status });
 
@@ -21,6 +23,12 @@ export async function POST(req: Request) {
   const { codes } = await loadCodes();
   const c = codes.find((x) => normCode(x.code) === code);
   if (!c || !c.active) return bad("That code isn't valid. Check the spelling and try again.");
+  if (c.type === "discount") {
+    if (!c.stripePromoId || usesLeft(c, await discountRedeemed(c)) <= 0) return bad("That code has already been used.");
+    const label = describeDiscount(c);
+    return NextResponse.json({ ok: true, kind: "discount", code: c.code, label,
+      message: `Code applied: ${label}. Pick a plan below and the discount is taken off at checkout.` });
+  }
   if (c.uses.some((u) => u.uid === user.id)) return bad("You've already used this code.");
   if (usesLeft(c) <= 0) return bad("That code has already been used.");
 
