@@ -89,6 +89,19 @@ export function HelpChatBubble() {
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => { window.removeEventListener("scroll", onScroll); clearTimeout(t); };
   }, []);
+  // The open chat is its own history step, so the phone's Back button (or swipe)
+  // closes it and leaves you on the page you were on.
+  useEffect(() => {
+    if (!open) return;
+    window.history.pushState({ ...(window.history.state ?? {}), siqHelp: true }, "");
+    const onPop = () => setOpen(false);
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [open]);
+  const close = useCallback(() => {
+    if ((window.history.state as { siqHelp?: boolean } | null)?.siqHelp) window.history.back(); // popstate closes it
+    else setOpen(false);
+  }, []);
   const hidden = hiddenOn(path);
   if (hidden && !open) return null;
   return (
@@ -97,11 +110,11 @@ export function HelpChatBubble() {
       {!hidden && <div aria-hidden className="h-20 shrink-0" />}
       {open && (
         <div className="fixed z-[60] inset-0 sm:inset-auto sm:bottom-24 sm:right-5 sm:w-[390px] sm:h-[min(620px,calc(100dvh-120px))] sm:rounded-2xl overflow-hidden shadow-[0_18px_50px_rgba(20,60,35,.35)] bg-white flex flex-col">
-          <HelpChat onClose={() => setOpen(false)} prefill={prefill} onNavigate={() => { if (window.innerWidth < 640) setOpen(false); }} />
+          <HelpChat onClose={close} prefill={prefill} onNavigate={() => { if (window.innerWidth < 640) setOpen(false); }} />
         </div>
       )}
       {!hidden && (
-        <button onClick={() => setOpen((o) => !o)} aria-label={open ? "Close help" : unread ? `Open help chat, ${unread} new message${unread > 1 ? "s" : ""}` : "Open help chat"}
+        <button onClick={() => (open ? close() : setOpen(true))} aria-label={open ? "Close help" : unread ? `Open help chat, ${unread} new message${unread > 1 ? "s" : ""}` : "Open help chat"}
           className={clsx("fixed z-[61] bottom-4 right-4 sm:bottom-5 sm:right-5 w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-[#1F6E3D] text-white shadow-lg grid place-items-center cursor-pointer hover:bg-[#1a5e34] transition-[transform,opacity] duration-300",
             open && "hidden sm:grid", tucked && !open && "translate-x-[calc(100%+1.25rem)] opacity-0 pointer-events-none")}
           style={{ marginBottom: "env(safe-area-inset-bottom)" }}>
@@ -182,7 +195,12 @@ export function HelpChat({ onClose, prefill = "", embedded = false, onNavigate }
   return (
     <div className={clsx("flex flex-col h-full min-h-0 bg-[#f6faf5]", embedded && "h-dvh")}>
       <header className="flex items-center gap-2 px-4 py-3 bg-gradient-to-r from-[#1F6E3D] to-[#2B8A4E] text-white">
-        <span className="text-xl" aria-hidden>⚽</span>
+        {onClose && !embedded && (
+          <button onClick={onClose} aria-label="Back" className="sm:hidden -ml-1 flex items-center gap-0.5 rounded-lg bg-white/15 pl-1.5 pr-2.5 py-1.5 text-[13px] font-extrabold cursor-pointer">
+            <span className="text-lg leading-none">‹</span> Back
+          </button>
+        )}
+        <span className={clsx("text-xl", onClose && !embedded && "hidden sm:inline")} aria-hidden>⚽</span>
         <div className="flex-1 min-w-0">
           <p className="font-[Fredoka] font-semibold text-[16px] leading-tight">Soccer IQ Lab Help</p>
           <p className="text-[11px] font-bold opacity-85">Answers from our Help Center</p>
