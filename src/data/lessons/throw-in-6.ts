@@ -46,7 +46,7 @@ export const THROW_IN_6_LESSON: Lesson = {
             text: "Starts the build-up. Stays calm, plays safe short passes, and is always an option to recycle the ball back to. (e.g. Alisson)",
           },
           "pob-6": {
-            title: "#6 — Holding Midfielder",
+            title: "#6 — Center Midfield",
             text: "The connector. Drops in to receive from restarts, finds pockets of space between opponents, and links the defense to the attack. This whole lesson is about YOU. (e.g. Rodri)",
           },
           "pob-11": {

@@ -96,7 +96,7 @@ export const JERSEY_NUMBERS: Record<string, number> = {
 // Human-readable role names + zone box colors (shared by the rule editor and the
 // on-pitch draw tool).
 export const ROLE_LABELS: Record<string, string> = {
-  gk: "Goalkeeper", hold: "Holding Mid (6)", lw: "Left Wing (11)",
+  gk: "Goalkeeper", hold: "Center Midfield (6)", lw: "Left Wing (11)",
   rw: "Right Wing (7)", fwd: "Forward (10)", am: "Forward (10)",
   lcb: "Left Back (3)", rcb: "Right Back (2)", lcm: "Left CM (8)", rcm: "Right CM (10)",
 };

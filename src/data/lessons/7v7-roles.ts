@@ -1,4 +1,4 @@
-// 7v7 position lessons (Wingers, Center Mid, Striker). Same shape as The Back Two:
+// 7v7 position lessons (Wingers, Center Midfield, Striker). Same shape as The Back Two:
 // intro video → WITH THE BALL (video, 2 questions, live drill) → WITHOUT THE BALL
 // (video, 2 questions, live drill) → a full 7v7 game in that position.
 // Boards: attackDir "right" (our goal at x 0), y = flank (small y = OUR left).
@@ -97,12 +97,12 @@ export const SEVEN_V_SEVEN_ROLE_LESSONS: Lesson[] = [
     ],
   },
 
-  // ─────────────────────────── CENTER MID ────────────────────────────
+  // ─────────────────────────── CENTER MIDFIELD ────────────────────────────
   {
     id: "7v7-center-mid",
-    title: "The Center Mid",
+    title: "Center Midfield",
     description:
-      "The #6 is the link in the middle. With the ball, they show for it, open up and switch play. Without it, they guard the middle in front of the back two. Learn both jobs.",
+      "Center Midfield, the #6, is the link in the middle. With the ball, they show for it, open up and switch play. Without it, they guard the middle in front of the back two. Learn both jobs.",
     difficulty: "beginner",
     category: "positioning",
     steps: [
@@ -163,7 +163,7 @@ export const SEVEN_V_SEVEN_ROLE_LESSONS: Lesson[] = [
       {
         kind: "play",
         title: "Now play a 7v7 game",
-        body: "Full 7v7. You're the #6. With the ball: show at an angle, open up and switch it. Without it: guard the middle and fill in when a defender steps out.",
+        body: "Full 7v7. You're the #6, playing Center Midfield. With the ball: stay in the middle, find a window, open up and switch it. Without it: guard the middle and fill in when a defender steps out.",
         matchConfig: { format: "7v7", userRole: "hold", duration: 240000, aiDifficulty: "medium", buildoutLines: true, offside: true, offsideLine: true },
       },
     ],

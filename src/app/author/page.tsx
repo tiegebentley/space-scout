@@ -20,7 +20,7 @@ import { getLesson, COURSE_CATEGORIES } from "@/data/lessons";
 import { W, H, JERSEY_NUMBERS, ROLE_LABELS } from "@/engine/constants";
 import { BUILTIN_PRESETS } from "@/data/zonePresets";
 
-// Jersey-number label for a role key, e.g. "hold" → "#6 Holding Mid (6)".
+// Jersey-number label for a role key, e.g. "hold" → "#6 Center Midfield (6)".
 const roleLabel = (r: string) => `#${JERSEY_NUMBERS[r] ?? "?"} ${ROLE_LABELS[r] ?? r}`;
 const OBJ_ROLES = ["gk", "hold", "lw", "rw", "fwd", "am", "lcb", "rcb", "lcm", "rcm"];
 import type { BoardObject, Scenario, Zone, Lesson, Choice, InfoCard, LessonStep, ScenarioObjective, SsgGoal, CourseCategory } from "@/types/lessons";
@@ -1367,7 +1367,7 @@ function AuthorEditor() {
                       <div key={id} className="rounded-lg border border-[rgba(20,60,35,.12)] bg-white p-2">
                         <p className="text-[11px] font-extrabold text-[#2E6FE0] mb-1">Role card for #{p?.label}</p>
                         <input value={card.title || ""} onChange={(e) => patch({ infoCards: { ...cur.infoCards, [id]: { ...card, title: e.target.value } } })}
-                          placeholder="Title (e.g. #6 — Holding Mid)" className="w-full rounded-md border border-[rgba(20,60,35,.12)] px-2 py-1 text-xs font-bold mb-1" />
+                          placeholder="Title (e.g. #6 — Center Midfield)" className="w-full rounded-md border border-[rgba(20,60,35,.12)] px-2 py-1 text-xs font-bold mb-1" />
                         <textarea value={card.text} onChange={(e) => patch({ infoCards: { ...cur.infoCards, [id]: { ...card, text: e.target.value } } })}
                           placeholder="What this player does" className="w-full rounded-md border border-[rgba(20,60,35,.12)] px-2 py-1 text-xs font-semibold" rows={2} />
                       </div>

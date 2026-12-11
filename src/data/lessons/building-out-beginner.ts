@@ -57,7 +57,7 @@ export const MEET_TEAM_LESSON: Lesson = {
         answer: { mode: "info", objectIds: ["mt-gk", "mt-6", "mt-7", "mt-11", "mt-10"] },
         infoCards: {
           "mt-gk": { title: "#1 · Goalkeeper", text: "With the ball: starts our attacks and is always there for a pass back. Without it: protects the goal and talks to the team." },
-          "mt-6": { title: "#6 · Holding midfielder", text: "With the ball: plays in front of the keeper, connects everyone and makes the first pass out. Without it: protects the middle." },
+          "mt-6": { title: "#6 · Center Midfield", text: "With the ball: plays in front of the keeper, connects everyone and makes the first pass out. Without it: protects the middle." },
           "mt-7": { title: "#7 · Right winger", text: "With the ball: stays wide on the right and stretches the field. Without it: stays goal side of their winger." },
           "mt-11": { title: "#11 · Left winger", text: "With the ball: stays wide on the left and stretches the field. Without it: stays goal side of their winger." },
           "mt-10": { title: "#10 · Attacking midfielder", text: "With the ball: plays highest and makes things happen near their goal. Without it: presses first." },

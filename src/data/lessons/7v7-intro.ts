@@ -67,7 +67,7 @@ export const SEVEN_V_SEVEN_LESSONS: Lesson[] = [
               text: "Stays wide on the right to stretch the field. Gets the ball in space, then dribbles at a defender, crosses it in, or passes inside. Runs back to help when you lose it.",
             },
             "w-cm": {
-              title: "Central Midfielder (#6)",
+              title: "Center Midfield (#6)",
               text: "The engine in the middle. Helps defend AND attack. Always wants the ball to pass it forward.",
             },
             "w-st": {
@@ -438,7 +438,7 @@ export const SEVEN_V_SEVEN_LESSONS: Lesson[] = [
         kind: "explain",
         title: "One Middle, Two Wide",
         body:
-          "Your three midfielders split the field into lanes. The central midfielder, the pivot, stays in the middle and links the defense to the attack. The two wide mids stay near the sidelines. Spreading out gives you the whole width of the field to play with.",
+          "Your three midfielders split the field into lanes. Center Midfield (the #6) stays in the middle and links the defense to the attack. The two wide mids stay near the sidelines. Spreading out gives you the whole width of the field to play with.",
       },
       {
         kind: "scenario",

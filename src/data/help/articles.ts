@@ -520,7 +520,7 @@ Open the lesson's course and tap **Edit** on the lesson. Saving makes your versi
     body: `## Steps
 1. On the home screen, tap **Play Match**.
 2. Choose your **FORMAT**: 3v3, 5v5 or 7v7.
-3. Pick **YOUR POSITION** (for example #6 Holding Mid or #10 Forward). You control that player.
+3. Pick **YOUR POSITION** (for example #6 Center Midfield or #10 Forward). You control that player.
 4. Pick the **OPPONENT TACTIC**: Possession, Counter-Attack or High Press.
 5. Choose the **MATCH LENGTH** (2:00, 3:00 or 5:00) and **DEFENDER DIFFICULTY** (Easy, Medium, Hard or Elite).
 6. Optional: turn **OFFSIDE** on. See [Offside](/help/offside).
