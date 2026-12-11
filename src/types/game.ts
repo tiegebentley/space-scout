@@ -136,7 +136,8 @@ export interface EngineRect { x: number; y: number; w: number; h: number }
 // What the player must accomplish in a live "Scenario" lesson step. Tracked by
 // engine/scenarioObjective.ts off the engine's possession/goal/state events.
 export type ScenarioObjective =
-  | { type: "passCount"; label: string; target: number; toRole?: string; consecutive?: boolean }
+  // fromRole: only passes made BY that role count (and restarts are served to it).
+  | { type: "passCount"; label: string; target: number; toRole?: string; fromRole?: string; consecutive?: boolean }
   | { type: "receiveInZone"; label: string; role: string; zone: EngineRect; target?: number }
   | { type: "score"; label: string; target: number }
   | { type: "keepPossession"; label: string; seconds: number }

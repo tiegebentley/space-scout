@@ -1328,7 +1328,8 @@ export class GameEngine {
     const team = taker.side === "us" ? this.teamUs : this.teamThem;
 
     // Scenario-named receiver (e.g. "#6 receives in the zone") takes precedence.
-    const objRole = (this.config.objective as { role?: string } | undefined)?.role;
+    const objCfg = this.config.objective as { role?: string; fromRole?: string } | undefined;
+    const objRole = objCfg?.role ?? objCfg?.fromRole; // "#3 plays it to #11": serve the restart to #3
     if (objRole) {
       const named = team.find((p) => p !== taker && !p.gk && this.roleKeyOf(p) === objRole);
       if (named) return named;

@@ -54,7 +54,8 @@ export function createObjectiveTracker(objective: ScenarioObjective): ObjectiveT
           if (ev.type === "possession") {
             const isPass = ev.sameTeam && !ev.fromRestart && ev.toSide === "us";
             const toRoleOk = !objective.toRole || ev.toRole === objective.toRole;
-            if (isPass && toRoleOk) { progress += 1; finishIfDone(); }
+            const fromRoleOk = !objective.fromRole || ev.fromRole === objective.fromRole;
+            if (isPass && toRoleOk && fromRoleOk) { progress += 1; finishIfDone(); }
             // consecutive: a turnover to the other team resets the streak.
             else if (objective.consecutive && ev.toSide === "them") progress = 0;
           }

@@ -85,6 +85,8 @@ export function ScenarioRun({ matchConfig, objective, onComplete, onRetry }: Pro
       // Win-back reps: one win per rep. After a win, give a beat to see it,
       // then serve the next goal kick.
       else if (gained && objective.type === "winBack") setTimeout(() => { if (!completedRef.current) resetRep(); }, 1500);
+      // Pass reps (e.g. "#3 plays it up the line to #11"): one per rep, then the next restart.
+      else if (gained && repActive && objective.type === "passCount") setTimeout(() => { if (!completedRef.current) resetRep(); }, 1500);
       return;
     }
 
