@@ -792,7 +792,7 @@ function AuthorEditor() {
   if (testLesson) {
     return (
       <div>
-        <div className="flex items-center justify-between p-3 bg-[#16241c] text-white">
+        <div className="flex items-center justify-between px-3 pb-3 pt-[max(env(safe-area-inset-top),12px)] bg-[#16241c] text-white">
           <span className="text-sm font-bold">Testing: {testLesson.title}</span>
           <button onClick={() => setTestLesson(null)} className="rounded-lg bg-white/15 px-3 py-1.5 text-xs font-bold cursor-pointer">✕ Back to editor</button>
         </div>

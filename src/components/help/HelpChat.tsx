@@ -194,7 +194,7 @@ export function HelpChat({ onClose, prefill = "", embedded = false, onNavigate }
 
   return (
     <div className={clsx("flex flex-col h-full min-h-0 bg-[#f6faf5]", embedded && "h-dvh")}>
-      <header className="flex items-center gap-2 px-4 py-3 bg-gradient-to-r from-[#1F6E3D] to-[#2B8A4E] text-white">
+      <header className="flex items-center gap-2 px-4 pb-3 pt-[max(env(safe-area-inset-top),12px)] sm:pt-3 bg-gradient-to-r from-[#1F6E3D] to-[#2B8A4E] text-white">
         {onClose && !embedded && (
           <button onClick={onClose} aria-label="Back" className="sm:hidden -ml-1 flex items-center gap-0.5 rounded-lg bg-white/15 pl-1.5 pr-2.5 py-1.5 text-[13px] font-extrabold cursor-pointer">
             <span className="text-lg leading-none">‹</span> Back
@@ -235,7 +235,7 @@ export function HelpChat({ onClose, prefill = "", embedded = false, onNavigate }
         </>)}
       </div>
 
-      <form onSubmit={(e) => { e.preventDefault(); void send(input); }} className="border-t border-[rgba(20,60,35,.1)] bg-white p-2.5">
+      <form onSubmit={(e) => { e.preventDefault(); void send(input); }} className="border-t border-[rgba(20,60,35,.1)] bg-white p-2.5 pb-[max(env(safe-area-inset-bottom),10px)] sm:pb-2.5">
         <div className="flex items-end gap-2">
           <textarea ref={inputRef} value={input} onChange={(e) => setInput(e.target.value.slice(0, 1500))} rows={1}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(input); } }}
