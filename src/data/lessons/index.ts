@@ -23,6 +23,7 @@ import { THREE_V_THREE_LESSONS } from "./3v3-fundamentals";
 import { CB6_MODULE_LESSONS } from "./cb-6-module";
 import { ST9_MODULE_LESSONS } from "./st-9-module";
 import { SEVEN_V_SEVEN_LESSONS } from "./7v7-intro";
+import { SEVEN_V_SEVEN_ROLE_LESSONS } from "./7v7-roles";
 import { PILOT_SCAN_TURN_LESSON, PILOT_SWITCH_LESSON } from "./pilot-2-3";
 import { BUILD_OUT_LINE_LESSON } from "./build-out-line";
 import { BUILD_OUT_5V5_LESSON, DEFEND_GOAL_KICK_5V5_LESSON } from "./build-out-5v5";
@@ -38,6 +39,7 @@ const POSITION_MODULE_LESSONS = Object.fromEntries(
     ...CB6_MODULE_LESSONS,
     ...ST9_MODULE_LESSONS,
     ...SEVEN_V_SEVEN_LESSONS,
+    ...SEVEN_V_SEVEN_ROLE_LESSONS,
     ...BUILDING_OUT_BEGINNER_LESSONS,
   ].map((l) => [l.id, l]),
 );
@@ -273,12 +275,14 @@ export const COURSES: Course[] = [
     icon: "🟦",
     level: "beginner",
     description:
-      "Step up to 7v7! Eight lessons on the bigger game: the build-out line, the 2-3-1 shape, the back two, the midfield three, width from the fullbacks, wide overloads, pressing as a unit, and transition — what all seven do the instant the ball changes hands.",
+      "Step up to 7v7! Ten lessons on the bigger game: the build-out line, the 2-3-1 shape, the back two, the wingers, the center mid, the striker, width from the fullbacks, wide overloads, pressing as a unit, and transition — what all seven do the instant the ball changes hands.",
     lessonIds: [
       "7v7-welcome",
       "7v7-build-out-line",
       "7v7-back-two",
-      "7v7-midfield-three",
+      "7v7-wingers",
+      "7v7-center-mid",
+      "7v7-striker",
       "7v7-width-fullbacks",
       "7v7-overloads-wide",
       "7v7-pressing-unit",
