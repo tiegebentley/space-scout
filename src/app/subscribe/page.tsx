@@ -189,6 +189,10 @@ function Subscribe() {
               </p>
             )}
 
+            {(a?.status === "trial" || a?.status === "expired" || (a?.status === "paid" && a.via === "team")) && (
+              <CodeBox onRedeemed={() => void load()} />
+            )}
+
             {st.hasCustomer && st.configured && (
               <button onClick={() => go({ action: "portal" }, "portal")} disabled={busy !== null}
                 className="mt-4 w-full rounded-xl bg-white border-2 border-[rgba(20,60,35,.15)] text-[#1F6E3D] font-extrabold text-sm py-2.5 cursor-pointer disabled:opacity-40">
@@ -221,6 +225,44 @@ function Plan({ title, price, per, badge, points, foot, cta, disabled, onClick }
       </ul>
       {foot && <p className="text-[12px] font-bold text-[#5d6f63] mt-3">{foot}</p>}
       <button onClick={onClick} disabled={disabled} className="btn-primary w-full mt-4 disabled:opacity-40 disabled:cursor-not-allowed">{cta}</button>
+    </div>
+  );
+}
+
+// "Have a code?" — redeems an in-app promo code (e.g. free lifetime access).
+// Discount codes for paid plans are typed on the Stripe checkout page instead.
+function CodeBox({ onRedeemed }: { onRedeemed: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const redeem = async () => {
+    if (!code.trim()) return;
+    setBusy(true); setMsg(null);
+    try {
+      const r = await fetch("/api/billing/redeem", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error ?? "Couldn't redeem that code.");
+      setMsg({ ok: true, text: j.message ?? "Code applied." }); setCode(""); onRedeemed();
+    } catch (e) { setMsg({ ok: false, text: (e as Error).message }); }
+    setBusy(false);
+  };
+  return (
+    <div className="mt-4 rounded-2xl bg-white border-2 border-[rgba(20,60,35,.1)] shadow-sm p-4">
+      {!open ? (
+        <button onClick={() => setOpen(true)} className="w-full text-left text-[13.5px] font-extrabold text-[#2E6FE0] cursor-pointer">🎟️ Have a code? Redeem it here</button>
+      ) : (
+        <>
+          <p className="text-[11px] font-extrabold tracking-wide text-[#5d6f63] uppercase mb-2">Redeem a code</p>
+          <form onSubmit={(e) => { e.preventDefault(); void redeem(); }} className="flex gap-2">
+            <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="Enter your code" autoCapitalize="characters" autoComplete="off" spellCheck={false}
+              className="flex-1 min-w-0 rounded-xl border-2 border-[rgba(20,60,35,.15)] px-3 py-2 text-[15px] font-bold tracking-wide text-[#16241c] outline-none focus:border-[#2E6FE0]" />
+            <button type="submit" disabled={busy || !code.trim()} className="shrink-0 rounded-xl bg-[#2E6FE0] text-white font-extrabold text-sm px-4 cursor-pointer disabled:opacity-40">{busy ? "…" : "Redeem"}</button>
+          </form>
+          {msg && <p className={clsx("mt-2 text-[13px] font-bold", msg.ok ? "text-[#1e5e36]" : "text-[#b3261e]")}>{msg.text}</p>}
+          <p className="mt-2 text-[11.5px] font-semibold text-[#5d6f63]">Got a discount code for a paid plan? Enter it on the checkout page after you tap Subscribe.</p>
+        </>
+      )}
     </div>
   );
 }

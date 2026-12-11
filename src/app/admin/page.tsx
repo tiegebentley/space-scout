@@ -139,6 +139,7 @@ export default function AdminPage() {
           <h1 className="font-[Fredoka] font-bold text-3xl text-[#16241c] w-full sm:w-auto">Manage Users</h1>
           <Link href="/admin/support" className="sm:ml-auto shrink-0 rounded-xl bg-[#16241c] text-white text-sm font-extrabold px-4 py-2">Support</Link>
           <Link href="/admin/feedback" className="shrink-0 rounded-xl bg-white border-2 border-[#e5ece3] text-[#16241c] text-sm font-extrabold px-4 py-2">Feedback</Link>
+          <Link href="/admin/codes" className="shrink-0 rounded-xl bg-white border-2 border-[#e5ece3] text-[#16241c] text-sm font-extrabold px-4 py-2">Codes</Link>
           {!adding && (
             <button onClick={() => { setAdding(true); setOpenId(null); }} className="shrink-0 rounded-xl bg-[#2E6FE0] text-white text-sm font-extrabold px-4 py-2 cursor-pointer">+ Add user</button>
           )}
