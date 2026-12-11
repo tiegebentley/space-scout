@@ -3,6 +3,7 @@
 //  2. Every other subscriber (website sign-ups without an account) → Audience=lead.
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
+import { alertRecentSignups } from "@/lib/signupAlerts";
 import { newsletterConfigured, syncUser, upsertSub, bh, type Sub } from "@/lib/newsletter";
 
 export const dynamic = "force-dynamic";
@@ -13,16 +14,17 @@ export async function GET(req: Request) {
   if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  if (!newsletterConfigured()) return NextResponse.json({ skipped: "BEEHIIV_* not set" });
-
   const admin = getSupabaseAdmin();
-  const users: { id: string; email?: string }[] = [];
+  const users: { id: string; email?: string; created_at?: string; app_metadata?: Record<string, unknown> }[] = [];
   for (let page = 1; ; page++) {
     const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
     users.push(...data.users);
     if (data.users.length < 1000) break;
   }
+  // Backstop for the owner's new sign-up emails (accounts that never opened the home page).
+  const signupAlerts = await alertRecentSignups(users);
+  if (!newsletterConfigured()) return NextResponse.json({ skipped: "BEEHIIV_* not set", signupAlerts });
   for (const u of users) await syncUser(u.id, u.email);
 
   const appEmails = new Set(users.map((u) => (u.email ?? "").toLowerCase()));
@@ -40,5 +42,5 @@ export async function GET(req: Request) {
     if (!j.has_more || !j.next_cursor) break;
     cursor = j.next_cursor;
   }
-  return NextResponse.json({ members: users.length, newlyLabelledLeads: leads });
+  return NextResponse.json({ members: users.length, newlyLabelledLeads: leads, signupAlerts });
 }

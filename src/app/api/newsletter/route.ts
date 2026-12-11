@@ -4,6 +4,7 @@
 //   POST { action: "set", subscribed }   → my explicit on/off switch from the Account page
 import { NextResponse } from "next/server";
 import { getSupabaseServer } from "@/lib/supabase/server";
+import { alertNewSignup } from "@/lib/signupAlerts";
 import { newsletterConfigured, findSub, syncUser, upsertSub, unsubscribe, labelsFor } from "@/lib/newsletter";
 
 export const dynamic = "force-dynamic";
@@ -31,6 +32,8 @@ export async function POST(req: Request) {
   const user = await me();
   if (!user?.email) return bad("Not signed in", 401);
   const body = (await req.json().catch(() => ({}))) as { action?: string; subscribed?: boolean };
+  // First app open of a new account: tell the owner someone signed up (once per account).
+  if (body.action === "sync") await alertNewSignup(user.id);
   if (!newsletterConfigured()) return NextResponse.json({ ok: true, configured: false });
   if (body.action === "sync") {
     await syncUser(user.id, user.email);
