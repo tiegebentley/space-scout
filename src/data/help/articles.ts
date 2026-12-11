@@ -25,6 +25,7 @@ export const TUTORIAL_VIDEOS: { name: string; slug: string; title: string; lengt
   { name: "04-play-a-match", slug: "play-a-match", title: "Set up a match", length: "0:52" },
   { name: "05-small-sided-games", slug: "rondos-and-small-sided-games", title: "Rondos and small-sided games", length: "0:50" },
   { name: "06-progress-and-help", slug: "progress-and-xp", title: "Your progress and getting help", length: "0:43" },
+  { name: "07-redeem-a-code", slug: "redeem-a-code", title: "Redeem a code", length: "0:34" },
 ];
 
 export const HELP_CATEGORIES: HelpCategory[] = [
@@ -219,10 +220,28 @@ Ready? See [Subscribe to a plan](/help/subscribe).`,
 
 If you subscribe during your free trial, **you won't be charged until the trial ends**.
 
-Have a discount code? Enter it on the checkout page.
+Have a code? Redeem it first, then subscribe. See [Redeem a code](/help/redeem-a-code).
 
 ## Is your coach paying?
 If your coach has a team plan, you don't need your own. [Join their team](/help/join-a-team) with their join code instead.`,
+  },
+  {
+    slug: "redeem-a-code", video: "07-redeem-a-code", category: "billing", title: "Redeem a code",
+    summary: "Use a free-access or discount code from Soccer IQ Lab.",
+    keywords: "code coupon promo promotion voucher discount redeem free access lifetime gift",
+    body: `## Steps
+1. On the home screen, tap **Account & Plan**.
+2. Under **Plan**, tap **🎟️ Have a code?** (You can also open the [Plan page](${APP}/subscribe) and tap **Have a code? Redeem it here**.)
+3. Type your code exactly as you got it and tap **Redeem**.
+
+## What happens next
+- **Free-access code:** your account switches to free access straight away. No card needed, and it doesn't run out.
+- **Discount code:** you'll see the discount above the plans. Pick a plan and tap **Subscribe**, and the discount is taken off at checkout.
+
+## It didn't work?
+- Check the spelling. Codes aren't case-sensitive, but every letter and dash counts.
+- Each code can only be used a set number of times, so it may already be used up.
+- Already paying for a plan? Cancel it first in **Manage billing**, or [contact us](/help/something-not-working) and we'll switch it for you.`,
   },
   {
     slug: "cancel-subscription", category: "billing", title: "Cancel your subscription",
