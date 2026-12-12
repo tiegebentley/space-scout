@@ -24,7 +24,7 @@ import { CB6_MODULE_LESSONS } from "./cb-6-module";
 import { ST9_MODULE_LESSONS } from "./st-9-module";
 import { SEVEN_V_SEVEN_LESSONS } from "./7v7-intro";
 import { SEVEN_V_SEVEN_ROLE_LESSONS } from "./7v7-roles";
-import { AROUND_PRESS_LESSONS } from "./7v7-around-press";
+import { AROUND_PRESS_LESSONS, LOW_PRESSURE_MORE } from "./7v7-around-press";
 import { PILOT_SCAN_TURN_LESSON, PILOT_SWITCH_LESSON } from "./pilot-2-3";
 import { BUILD_OUT_LINE_LESSON } from "./build-out-line";
 import { BUILD_OUT_5V5_LESSON, DEFEND_GOAL_KICK_5V5_LESSON } from "./build-out-5v5";
@@ -42,6 +42,7 @@ const POSITION_MODULE_LESSONS = Object.fromEntries(
     ...SEVEN_V_SEVEN_LESSONS,
     ...SEVEN_V_SEVEN_ROLE_LESSONS,
     ...AROUND_PRESS_LESSONS,
+    ...LOW_PRESSURE_MORE,
     ...BUILDING_OUT_BEGINNER_LESSONS,
   ].map((l) => [l.id, l]),
 );
@@ -298,8 +299,8 @@ export const COURSES: Course[] = [
     icon: "🔄",
     level: "intermediate",
     description:
-      "Low pressure is one presser, usually their 10, and the answer is to go around him with the keeper, #2 and #3. Learn each idea, then use it in a game situation: two ways to start our goal kick, body shape, switching through the keeper, draw and release, reading the press, and other restarts.",
-    lessonIds: ["7v7-ap-back-triangle", "7v7-ap-goal-kick-reps"],
+      "Low pressure is one presser, usually their 10, and the answer is to go around him with the keeper, #2 and #3. Learn each idea, then use it in a game situation: two ways to start our goal kick, body shape, the 3 v 1 rondo, switching through the keeper, draw and release, reading the press, and throw-ins.",
+    lessonIds: ["7v7-ap-back-triangle", "7v7-ap-goal-kick-reps", "7v7-lp-body-shape", "7v7-lp-rondo", "7v7-lp-pivot", "7v7-lp-switch-reps", "7v7-lp-draw-release", "7v7-lp-draw-reps", "7v7-lp-reading", "7v7-lp-reading-reps", "7v7-lp-throwins", "7v7-lp-throwin-reps", "7v7-lp-finale"],
   },
   {
     id: "5v5-beginner",
