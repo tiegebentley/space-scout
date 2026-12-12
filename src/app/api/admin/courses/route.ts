@@ -21,10 +21,14 @@ async function masterId(): Promise<string | null> {
   return p?.role === "master" ? user.id : null;
 }
 
-async function current(): Promise<{ levels: Record<string, string>; hiddenLessons: string[]; hiddenCourses: string[]; courseStatus: Record<string, string> }> {
+type Settings = { levels: Record<string, string>; hiddenLessons: string[]; hiddenCourses: string[]; courseStatus: Record<string, string>; approvedLessons: string[]; releaseDates: Record<string, string> };
+async function current(): Promise<Settings> {
   const { data } = await getSupabaseAdmin().from("custom_lessons").select("data").eq("id", ID).maybeSingle();
-  const d = (data?.data ?? {}) as { levels?: Record<string, string>; hiddenLessons?: string[]; hiddenCourses?: string[]; courseStatus?: Record<string, string> };
-  return { levels: d.levels ?? {}, hiddenLessons: Array.isArray(d.hiddenLessons) ? d.hiddenLessons : [], hiddenCourses: Array.isArray(d.hiddenCourses) ? d.hiddenCourses : [], courseStatus: d.courseStatus ?? {} };
+  const d = (data?.data ?? {}) as Partial<Settings>;
+  const arr = (a: unknown) => (Array.isArray(a) ? (a as string[]) : []);
+  // Every field is carried through, so a save from the app never drops one it doesn't edit.
+  return { levels: d.levels ?? {}, hiddenLessons: arr(d.hiddenLessons), hiddenCourses: arr(d.hiddenCourses), courseStatus: d.courseStatus ?? {},
+    approvedLessons: arr(d.approvedLessons), releaseDates: d.releaseDates ?? {} };
 }
 
 export async function GET() {
@@ -37,8 +41,13 @@ export async function POST(req: Request) {
   if (!uid) return NextResponse.json({ error: "Master only" }, { status: 403 });
   const body = await req.json().catch(() => ({}));
   const cur = await current();
-  const { courseId, level, lessonId, hidden, status } = body as { courseId?: string; level?: string | null; lessonId?: string; hidden?: boolean; status?: string };
-  if (lessonId !== undefined) {
+  const { courseId, level, lessonId, hidden, status, approved } = body as { courseId?: string; level?: string | null; lessonId?: string; hidden?: boolean; status?: string; approved?: boolean };
+  if (lessonId !== undefined && approved !== undefined) {
+    if (!COURSES.some((c) => c.lessonIds.includes(lessonId))) return NextResponse.json({ error: "Unknown lesson" }, { status: 400 });
+    const set = new Set(cur.approvedLessons);
+    if (approved) set.add(lessonId); else set.delete(lessonId);
+    cur.approvedLessons = [...set];
+  } else if (lessonId !== undefined) {
     if (!COURSES.some((c) => c.lessonIds.includes(lessonId))) return NextResponse.json({ error: "Unknown lesson" }, { status: 400 });
     const set = new Set(cur.hiddenLessons);
     if (hidden) set.add(lessonId); else set.delete(lessonId);

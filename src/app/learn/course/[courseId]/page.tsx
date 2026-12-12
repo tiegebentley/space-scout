@@ -143,6 +143,20 @@ export default function CoursePage({ params }: { params: Promise<{ courseId: str
                   {lesson?.description && <p className="text-[11px] font-semibold text-[#5d6f63]">{lesson.description}</p>}
                 </Link>
                 {done && <span className="shrink-0 inline-flex items-center justify-center w-7 h-7 rounded-full bg-[#2B8A4E] text-white text-sm font-bold">✓</span>}
+                {/* Release review (master only): approve a hidden lesson so the scheduled release can publish it. */}
+                {isMaster && hidden && (() => {
+                  const ok = settings.approvedLessons.includes(id);
+                  const when = settings.releaseDates[id];
+                  const label = when ? new Date(when + "T12:00:00").toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }) : "";
+                  return (
+                    <button onClick={() => saveSetting("ap:" + id, { lessonId: id, approved: !ok })} disabled={busy === "ap:" + id}
+                      title={ok ? "Approved for release. Tap to take the approval back." : "Approve this lesson for its scheduled release"}
+                      className={clsx("shrink-0 rounded-lg border text-[11px] font-extrabold px-2.5 py-1.5 cursor-pointer disabled:opacity-50 text-left leading-tight",
+                        ok ? "bg-[#2B8A4E] border-[#2B8A4E] text-white" : "bg-white border-[#2B8A4E] text-[#2B8A4E]")}>
+                      {ok ? "✓ Approved" : "Approve"}{label && <span className="block text-[9px] font-bold opacity-80">Out {label}</span>}
+                    </button>
+                  );
+                })()}
                 {/* Editing a program lesson is master-only. */}
                 {isMaster && (
                   <button onClick={() => saveSetting(id, { lessonId: id, hidden: !hidden })} disabled={busy === id}

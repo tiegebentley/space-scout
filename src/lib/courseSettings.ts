@@ -18,8 +18,10 @@ export type CourseStatus = "live" | "coming-soon" | "hidden";
 export const COURSE_STATUSES: { id: CourseStatus; label: string }[] = [
   { id: "live", label: "Live" }, { id: "coming-soon", label: "Coming soon" }, { id: "hidden", label: "Hidden" },
 ];
-export interface CourseSettings { levels: Record<string, CourseLevel>; hiddenLessons: string[]; hiddenCourses: string[]; courseStatus: Record<string, CourseStatus> }
-const EMPTY: CourseSettings = { levels: {}, hiddenLessons: [], hiddenCourses: [], courseStatus: {} };
+// approvedLessons: lessons the master has reviewed and approved for release.
+// releaseDates: planned release day (YYYY-MM-DD) per lesson, shown to the master.
+export interface CourseSettings { levels: Record<string, CourseLevel>; hiddenLessons: string[]; hiddenCourses: string[]; courseStatus: Record<string, CourseStatus>; approvedLessons: string[]; releaseDates: Record<string, string> }
+const EMPTY: CourseSettings = { levels: {}, hiddenLessons: [], hiddenCourses: [], courseStatus: {}, approvedLessons: [], releaseDates: {} };
 
 let cache: CourseSettings | null = null;
 let inflight: Promise<CourseSettings> | null = null;
@@ -31,7 +33,8 @@ export function normalizeSettings(raw: unknown): CourseSettings {
   const strs = (a: unknown) => (Array.isArray(a) ? a.filter((x): x is string => typeof x === "string") : []);
   const ok = COURSE_STATUSES.map((x) => x.id) as string[];
   const courseStatus = Object.fromEntries(Object.entries(d.courseStatus ?? {}).filter(([, v]) => ok.includes(v as string))) as Record<string, CourseStatus>;
-  return { levels, hiddenLessons: strs(d.hiddenLessons), hiddenCourses: strs(d.hiddenCourses), courseStatus };
+  const releaseDates = Object.fromEntries(Object.entries(d.releaseDates ?? {}).filter(([, v]) => typeof v === "string")) as Record<string, string>;
+  return { levels, hiddenLessons: strs(d.hiddenLessons), hiddenCourses: strs(d.hiddenCourses), courseStatus, approvedLessons: strs(d.approvedLessons), releaseDates };
 }
 
 async function load(): Promise<CourseSettings> {
