@@ -122,6 +122,7 @@ export class GameEngine {
   // Drill feed (scenarioSetup.restartTo): the teammate the restart went to passes to YOU next.
   private feedFrom: Player | null = null;
   private gkFeedYou = false;
+  private youTakingGoalKick = false;
   private feedWait = 0;
   private goalkickSetupIdx = 0;
   private passFrom: Player | null = null;
@@ -714,6 +715,11 @@ export class GameEngine {
       this.moveGK(this.gkUs);
       this.moveGK(this.gkThem);
       this.pressCarrier();
+      // Build-out line: while YOU stand over our goal kick, it isn't in play yet,
+      // so the reds must stay behind the line until you've kicked it.
+      if (this.mustPassYou && this.youTakingGoalKick && this.showBuildoutLines) {
+        for (const o of this.opps) if (!o.gk && o.y > THIRD_2_Y - 4) { o.y = THIRD_2_Y - 4; if (o.vy && o.vy > 0) o.vy = 0; }
+      } else this.youTakingGoalKick = false;
       if (this.passCooldown > 0) this.passCooldown--;
       this.receiverAttackBall();
       this.aiConsiderPass();
@@ -1321,6 +1327,7 @@ export class GameEngine {
     this.offsideExemptTaker = taker && (type === "throwin" || type === "goalkick" || type === "corner") ? taker : null;
     // Restarts are played with a pass: if YOU take it, you can aim but not dribble off.
     this.mustPassYou = taker === this.you && type !== "kickoff";
+    this.youTakingGoalKick = taker === this.you && type === "goalkick" && taker.side === "us";
     // Defender-started goal kick (restartTo "gk"): the keeper looks to play it
     // back out to YOU once you've got free (see moveGK).
     this.gkFeedYou = type === "goalkick" && this.config.scenarioSetup?.restartTo === "gk" && taker?.side === "us";

@@ -47,13 +47,13 @@ export const AROUND_PRESS_LESSONS: Lesson[] = [
     id: "7v7-ap-back-triangle",
     title: "Goal Kicks: Two Ways to Start",
     description:
-      "Our goal kick, against a team that presses. The #3 and #2 start just inside the box, flat. Way 1: the keeper plays it out to the free defender. Way 2: a defender taps it to the keeper and spins out wide. Learn how to do each one, and when.",
+      "Our goal kick, against a team that presses. The #3 and #2 start just inside the box, flat. Keeper Starts: the keeper plays it out to the free defender. Defender Starts: the #3 taps it to the keeper and spins out wide. Learn how to do each one, and when.",
     difficulty: "intermediate",
     category: "positioning",
     steps: [
-      video("Watch first", "7v7-ap-intro-v2"),
-      // ── WAY 1 ──
-      video("Way 1: the keeper plays it out", "7v7-ap-way1"),
+      video("Watch first", "7v7-ap-intro-v3"),
+      // ── KEEPER STARTS ──
+      video("Keeper Starts", "7v7-ap-keeper-starts"),
       choice("7v7-ap-choice-start",
         "Our goal kick, and the keeper is taking it. You're the #3. Where do you start?",
         [["Just inside the box, flat with the #2", true], ["Out by the sideline", false], ["Up by the build-out line", false]],
@@ -79,19 +79,19 @@ export const AROUND_PRESS_LESSONS: Lesson[] = [
         [GK, D3, P("d2", "home", "2", 95, 440), ...REST, ...RED([230, 360]), BALL(110, 455), ARROW("press", 300, 340, 175, 410), ARROW("touch", 115, 465, 175, 525)]),
       {
         kind: "live-scenario",
-        title: "Way 1, live",
+        title: "Keeper Starts, live",
         body:
           "Our goal kick against a pressing team. You're the #3, starting just inside the box. The keeper plays it to you: take it, get out of the box away from the striker, and play it forward to a teammate (your #11, the #6 or the #10). Do it 3 times.",
         matchConfig: { ...PRESS, userRole: "lcb" },
         scenarioSetup: way1("lcb"),
         objective: { type: "passCount", label: "#3 takes it and plays forward", fromRole: "lcb", toRoles: FORWARD, target: 3 },
       },
-      // ── WAY 2 ──
-      video("Way 2: a defender starts it", "7v7-ap-way2"),
+      // ── DEFENDER STARTS ──
+      video("Defender Starts", "7v7-ap-defender-starts"),
       choice("7v7-ap-choice-when2",
         "Before our goal kick, their wingers are standing right in front of our #3 and #2, and their striker is in the middle. Which start?",
-        [["Way 2: the #3 taps it to the keeper", true], ["Way 1: the keeper plays it out to the #3", false], ["A long kick up the field", false]],
-        "Way 2: the #3 starts it with the keeper.",
+        [["Defender Starts: the #3 taps it to the keeper", true], ["Keeper Starts: the keeper plays it out to the #3", false], ["A long kick up the field", false]],
+        "Defender Starts: the #3 taps it to the keeper.",
         "When their wingers are up on our defenders, the keeper's pass out has nowhere safe to go. Starting it with a tap to the keeper puts the ball at their feet and pulls the striker in. Then the #3 and #2 spin out wide and one of them comes free.",
         "Are our wide spots open or covered?",
         [GK, D3, D2, ...REST, ...RED([345, 310], [345, 160], [345, 460]), GK_BALL]),
@@ -104,7 +104,7 @@ export const AROUND_PRESS_LESSONS: Lesson[] = [
         [P("gk", "home", "1", 45, 335), P("d3", "home", "3", 70, 270), D2, ...REST, ...RED([250, 330], [345, 160], [345, 460]), BALL(62, 340), ARROW("spin", 85, 255, 120, 110)]),
       {
         kind: "live-scenario",
-        title: "Way 2, live: tap and spin",
+        title: "Defender Starts, live: tap and spin",
         body:
           "You're the #3 and you take the goal kick. Pass it to the keeper, then spin out wide into the highlighted area. The keeper plays it back to you once you're free. Get it back in the area 3 times.",
         matchConfig: { ...PRESS, userRole: "lcb" },
@@ -113,7 +113,7 @@ export const AROUND_PRESS_LESSONS: Lesson[] = [
       },
       {
         kind: "live-scenario",
-        title: "Way 2, live: the other defender",
+        title: "Defender Starts, live: the other defender",
         body:
           "Now you're the #2. Your #3 taps the goal kick to the keeper. Get out wide into the highlighted area so the keeper can find you before their striker gets there. Receive it there 3 times.",
         matchConfig: { ...PRESS, userRole: "rcb" },
@@ -122,15 +122,15 @@ export const AROUND_PRESS_LESSONS: Lesson[] = [
       },
       choice("7v7-ap-choice-which",
         "Their striker is standing right in front of the keeper, and both of their wingers are staying back. Which start?",
-        [["Way 1: the keeper plays it straight out to a defender", true], ["Way 2: tap it to the keeper", false], ["Kick it long", false]],
-        "Way 1, straight out to a defender.",
+        [["Keeper Starts: the keeper plays it straight out to a defender", true], ["Defender Starts: tap it to the keeper", false], ["Kick it long", false]],
+        "Keeper Starts, straight out to a defender.",
         "A tap to the keeper would invite the striker straight in on them. With their wingers back, our defenders are free, so the keeper plays it straight out.",
         "Who would a tap to the keeper invite in?",
         [GK, D3, D2, ...REST, ...RED([345, 310], [430, 120], [430, 500]), GK_BALL]),
       {
         kind: "play",
         title: "Now play a 7v7 game",
-        body: "Full 7v7 against a pressing team. You're the #3. On every goal kick, start just inside the box, read their striker and wingers, and pick your way: the keeper plays it out, or a tap to the keeper and spin wide.",
+        body: "Full 7v7 against a pressing team. You're the #3. On every goal kick, start just inside the box, read their striker and wingers, and pick your start: Keeper Starts (the keeper plays it out) or Defender Starts (tap it to the keeper and spin wide).",
         matchConfig: { ...PRESS, userRole: "lcb", duration: 240000, offside: true, offsideLine: true },
       },
     ],
@@ -141,14 +141,14 @@ export const AROUND_PRESS_LESSONS: Lesson[] = [
     id: "7v7-ap-goal-kick-reps",
     title: "Goal Kick Reps",
     description:
-      "Rep after rep of our goal kick against a pressing team, from both sides. Read the cue before every kick, pick Way 1 or Way 2, and play around their press.",
+      "Rep after rep of our goal kick against a pressing team, from both sides. Read the cue before every kick, pick Keeper Starts or Defender Starts, and play around their press.",
     difficulty: "intermediate",
     category: "positioning",
     steps: [
-      video("Read the cue", "7v7-ap-gk-reps-v2"),
+      video("Read the cue", "7v7-ap-gk-reps-v3"),
       {
         kind: "live-scenario",
-        title: "Rep 1: Way 1 from the left",
+        title: "Rep 1: Keeper Starts, from the left",
         body: "You're the #3, just inside the box. The keeper plays it to you: get out of the box away from the striker and play it forward. Do it 3 times.",
         matchConfig: { ...PRESS, userRole: "lcb" },
         scenarioSetup: way1("lcb"),
@@ -156,7 +156,7 @@ export const AROUND_PRESS_LESSONS: Lesson[] = [
       },
       {
         kind: "live-scenario",
-        title: "Rep 2: Way 1 from the right",
+        title: "Rep 2: Keeper Starts, from the right",
         body: "Now you're the #2, just inside the box. Take the keeper's pass, get out of the box away from the striker and play it forward. Do it 3 times.",
         matchConfig: { ...PRESS, userRole: "rcb" },
         scenarioSetup: way1("rcb"),
@@ -164,14 +164,14 @@ export const AROUND_PRESS_LESSONS: Lesson[] = [
       },
       choice("7v7-ap-choice-cue",
         "Before our goal kick: their striker is on our right side, and their wingers are back. Which start, and to whom?",
-        [["Way 1: the keeper plays it out to the #3", true], ["Way 1: the keeper plays it out to the #2", false], ["Way 2: tap it to the keeper", false]],
-        "Way 1, out to the #3.",
+        [["Keeper Starts, out to the #3", true], ["Keeper Starts, out to the #2", false], ["Defender Starts: tap it to the keeper", false]],
+        "Keeper Starts, out to the #3.",
         "Their wingers are back, so our defenders are free: the keeper plays it straight out. The striker is on the #2's side, so the #3 is the free side.",
         "Which side is the striker on, and are our defenders marked?",
         [GK, D3, D2, ...REST, ...RED([345, 450], [430, 120], [430, 500]), GK_BALL]),
       {
         kind: "live-scenario",
-        title: "Rep 3: Way 2, tap and spin",
+        title: "Rep 3: Defender Starts, tap and spin",
         body: "You're the #3 and you take it. Tap it to the keeper, spin out wide into the highlighted area, and get it back. Do it 3 times.",
         matchConfig: { ...PRESS, userRole: "lcb" },
         scenarioSetup: way2,
@@ -179,14 +179,14 @@ export const AROUND_PRESS_LESSONS: Lesson[] = [
       },
       {
         kind: "live-scenario",
-        title: "Rep 4: Way 2, the other defender",
+        title: "Rep 4: Defender Starts, the other defender",
         body: "You're the #2. Your #3 taps it to the keeper: get wide into the highlighted area before their striker gets there, and receive it. Do it 3 times.",
         matchConfig: { ...PRESS, userRole: "rcb" },
         scenarioSetup: way2,
         objective: { type: "receiveInZone", label: "#2 receives wide", role: "rcb", zone: WIDE_RIGHT, target: 3 },
       },
       choice("7v7-ap-choice-blocked",
-        "Way 2: the keeper has it, and their striker curves his run to cut off the pass to the #3. Who's free?",
+        "Defender Starts: the keeper has it, and their striker curves his run to cut off the pass to the #3. Who's free?",
         [["The #2 on the other side (or the #6)", true], ["The #3, play it anyway", false], ["Nobody: kick it long", false]],
         "The #2 (or the #6).",
         "A curved run blocks one pass, but it can't block two. If the striker shuts off the #3, the #2 on the far side is free, and so is the #6 in the middle.",
@@ -203,7 +203,7 @@ export const AROUND_PRESS_LESSONS: Lesson[] = [
       {
         kind: "play",
         title: "Now play a 7v7 game",
-        body: "Full 7v7 against a pressing team. You're the #3. Before every goal kick, read their striker and wingers, pick your way, and play around them.",
+        body: "Full 7v7 against a pressing team. You're the #3. Before every goal kick, read their striker and wingers, pick your start, and play around them.",
         matchConfig: { ...PRESS, userRole: "lcb", duration: 240000, offside: true, offsideLine: true },
       },
     ],
