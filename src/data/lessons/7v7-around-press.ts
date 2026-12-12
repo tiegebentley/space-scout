@@ -55,9 +55,9 @@ export const AROUND_PRESS_LESSONS: Lesson[] = [
     difficulty: "intermediate",
     category: "positioning",
     steps: [
-      video("Watch first", "7v7-ap-intro-v4"),
+      video("Watch first", "7v7-ap-intro-p"),
       // ── KEEPER STARTS ──
-      video("Keeper Starts", "7v7-ap-keeper-starts-v2"),
+      video("Keeper Starts", "7v7-ap-keeper-starts-p"),
       choice("7v7-ap-choice-start",
         "Our goal kick, and the keeper is taking it. You're the #3. Where do you start?",
         [["Just inside the box, flat with the #2", true], ["Out by the sideline", false], ["Up by the build-out line", false]],
@@ -91,7 +91,7 @@ export const AROUND_PRESS_LESSONS: Lesson[] = [
         objective: { type: "passCount", label: "#3 takes it and plays forward", fromRole: "lcb", toRoles: FORWARD, target: 3 },
       },
       // ── DEFENDER STARTS ──
-      video("Defender Starts", "7v7-ap-defender-starts-v2"),
+      video("Defender Starts", "7v7-ap-defender-starts-p"),
       choice("7v7-ap-choice-when2",
         "Before our goal kick, their 10 is waiting in the middle, where he can get to either of our defenders. Which start?",
         [["Defender Starts: the #3 taps it to the keeper", true], ["Keeper Starts: the keeper plays it out to the #3", false], ["A long kick up the field", false]],
@@ -149,7 +149,7 @@ export const AROUND_PRESS_LESSONS: Lesson[] = [
     difficulty: "intermediate",
     category: "positioning",
     steps: [
-      video("Read the cue", "7v7-ap-gk-reps-v4"),
+      video("Read the cue", "7v7-ap-gk-reps-p"),
       {
         kind: "live-scenario",
         title: "Rep 1: Keeper Starts, from the left",
@@ -231,7 +231,7 @@ export const LOW_PRESSURE_MORE: Lesson[] = [
     description: "Going around their 10 starts before the ball arrives: check your shoulder, open your hips, take it on your back foot, and touch it away from him. And if he's right on you, play the way you face.",
     difficulty: "intermediate", category: "positioning",
     steps: [
-      video("Watch first", "7v7-lp-body-shape"),
+      video("Watch first", "7v7-lp-body-shape-p"),
       choice("7v7-lp-choice-open",
         "The keeper is about to pass to you, the #3. How should you stand?",
         [["Side-on, hips open, so you can see the keeper AND the field", true], ["Square, facing the keeper", false], ["Back to the keeper, facing up the field", false]],
@@ -288,7 +288,7 @@ export const LOW_PRESSURE_MORE: Lesson[] = [
     description: "Their 10 presses one side, so switch it: #3 to the keeper to #2. The keeper opens up, moves to keep an angle, and plays it across in one or two touches, faster than he can chase.",
     difficulty: "intermediate", category: "positioning",
     steps: [
-      video("Watch first", "7v7-lp-pivot"),
+      video("Watch first", "7v7-lp-pivot-p"),
       choice("7v7-lp-choice-switch",
         "You're the #3 and their 10 is pressing you. The #2 is free on the far side. What's the quickest way to get it there?",
         [["Back to the keeper, who plays it across to the #2", true], ["A long pass straight across the box to the #2", false], ["Dribble across yourself", false]],
@@ -349,7 +349,7 @@ export const LOW_PRESSURE_MORE: Lesson[] = [
     description: "Sometimes the way around him is to make him come to you. Nobody pressing? Carry it forward. He's waiting? Dribble at him to draw him in, then release the pass to the player he left.",
     difficulty: "intermediate", category: "positioning",
     steps: [
-      video("Watch first", "7v7-lp-draw-release"),
+      video("Watch first", "7v7-lp-draw-release-p"),
       choice("7v7-lp-choice-carry",
         "You're the #3 with the ball. Their 10 is far away, pressing nobody. What's best?",
         [["Carry it forward into the space", true], ["Pass it back to the keeper", false], ["Kick it long", false]],
@@ -407,7 +407,7 @@ export const LOW_PRESSURE_MORE: Lesson[] = [
     description: "Watch how their 10 comes at you. A curved run cuts off one side, so play the other way. Know what makes him sprint (a bad touch, a back pass, a ball to the sideline), and when around is closed, reset or go up the line.",
     difficulty: "intermediate", category: "positioning",
     steps: [
-      video("Watch first", "7v7-lp-reading"),
+      video("Watch first", "7v7-lp-reading-p"),
       choice("7v7-lp-choice-curve",
         "You're the #3. Their 10 curves his run so he's coming from the inside, cutting off the pass back to the keeper. What's open?",
         [["Up the line to the #11", true], ["Back to the keeper anyway", false], ["Across to the #2", false]],
@@ -465,7 +465,7 @@ export const LOW_PRESSURE_MORE: Lesson[] = [
     description: "A throw-in near our goal is low pressure too: their 10 is the nearest presser. Make a triangle with the thrower, take it on the move, give it back or use the keeper, and go around him.",
     difficulty: "intermediate", category: "positioning",
     steps: [
-      video("Watch first", "7v7-lp-throwins"),
+      video("Watch first", "7v7-lp-throwins-p"),
       choice("7v7-lp-choice-triangle",
         "Our throw-in near our corner. The #11 is throwing. Where should you, the #3, be?",
         [["A few yards away, making a triangle with the #11 and the #6", true], ["Right next to the #11", false], ["In the middle of the box", false]],
