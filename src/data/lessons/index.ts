@@ -294,11 +294,11 @@ export const COURSES: Course[] = [
   {
     id: "7v7-around-press",
     category: "7v7",
-    title: "7v7: Around the Press",
+    title: "7v7: Beating Low Pressure",
     icon: "🔄",
     level: "intermediate",
     description:
-      "Play around pressure with the keeper, #2 and #3. Learn each idea, then use it in a game situation: two ways to start our goal kick, body shape, switching through the keeper, draw and release, reading the press, and other restarts.",
+      "Low pressure is one presser, usually their 10, and the answer is to go around him with the keeper, #2 and #3. Learn each idea, then use it in a game situation: two ways to start our goal kick, body shape, switching through the keeper, draw and release, reading the press, and other restarts.",
     lessonIds: ["7v7-ap-back-triangle", "7v7-ap-goal-kick-reps"],
   },
   {

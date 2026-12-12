@@ -720,6 +720,12 @@ export class GameEngine {
       if (this.mustPassYou && this.youTakingGoalKick && this.showBuildoutLines) {
         for (const o of this.opps) if (!o.gk && o.y > THIRD_2_Y - 4) { o.y = THIRD_2_Y - 4; if (o.vy && o.vy > 0) o.vy = 0; }
       } else this.youTakingGoalKick = false;
+      // Low pressure (scenario pressRoles): while the ball is in our third, only
+      // the named presser(s) come past the build-out line; the rest hold behind it.
+      const pr = this.config.scenarioSetup?.pressRoles;
+      if (pr?.length && this.ball.y > THIRD_2_Y) {
+        for (const o of this.opps) if (!o.gk && !pr.includes(this.roleKeyOf(o)) && o.y > THIRD_2_Y - 4) { o.y = THIRD_2_Y - 4; if (o.vy && o.vy > 0) o.vy = 0; }
+      }
       if (this.passCooldown > 0) this.passCooldown--;
       this.receiverAttackBall();
       this.aiConsiderPass();
@@ -1639,6 +1645,14 @@ export class GameEngine {
     const pc = this.pressureConfig;
     const stepR = 105 + (pc.pressRadius - 140) * 0.5; // how far out of their slot a defender will step
     const b = this.ball.owner ?? this.ball;
+    // Scenario pressure level: only the named roles press (low pressure = their #10).
+    const onlyRoles = side === "them" ? this.config.scenarioSetup?.pressRoles : undefined;
+    if (onlyRoles?.length) {
+      const pp = pool.filter((p) => onlyRoles.includes(this.roleKeyOf(p)));
+      const presser = pp.sort((x, y) => dist(x, b) - dist(y, b))[0] ?? null;
+      this.pressMemo[side] = presser;
+      return { presser, cover: null, contain: false };
+    }
     const inArea = pool
       .map((p) => ({ p, slotD: dist(this.shapeTarget(p, false), b), d: dist(p, b) }))
       .filter((c) => c.slotD < stepR)

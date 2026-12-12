@@ -185,6 +185,9 @@ export interface ScenarioSetup {
   // takes our goal kick and taps it to the keeper (restartTo: "gk"). With
   // restartTo "gk" the keeper then looks to play it back out to YOU.
   restartTaker?: string;
+  // Only these opponent roles press the ball (e.g. ["am"]: LOW pressure, just
+  // their #10). Everyone else holds their shape: no second presser or cover.
+  pressRoles?: string[];
 }
 
 export interface MatchConfig {
