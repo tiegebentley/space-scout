@@ -121,6 +121,7 @@ export class GameEngine {
   private eventQueue: EngineEvent[] = [];
   // Drill feed (scenarioSetup.restartTo): the teammate the restart went to passes to YOU next.
   private feedFrom: Player | null = null;
+  private gkFeedYou = false;
   private feedWait = 0;
   private goalkickSetupIdx = 0;
   private passFrom: Player | null = null;
@@ -946,7 +947,10 @@ export class GameEngine {
     //                rw on the right), falling back to the nearer teammate
     //  • everything else → the nearest teammate to the spot
     let taker: Player | null;
-    if (r.type === "goalkick") {
+    const takerRole = this.config.scenarioSetup?.restartTaker;
+    if (r.type === "goalkick" && takerRole && r.team === "us" && this.teammateByRole("us", takerRole)) {
+      taker = this.teammateByRole("us", takerRole);
+    } else if (r.type === "goalkick") {
       taker = (r.team === "us" ? this.gkUs : this.gkThem) ?? this.nearestTeammateTo(r.team, r.x, r.y, true);
     } else if (r.type === "freekick") {
       // Free kick (offside): in the kicking team's defensive third the keeper
@@ -1317,6 +1321,9 @@ export class GameEngine {
     this.offsideExemptTaker = taker && (type === "throwin" || type === "goalkick" || type === "corner") ? taker : null;
     // Restarts are played with a pass: if YOU take it, you can aim but not dribble off.
     this.mustPassYou = taker === this.you && type !== "kickoff";
+    // Defender-started goal kick (restartTo "gk"): the keeper looks to play it
+    // back out to YOU once you've got free (see moveGK).
+    this.gkFeedYou = type === "goalkick" && this.config.scenarioSetup?.restartTo === "gk" && taker?.side === "us";
 
     // Restarts begin with a PASS, not a dribble — corners, goal kicks and
     // kickoffs all play a first ball to a teammate. We skip the auto-pass only
@@ -1345,6 +1352,10 @@ export class GameEngine {
     // Scenario-named receiver (e.g. "#6 receives in the zone") takes precedence.
     const objCfg = this.config.objective as { role?: string; fromRole?: string } | undefined;
     const objRole = this.config.scenarioSetup?.restartTo ?? objCfg?.role ?? objCfg?.fromRole; // "#3 plays it to #11": serve the restart to #3
+    if (objRole === "gk" && this.config.scenarioSetup?.restartTo === "gk") {
+      const keeper = team.find((p) => p.gk && p !== taker);
+      if (keeper) return keeper;
+    }
     if (objRole) {
       const named = team.find((p) => p !== taker && !p.gk && this.roleKeyOf(p) === objRole);
       if (named) return named;
@@ -1804,8 +1815,9 @@ export class GameEngine {
   private keyMove() {
     if (this.you.frozenTimer && this.you.frozenTimer > 0) return;
     if (this.mustPassYou && (!this.youHasBall || this.ball.owner !== this.you)) this.mustPassYou = false;
-    if (this.mustPassYou) {
-      // Taking a restart: turn to aim with the stick, but stay on the spot.
+    if (this.mustPassYou || (this.gstate !== "live" && this.restart?.taker === this.you)) {
+      // Taking a restart (or standing over it before it's live): turn to aim
+      // with the stick, but stay on the spot.
       const jx = this.joyVec.active ? this.joyVec.x : (this.keys["arrowright"] ? 1 : 0) - (this.keys["arrowleft"] ? 1 : 0);
       const jy = this.joyVec.active ? this.joyVec.y : (this.keys["arrowdown"] ? 1 : 0) - (this.keys["arrowup"] ? 1 : 0);
       if (jx || jy) this.you.face = Math.atan2(jy, jx);
@@ -2606,6 +2618,16 @@ export class GameEngine {
       // opponents to get back behind the line before playing it.
       const waitForLine = catching && this.showBuildoutLines && gk.holdT < GK_CATCH_MAX_WAIT &&
         this.enemiesOf(gk.side).some((e) => !e.gk && e !== this.you && (gk.side === "us" ? e.y > THIRD_2_Y - 4 : e.y < THIRD_1_Y + 4));
+      // Defender-started goal kick: play it back out to YOU as soon as you're
+      // free; wait up to ~1.5s for you to spin out, then pick the best option.
+      if (this.gkFeedYou && gk === this.gkUs && gk.holdT > holdTime) {
+        const spunOut = dist(this.you, gk) > 100 && this.nearestEnemy(this.you.x, this.you.y, "us") > 55 && this.laneClear(this.you.x, this.you.y, gk.x, gk.y, "us") > 40;
+        if (spunOut && this.availability(this.you, gk) >= 0.35) {
+          this.gkFeedYou = false; gk.holdT = 0; this.doPass(gk, this.you); return;
+        }
+        if (gk.holdT < holdTime + 240) return;
+        this.gkFeedYou = false;
+      }
       if (gk.holdT > holdTime && !waitForLine) {
         gk.holdT = 0;
         this.gkCatchHoldMax = 0; this.gkCatchHold = 0;

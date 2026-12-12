@@ -23,84 +23,115 @@ const choice = (id: string, question: string, choices: [string, boolean][], opti
 });
 const video = (title: string, name: string) => ({ kind: "video" as const, title, src: `builtin/${name}.mp4`, poster: `builtin/${name}.jpg` });
 
-// Goal-kick picture: keeper on the ball, #3 and #2 split wide level with the edge of the box.
-const GK = P("gk", "home", "1", 55, 310);
-const D3W = P("d3", "home", "3", 160, 70);
-const D2W = P("d2", "home", "2", 160, 550);
-const REST = [P("m6", "home", "6", 300, 310), P("m11", "home", "11", 470, 60), P("m7", "home", "7", 470, 560), P("s10", "home", "10", 620, 310)];
-const RED_GK_SHAPE = [P("r10", "away", "10", 345, 310), P("r7", "away", "7", 400, 150), P("r11", "away", "11", 400, 470), P("r6", "away", "6", 520, 310)];
+// Board pictures: keeper on the ball, #3 and #2 just inside the box, flat (level with each other).
+const GK = P("gk", "home", "1", 45, 310);
+const D3 = P("d3", "home", "3", 70, 215);
+const D2 = P("d2", "home", "2", 70, 405);
+const REST = [P("m6", "home", "6", 300, 310), P("m11", "home", "11", 470, 60), P("m7", "home", "7", 470, 560), P("s10", "home", "10", 620, 360)];
+const RED = (r10: [number, number], r7: [number, number] = [400, 150], r11: [number, number] = [400, 470]) =>
+  [P("r10", "away", "10", r10[0], r10[1]), P("r7", "away", "7", r7[0], r7[1]), P("r11", "away", "11", r11[0], r11[1]), P("r6", "away", "6", 520, 260)];
+const GK_BALL = BALL(70, 310);
 
-// Live zones (engine coords): wide, level with the edge of the box.
-const ZONE_LEFT = { x: 18, y: 500, w: 170, h: 110 };
-const ZONE_RIGHT = { x: 712, y: 500, w: 170, h: 110 };
+// Live setups (engine coords, our goal at the bottom).
+const IN_BOX = { "us:lcb": { fx: 0.37, fy: 0.07 }, "us:rcb": { fx: 0.63, fy: 0.07 } };
+const WIDE_LEFT = { x: 30, y: 500, w: 310, h: 132 };
+const WIDE_RIGHT = { x: 560, y: 500, w: 310, h: 132 };
+const PRESS = { format: "7v7" as const, duration: 180000, aiDifficulty: "medium" as const, oppTacticId: "high-press", buildoutLines: true, zoneRules: [] };
+const way1 = (role: "lcb" | "rcb") => ({ forcedRestart: "goalkick" as const, restartTeam: "us" as const, restartX: 450, restartY: 600, repSeconds: 12, restartDelaySec: 2, restartTo: role, startPositions: IN_BOX });
+const way2 = { forcedRestart: "goalkick" as const, restartTeam: "us" as const, restartX: 405, restartY: 600, repSeconds: 12, restartDelaySec: 2, restartTaker: "lcb", restartTo: "gk", startPositions: IN_BOX };
+const FORWARD = ["lw", "rw", "hold", "am"];
 
 export const AROUND_PRESS_LESSONS: Lesson[] = [
-  // ───────────────────────── 1 · LEARN: THE BACK TRIANGLE ─────────────────────────
+  // ───────────────────── 1 · LEARN: GOAL KICKS, TWO WAYS TO START ─────────────────────
   {
     id: "7v7-ap-back-triangle",
-    title: "The Back Triangle",
+    title: "Goal Kicks: Two Ways to Start",
     description:
-      "Playing around the press starts with shape. On our goal kick the #3 and #2 split wide, level with the edge of the box, and the keeper sits behind them as the point of a triangle. One striker can't cover all three.",
+      "Our goal kick, against a team that presses. The #3 and #2 start just inside the box, flat. Way 1: the keeper plays it out to the free defender. Way 2: a defender taps it to the keeper and spins out wide. Learn how to do each one, and when.",
     difficulty: "intermediate",
     category: "positioning",
     steps: [
-      video("Watch first", "7v7-ap-intro"),
-      video("Split wide", "7v7-ap-shape"),
-      choice("7v7-ap-choice-wide",
-        "Our goal kick. You're the #3. Where should you stand?",
-        [["Wide, level with the edge of the box", true], ["Right next to the keeper", false], ["Up by the build-out line", false]],
-        "Wide, level with the edge of the box.",
-        "When you and the #2 split wide, their striker has to pick one of you, and the other one is free. Stand next to the keeper and one striker can press you both. Stand up by the build-out line and the pass is long and easy to cut out.",
-        "Can one striker press you AND the keeper if you're wide?",
-        [GK, P("d3", "home", "3", 120, 250), D2W, ...REST, ...RED_GK_SHAPE, BALL(78, 318), ARROW("wide", 125, 235, 160, 90)],
+      video("Watch first", "7v7-ap-intro-v2"),
+      // ── WAY 1 ──
+      video("Way 1: the keeper plays it out", "7v7-ap-way1"),
+      choice("7v7-ap-choice-start",
+        "Our goal kick, and the keeper is taking it. You're the #3. Where do you start?",
+        [["Just inside the box, flat with the #2", true], ["Out by the sideline", false], ["Up by the build-out line", false]],
+        "Just inside the box, flat with the #2.",
+        "Start close and level with the #2, so the keeper has a short, safe pass to either of you. You can slide wider as the keeper strikes it. Up by the build-out line, the pass is long and easy to cut out.",
+        "Where is the keeper's pass shortest and safest?",
+        [GK, D3, D2, ...REST, ...RED([345, 310]), GK_BALL],
         "You're the #3, the left back."),
-      choice("7v7-ap-choice-shape",
-        "Which shape makes it hardest for their striker to press us?",
-        [["A triangle: #3 and #2 wide and level, keeper behind them", true], ["A straight line: #3, keeper and #2 side by side", false], ["All three close together in the middle", false]],
-        "A triangle, with the keeper behind.",
-        "In a straight line, a striker standing in front of the keeper blocks the passes both ways. In a triangle, the keeper is behind you, so there's always a pass back to them and another pass across to the far side.",
-        "In which shape can the striker block two passes at once?",
-        [GK, D3W, D2W, ...REST, ...RED_GK_SHAPE, BALL(78, 318)]),
+      choice("7v7-ap-choice-free-side",
+        "Before the kick, their striker is standing on the #3's side. Where should the keeper play it?",
+        [["Out to the #2, the free side", true], ["To the #3 anyway", false], ["A long kick up the middle", false]],
+        "To the #2, on the free side.",
+        "Their striker can't move until the ball is played, so wherever they stand before the kick, the other side is free. Playing into the striker's side gives them a head start.",
+        "Which defender has nobody near them?",
+        [GK, D3, D2, ...REST, ...RED([345, 170]), GK_BALL],
+        "You're the keeper on this one."),
+      choice("7v7-ap-choice-touch",
+        "The keeper plays it to you, the #2, and their striker starts sprinting at you from the middle. Where does your first touch go?",
+        [["Out of the box and forward, away from the striker", true], ["Back inside toward the keeper", false], ["Stop it dead and look up", false]],
+        "Out and forward, away from the striker.",
+        "The striker is coming from the inside, so the space is outside and ahead of you. A touch that way gets you out of the box and buys you a second to look up: up the line, back to the keeper, or carry it.",
+        "Where is the striker coming from, and where's the space?",
+        [GK, D3, P("d2", "home", "2", 95, 440), ...REST, ...RED([230, 360]), BALL(110, 455), ARROW("press", 300, 340, 175, 410), ARROW("touch", 115, 465, 175, 525)]),
       {
         kind: "live-scenario",
-        title: "Split wide, live",
+        title: "Way 1, live",
         body:
-          "Our goal kick, and you've drifted in next to the keeper. You're the #3: split wide into the highlighted area, level with the edge of the box. The keeper will play it to you. Receive it in the area 3 times.",
-        matchConfig: { format: "7v7", userRole: "lcb", duration: 180000, aiDifficulty: "easy", oppTacticId: "possession", buildoutLines: true, zoneRules: [] },
-        scenarioSetup: { forcedRestart: "goalkick", restartTeam: "us", restartX: 450, restartY: 600, repSeconds: 10, startTrigger: "enter-zone", restartDelaySec: 2, restartTo: "lcb", startPositions: { "us:lcb": { fx: 0.42, fy: 0.1 }, "us:rcb": { fx: 0.86, fy: 0.14 } } },
-        objective: { type: "receiveInZone", label: "#3 receives wide", role: "lcb", zone: ZONE_LEFT, target: 3 },
+          "Our goal kick against a pressing team. You're the #3, starting just inside the box. The keeper plays it to you: take it, get out of the box away from the striker, and play it forward to a teammate (your #11, the #6 or the #10). Do it 3 times.",
+        matchConfig: { ...PRESS, userRole: "lcb" },
+        scenarioSetup: way1("lcb"),
+        objective: { type: "passCount", label: "#3 takes it and plays forward", fromRole: "lcb", toRoles: FORWARD, target: 3 },
       },
-      video("The keeper is the point", "7v7-ap-keeper"),
-      choice("7v7-ap-choice-back",
-        "You've got it wide and their striker is sprinting at you. What's your safest pass?",
-        [["Back to the keeper, behind you", true], ["A long ball up the middle", false], ["Try to dribble past the striker", false]],
-        "Back to the keeper.",
-        "That's why the keeper sits behind you. The striker is running at you, so the pass back is open, and now the striker is on the wrong side of the field.",
-        "Who is behind you and free?",
-        [P("gk", "home", "1", 55, 330), P("d3", "home", "3", 170, 75), D2W, ...REST, P("r10", "away", "10", 235, 150), P("r7", "away", "7", 390, 140), P("r11", "away", "11", 400, 470), P("r6", "away", "6", 520, 310),
-          BALL(188, 84), ARROW("press", 300, 250, 215, 135)]),
-      choice("7v7-ap-choice-switch",
-        "You passed it back to the keeper. Their striker is still on your side. Where should the keeper play it?",
-        [["Out to the #2 on the far side", true], ["Straight back to you", false], ["Up the middle, past the striker", false]],
-        "Out to the #2 on the far side.",
-        "The striker can't be on both sides at once. One pass back and one pass across moves the ball around the pressure, and your #2 gets it with time and space to step forward.",
-        "Which side is the striker NOT on?",
-        [P("gk", "home", "1", 55, 330), P("d3", "home", "3", 170, 75), D2W, ...REST, P("r10", "away", "10", 160, 170), P("r7", "away", "7", 390, 140), P("r11", "away", "11", 400, 470), P("r6", "away", "6", 520, 310),
-          BALL(78, 338), ARROW("switch", 80, 345, 150, 530, "pass")]),
+      // ── WAY 2 ──
+      video("Way 2: a defender starts it", "7v7-ap-way2"),
+      choice("7v7-ap-choice-when2",
+        "Before our goal kick, their wingers are standing right in front of our #3 and #2, and their striker is in the middle. Which start?",
+        [["Way 2: the #3 taps it to the keeper", true], ["Way 1: the keeper plays it out to the #3", false], ["A long kick up the field", false]],
+        "Way 2: the #3 starts it with the keeper.",
+        "When their wingers are up on our defenders, the keeper's pass out has nowhere safe to go. Starting it with a tap to the keeper puts the ball at their feet and pulls the striker in. Then the #3 and #2 spin out wide and one of them comes free.",
+        "Are our wide spots open or covered?",
+        [GK, D3, D2, ...REST, ...RED([345, 310], [345, 160], [345, 460]), GK_BALL]),
+      choice("7v7-ap-choice-spin",
+        "You're the #3. You've just tapped the goal kick to the keeper. What now?",
+        [["Spin out wide right away, so the keeper can play it back", true], ["Stay next to the keeper", false], ["Sprint up the field", false]],
+        "Spin out wide right away.",
+        "The tap puts the ball in play, so their striker is coming. Getting wide, out to the corner of the box, opens a passing angle for the keeper and drags their winger with you. Stay close and one striker covers you and the keeper.",
+        "Once it's in play, who is coming, and where's the space?",
+        [P("gk", "home", "1", 45, 335), P("d3", "home", "3", 70, 270), D2, ...REST, ...RED([250, 330], [345, 160], [345, 460]), BALL(62, 340), ARROW("spin", 85, 255, 120, 110)]),
       {
         kind: "live-scenario",
-        title: "Use the keeper, live",
+        title: "Way 2, live: tap and spin",
         body:
-          "Our goal kick against a pressing team. You're the #3. Get wide into the highlighted area and take the pass. When their striker comes at you, play around them: back to the keeper, or across to the #2. Do it 3 times.",
-        matchConfig: { format: "7v7", userRole: "lcb", duration: 180000, aiDifficulty: "medium", oppTacticId: "high-press", buildoutLines: true, zoneRules: [] },
-        scenarioSetup: { forcedRestart: "goalkick", restartTeam: "us", restartX: 450, restartY: 600, repSeconds: 12, startTrigger: "enter-zone", startZone: ZONE_LEFT, restartDelaySec: 2, restartTo: "lcb", startPositions: { "us:lcb": { fx: 0.42, fy: 0.1 }, "us:rcb": { fx: 0.86, fy: 0.14 } } },
-        objective: { type: "passCount", label: "#3 plays it around: keeper or #2", fromRole: "lcb", toRoles: ["gk", "rcb"], target: 3 },
+          "You're the #3 and you take the goal kick. Pass it to the keeper, then spin out wide into the highlighted area. The keeper plays it back to you once you're free. Get it back in the area 3 times.",
+        matchConfig: { ...PRESS, userRole: "lcb" },
+        scenarioSetup: way2,
+        objective: { type: "receiveInZone", label: "#3 gets it back wide", role: "lcb", zone: WIDE_LEFT, target: 3 },
       },
+      {
+        kind: "live-scenario",
+        title: "Way 2, live: the other defender",
+        body:
+          "Now you're the #2. Your #3 taps the goal kick to the keeper. Get out wide into the highlighted area so the keeper can find you before their striker gets there. Receive it there 3 times.",
+        matchConfig: { ...PRESS, userRole: "rcb" },
+        scenarioSetup: way2,
+        objective: { type: "receiveInZone", label: "#2 receives wide", role: "rcb", zone: WIDE_RIGHT, target: 3 },
+      },
+      choice("7v7-ap-choice-which",
+        "Their striker is standing right in front of the keeper, and both of their wingers are staying back. Which start?",
+        [["Way 1: the keeper plays it straight out to a defender", true], ["Way 2: tap it to the keeper", false], ["Kick it long", false]],
+        "Way 1, straight out to a defender.",
+        "A tap to the keeper would invite the striker straight in on them. With their wingers back, our defenders are free, so the keeper plays it straight out.",
+        "Who would a tap to the keeper invite in?",
+        [GK, D3, D2, ...REST, ...RED([345, 310], [430, 120], [430, 500]), GK_BALL]),
       {
         kind: "play",
         title: "Now play a 7v7 game",
-        body: "Full 7v7 against a pressing team. You're the #3. On every goal kick, split wide and level with the edge of the box. When the striker comes, use the keeper behind you.",
-        matchConfig: { format: "7v7", userRole: "lcb", duration: 240000, aiDifficulty: "medium", oppTacticId: "high-press", buildoutLines: true, offside: true, offsideLine: true },
+        body: "Full 7v7 against a pressing team. You're the #3. On every goal kick, start just inside the box, read their striker and wingers, and pick your way: the keeper plays it out, or a tap to the keeper and spin wide.",
+        matchConfig: { ...PRESS, userRole: "lcb", duration: 240000, offside: true, offsideLine: true },
       },
     ],
   },
@@ -110,59 +141,70 @@ export const AROUND_PRESS_LESSONS: Lesson[] = [
     id: "7v7-ap-goal-kick-reps",
     title: "Goal Kick Reps",
     description:
-      "Now use the back triangle against a team that presses. Rep after rep of our goal kick from both sides: get into shape, read where their striker is, take it from the keeper and keep the ball.",
+      "Rep after rep of our goal kick against a pressing team, from both sides. Read the cue before every kick, pick Way 1 or Way 2, and play around their press.",
     difficulty: "intermediate",
     category: "positioning",
     steps: [
-      video("Game situation", "7v7-ap-gk-reps"),
+      video("Read the cue", "7v7-ap-gk-reps-v2"),
       {
         kind: "live-scenario",
-        title: "Rep 1: the left side",
-        body:
-          "You're the #3. Split wide into the highlighted area. The keeper plays it to you; take it and find a teammate before their striker gets to you. Do it 3 times.",
-        matchConfig: { format: "7v7", userRole: "lcb", duration: 180000, aiDifficulty: "medium", oppTacticId: "high-press", buildoutLines: true, zoneRules: [] },
-        scenarioSetup: { forcedRestart: "goalkick", restartTeam: "us", restartX: 450, restartY: 600, repSeconds: 12, startTrigger: "enter-zone", startZone: ZONE_LEFT, restartDelaySec: 2, restartTo: "lcb", startPositions: { "us:lcb": { fx: 0.42, fy: 0.1 }, "us:rcb": { fx: 0.86, fy: 0.14 } } },
-        objective: { type: "passCount", label: "#3 receives and finds a teammate", fromRole: "lcb", target: 3 },
+        title: "Rep 1: Way 1 from the left",
+        body: "You're the #3, just inside the box. The keeper plays it to you: get out of the box away from the striker and play it forward. Do it 3 times.",
+        matchConfig: { ...PRESS, userRole: "lcb" },
+        scenarioSetup: way1("lcb"),
+        objective: { type: "passCount", label: "#3 takes it and plays forward", fromRole: "lcb", toRoles: FORWARD, target: 3 },
       },
-      choice("7v7-ap-choice-free-side",
-        "Our goal kick. Their striker is standing right in front of our #3. Where should the keeper play it?",
-        [["To the #2, on the free side", true], ["To the #3 anyway", false], ["A long kick up the middle", false]],
-        "To the #2, on the free side.",
-        "Watch where the striker stands before the kick. Whichever side they pick, the other side is free. Playing into the striker just gives the ball away near our goal.",
-        "Which of our defenders has nobody near them?",
-        [GK, D3W, D2W, ...REST, P("r10", "away", "10", 250, 120), P("r7", "away", "7", 400, 150), P("r11", "away", "11", 400, 470), P("r6", "away", "6", 520, 310), BALL(78, 318)],
-        "You're the keeper on this one."),
       {
         kind: "live-scenario",
-        title: "Rep 2: the right side",
-        body:
-          "Now you're the #2, on the right. Split wide into the highlighted area, take the keeper's pass, and find a teammate before their striker gets to you. Do it 3 times.",
-        matchConfig: { format: "7v7", userRole: "rcb", duration: 180000, aiDifficulty: "medium", oppTacticId: "high-press", buildoutLines: true, zoneRules: [] },
-        scenarioSetup: { forcedRestart: "goalkick", restartTeam: "us", restartX: 450, restartY: 600, repSeconds: 12, startTrigger: "enter-zone", startZone: ZONE_RIGHT, restartDelaySec: 2, restartTo: "rcb", startPositions: { "us:rcb": { fx: 0.58, fy: 0.1 }, "us:lcb": { fx: 0.14, fy: 0.14 } } },
-        objective: { type: "passCount", label: "#2 receives and finds a teammate", fromRole: "rcb", target: 3 },
+        title: "Rep 2: Way 1 from the right",
+        body: "Now you're the #2, just inside the box. Take the keeper's pass, get out of the box away from the striker and play it forward. Do it 3 times.",
+        matchConfig: { ...PRESS, userRole: "rcb" },
+        scenarioSetup: way1("rcb"),
+        objective: { type: "passCount", label: "#2 takes it and plays forward", fromRole: "rcb", toRoles: FORWARD, target: 3 },
       },
-      choice("7v7-ap-choice-touch",
-        "You're the #3, wide. The keeper passes to you and their striker is closing in from the middle. Where should your first touch go?",
-        [["Away from the striker, toward the sideline and forward", true], ["Inside, toward the middle", false], ["Stop it dead and look up", false]],
-        "Away from the striker, out and forward.",
-        "The striker is coming from the inside, so the space is outside and in front of you. A first touch that way buys you a second to look up. A touch inside goes straight to them.",
-        "Where is the striker coming from, and where's the space?",
-        [P("gk", "home", "1", 55, 330), P("d3", "home", "3", 165, 80), D2W, ...REST, P("r10", "away", "10", 260, 190), P("r7", "away", "7", 400, 150), P("r11", "away", "11", 400, 470), P("r6", "away", "6", 520, 310),
-          BALL(150, 100), ARROW("press", 300, 240, 230, 160), ARROW("touch", 185, 75, 250, 40)]),
+      choice("7v7-ap-choice-cue",
+        "Before our goal kick: their striker is on our right side, and their wingers are back. Which start, and to whom?",
+        [["Way 1: the keeper plays it out to the #3", true], ["Way 1: the keeper plays it out to the #2", false], ["Way 2: tap it to the keeper", false]],
+        "Way 1, out to the #3.",
+        "Their wingers are back, so our defenders are free: the keeper plays it straight out. The striker is on the #2's side, so the #3 is the free side.",
+        "Which side is the striker on, and are our defenders marked?",
+        [GK, D3, D2, ...REST, ...RED([345, 450], [430, 120], [430, 500]), GK_BALL]),
+      {
+        kind: "live-scenario",
+        title: "Rep 3: Way 2, tap and spin",
+        body: "You're the #3 and you take it. Tap it to the keeper, spin out wide into the highlighted area, and get it back. Do it 3 times.",
+        matchConfig: { ...PRESS, userRole: "lcb" },
+        scenarioSetup: way2,
+        objective: { type: "receiveInZone", label: "#3 gets it back wide", role: "lcb", zone: WIDE_LEFT, target: 3 },
+      },
+      {
+        kind: "live-scenario",
+        title: "Rep 4: Way 2, the other defender",
+        body: "You're the #2. Your #3 taps it to the keeper: get wide into the highlighted area before their striker gets there, and receive it. Do it 3 times.",
+        matchConfig: { ...PRESS, userRole: "rcb" },
+        scenarioSetup: way2,
+        objective: { type: "receiveInZone", label: "#2 receives wide", role: "rcb", zone: WIDE_RIGHT, target: 3 },
+      },
+      choice("7v7-ap-choice-blocked",
+        "Way 2: the keeper has it, and their striker curves his run to cut off the pass to the #3. Who's free?",
+        [["The #2 on the other side (or the #6)", true], ["The #3, play it anyway", false], ["Nobody: kick it long", false]],
+        "The #2 (or the #6).",
+        "A curved run blocks one pass, but it can't block two. If the striker shuts off the #3, the #2 on the far side is free, and so is the #6 in the middle.",
+        "Which pass did the curved run block, and which did it leave open?",
+        [P("gk", "home", "1", 45, 330), P("d3", "home", "3", 100, 90), P("d2", "home", "2", 100, 530), ...REST, ...RED([110, 250], [345, 160], [345, 460]), BALL(62, 335), ARROW("curve", 230, 340, 120, 260)]),
       {
         kind: "live-scenario",
         title: "Keep it in the back",
-        body:
-          "Our goal kick against a pressing team. You're the #3. Use the triangle: get wide into the highlighted area, take it, play back to the keeper or across when the striker comes, and keep the ball for 15 seconds.",
-        matchConfig: { format: "7v7", userRole: "lcb", duration: 180000, aiDifficulty: "medium", oppTacticId: "high-press", buildoutLines: true, zoneRules: [] },
-        scenarioSetup: { forcedRestart: "goalkick", restartTeam: "us", restartX: 450, restartY: 600, startTrigger: "enter-zone", startZone: ZONE_LEFT, restartDelaySec: 2, restartTo: "lcb", startPositions: { "us:lcb": { fx: 0.42, fy: 0.1 }, "us:rcb": { fx: 0.86, fy: 0.14 } } },
+        body: "Our goal kick against a pressing team. You're the #3. Start inside the box, take it from the keeper and keep the ball for 15 seconds: around them through the keeper and the #2, or forward when it's on.",
+        matchConfig: { ...PRESS, userRole: "lcb" },
+        scenarioSetup: { ...way1("lcb"), repSeconds: undefined },
         objective: { type: "keepPossession", label: "Keep it for 15 seconds", seconds: 15 },
       },
       {
         kind: "play",
         title: "Now play a 7v7 game",
-        body: "Full 7v7 against a pressing team. You're the #3. Every goal kick: split wide, read where their striker is, and play around them.",
-        matchConfig: { format: "7v7", userRole: "lcb", duration: 240000, aiDifficulty: "medium", oppTacticId: "high-press", buildoutLines: true, offside: true, offsideLine: true },
+        body: "Full 7v7 against a pressing team. You're the #3. Before every goal kick, read their striker and wingers, pick your way, and play around them.",
+        matchConfig: { ...PRESS, userRole: "lcb", duration: 240000, offside: true, offsideLine: true },
       },
     ],
   },

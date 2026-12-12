@@ -298,7 +298,7 @@ export const COURSES: Course[] = [
     icon: "🔄",
     level: "intermediate",
     description:
-      "Play around pressure with the keeper, #2 and #3. Learn each idea, then use it in a game situation: the back triangle on goal kicks, body shape, switching through the keeper, draw and release, reading the press, and other restarts.",
+      "Play around pressure with the keeper, #2 and #3. Learn each idea, then use it in a game situation: two ways to start our goal kick, body shape, switching through the keeper, draw and release, reading the press, and other restarts.",
     lessonIds: ["7v7-ap-back-triangle", "7v7-ap-goal-kick-reps"],
   },
   {

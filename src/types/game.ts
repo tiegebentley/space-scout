@@ -181,6 +181,10 @@ export interface ScenarioSetup {
   // Who an AI-taken restart is played to (role key, e.g. "lcb"), overriding the objective's role,
   // so a drill can start properly (goal kick → #3 → you) instead of straight to you.
   restartTo?: string;
+  // Who takes the restart (role key) instead of the default taker, e.g. "lcb"
+  // takes our goal kick and taps it to the keeper (restartTo: "gk"). With
+  // restartTo "gk" the keeper then looks to play it back out to YOU.
+  restartTaker?: string;
 }
 
 export interface MatchConfig {
