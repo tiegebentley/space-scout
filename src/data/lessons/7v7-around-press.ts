@@ -34,15 +34,17 @@ const RED = (r10: [number, number], r7: [number, number] = [400, 150], r11: [num
 const GK_BALL = BALL(70, 310);
 
 // Live setups (engine coords, our goal at the bottom).
-const IN_BOX = { "us:lcb": { fx: 0.37, fy: 0.07 }, "us:rcb": { fx: 0.63, fy: 0.07 } };
+const IN_BOX = { "us:lcb": { fx: 0.37, fy: 0.07 }, "us:rcb": { fx: 0.63, fy: 0.07 },
+  // possession support shape at the goal kick: #6 drops in, wingers low and wide, #10 at the edge of the middle third
+  "us:hold": { fx: 0.5, fy: 0.22 }, "us:lw": { fx: 0.07, fy: 0.3 }, "us:rw": { fx: 0.93, fy: 0.3 }, "us:am": { fx: 0.5, fy: 0.4 } };
 const WIDE_LEFT = { x: 30, y: 500, w: 310, h: 132 };
 const WIDE_RIGHT = { x: 560, y: 500, w: 310, h: 132 };
 const PRESS = { format: "7v7" as const, duration: 180000, aiDifficulty: "medium" as const, oppTacticId: "high-press", buildoutLines: true, zoneRules: [] };
 const GAME = { format: "7v7" as const, aiDifficulty: "medium" as const, oppTacticId: "possession", buildoutLines: true };
 // LOW pressure: only their #10 presses; everyone else holds their shape.
 const LOW = ["am"];
-const way1 = (role: "lcb" | "rcb") => ({ forcedRestart: "goalkick" as const, restartTeam: "us" as const, restartX: 450, restartY: 600, repSeconds: 12, restartDelaySec: 2, restartTo: role, startPositions: IN_BOX, pressRoles: LOW });
-const way2 = { forcedRestart: "goalkick" as const, restartTeam: "us" as const, restartX: 405, restartY: 600, repSeconds: 12, restartDelaySec: 2, restartTaker: "lcb", restartTo: "gk", startPositions: IN_BOX, pressRoles: LOW };
+const way1 = (role: "lcb" | "rcb") => ({ forcedRestart: "goalkick" as const, restartTeam: "us" as const, restartX: 450, restartY: 600, repSeconds: 12, restartDelaySec: 2, restartTo: role, startPositions: IN_BOX, pressRoles: LOW, possessionShape: true });
+const way2 = { forcedRestart: "goalkick" as const, restartTeam: "us" as const, restartX: 405, restartY: 600, repSeconds: 12, restartDelaySec: 2, restartTaker: "lcb", restartTo: "gk", startPositions: IN_BOX, pressRoles: LOW, possessionShape: true };
 const FORWARD = ["lw", "rw", "hold", "am"];
 
 export const AROUND_PRESS_LESSONS: Lesson[] = [
@@ -220,7 +222,7 @@ const explain = (title: string, body: string) => ({ kind: "explain" as const, ti
 const game = (body: string, role: "lcb" | "rcb" = "lcb") => ({ kind: "play" as const, title: "Now play a 7v7 game", body, matchConfig: { ...GAME, userRole: role, duration: 240000, offside: true, offsideLine: true } });
 const live = (title: string, body: string, role: "lcb" | "rcb", scenarioSetup: Record<string, unknown>, objective: Record<string, unknown>) =>
   ({ kind: "live-scenario" as const, title, body, matchConfig: { ...PRESS, userRole: role }, scenarioSetup, objective }) as unknown as Lesson["steps"][number];
-const throwIn = (role: "lcb" | "rcb") => ({ forcedRestart: "throwin" as const, restartTeam: "us" as const, restartX: role === "lcb" ? 18 : 882, restartY: 545, repSeconds: 12, restartDelaySec: 2, restartTo: role, pressRoles: LOW });
+const throwIn = (role: "lcb" | "rcb") => ({ forcedRestart: "throwin" as const, restartTeam: "us" as const, restartX: role === "lcb" ? 18 : 882, restartY: 545, repSeconds: 12, restartDelaySec: 2, restartTo: role, pressRoles: LOW, possessionShape: true });
 const AROUND = ["gk", "lcb", "rcb", "lw", "rw", "hold"];
 
 export const LOW_PRESSURE_MORE: Lesson[] = [

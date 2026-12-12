@@ -188,6 +188,10 @@ export interface ScenarioSetup {
   // Only these opponent roles press the ball (e.g. ["am"]: LOW pressure, just
   // their #10). Everyone else holds their shape: no second presser or cover.
   pressRoles?: string[];
+  // Possession support shape: while WE have the ball in our own third, teammates
+  // come short to give angles (back two split wide, #6 drops in, near winger
+  // shows low, #10 comes to the edge of the middle third).
+  possessionShape?: boolean;
 }
 
 export interface MatchConfig {

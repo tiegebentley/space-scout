@@ -1710,6 +1710,18 @@ export class GameEngine {
     const bs = side === "them" ? 1 - screenBs : screenBs;                      // ball side, team POV (0 = left)
     const bd = clamp(side === "us" ? (BOT - refY) / (BOT - TOP) : (refY - TOP) / (BOT - TOP), 0, 1); // ball depth (0 = own goal)
 
+    // Scenario possession shape (our team, ball in our third): short support angles.
+    if (attacking && side === "us" && bd < 0.36 && this.config.scenarioSetup?.possessionShape) {
+      const k = this.roleKeyOf(m);
+      const nearSide = (k === "lw" && bs < 0.5) || (k === "rw" && bs >= 0.5);
+      let pfx: number | null = null, pfy = 0;
+      if (k === "lcb" || k === "rcb") { pfx = k === "lcb" ? 0.14 : 0.86; pfy = clamp(bd + 0.04, 0.09, 0.22); }
+      else if (k === "hold") { pfx = clamp(0.5 + (bs - 0.5) * 0.45, 0.34, 0.66); pfy = clamp(bd + 0.14, 0.2, 0.36); }
+      else if (k === "lw" || k === "rw") { pfx = k === "lw" ? 0.07 : 0.93; pfy = nearSide ? clamp(bd + 0.17, 0.22, 0.4) : 0.3; }
+      else if (k === "am" || k === "fwd") { pfx = clamp(0.5 + (bs - 0.5) * 0.3, 0.36, 0.64); pfy = 0.4; }
+      if (pfx !== null) return { x: L + (R - L) * pfx, y: depthToY("us", pfy) };
+    }
+
     // Lateral: slide toward the ball, then set the block's width.
     let fx = h.fx + (bs - 0.5) * (attacking ? 0.26 : 0.4);
     fx = 0.5 + (fx - 0.5) * (attacking ? 1.08 : 0.74);
@@ -2179,8 +2191,10 @@ export class GameEngine {
           const pos = shape.calcTargetPosition(m, roleKey, ctx);
           // The team-shape slot leads; the tactic adds its flavour on top.
           const slot = this.shapeTarget(m, true);
-          tx = slot.x * 0.7 + pos.x * 0.3;
-          ty = slot.y * 0.7 + pos.y * 0.3;
+          // Scenario possession shape in our third: the support slot wins outright.
+          const possSlot = m.side === "us" && this.config.scenarioSetup?.possessionShape && (BOT - this.ball.y) / (BOT - TOP) < 0.36;
+          tx = possSlot ? slot.x : slot.x * 0.7 + pos.x * 0.3;
+          ty = possSlot ? slot.y : slot.y * 0.7 + pos.y * 0.3;
           if (m === supporter && carrier) {
             // Show for it: if the nearest teammate is far from the carrier, come
             // part of the way (at most ~60px off the slot) so there's a short option.
