@@ -1,6 +1,7 @@
 import type {
   Player, Ball, GameState, Possession, Restart, Score,
   MatchConfig, JoystickVector, PillState, Position, ZoneRule,
+  EngineRect,
 } from "@/types/game";
 import {
   W, H, L, R, TOP, BOT, GX0, GX1, GOAL_W, ATT_THIRD, CONTACT, BOX_H, BOX_HALF_W,
@@ -634,10 +635,18 @@ export class GameEngine {
 
   // Is the player you control standing inside the receiveInZone objective box?
   // Used by the "enter-zone" start trigger to know when to take the ball.
+  // The box the player steps into: the receiveInZone target, or else the
+  // scenario's startZone (shown only while the rep waits for you to get there).
+  get highlightZone(): EngineRect | null {
+    const obj = this.config.objective;
+    if (obj?.type === "receiveInZone") return this.receivedInZone ? null : obj.zone;
+    const sz = this.config.scenarioSetup?.startZone;
+    return sz && this.waitingForZoneStart ? sz : null;
+  }
   private inObjectiveZone(): boolean {
     const obj = this.config.objective;
-    if (!obj || obj.type !== "receiveInZone" || !this.you) return false;
-    const z = obj.zone;
+    const z = obj?.type === "receiveInZone" ? obj.zone : this.config.scenarioSetup?.startZone;
+    if (!z || !this.you) return false;
     return this.you.x >= z.x && this.you.x <= z.x + z.w && this.you.y >= z.y && this.you.y <= z.y + z.h;
   }
   // Public for the renderer: is this rule currently governing its player?
@@ -911,7 +920,7 @@ export class GameEngine {
     // (without it, a short get-set value would reset the rep before you arrive).
     const wantZoneStart = setup?.startTrigger === "enter-zone"
       && r.type !== "kickoff"
-      && this.config.objective?.type === "receiveInZone";
+      && (this.config.objective?.type === "receiveInZone" || !!setup?.startZone);
     this.waitingForZoneStart = !!wantZoneStart;
     if (wantZoneStart) this.deadTimer = Math.max(this.deadTimer, 12 * 60);
     this.youHasBall = false;

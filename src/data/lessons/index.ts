@@ -24,6 +24,7 @@ import { CB6_MODULE_LESSONS } from "./cb-6-module";
 import { ST9_MODULE_LESSONS } from "./st-9-module";
 import { SEVEN_V_SEVEN_LESSONS } from "./7v7-intro";
 import { SEVEN_V_SEVEN_ROLE_LESSONS } from "./7v7-roles";
+import { AROUND_PRESS_LESSONS } from "./7v7-around-press";
 import { PILOT_SCAN_TURN_LESSON, PILOT_SWITCH_LESSON } from "./pilot-2-3";
 import { BUILD_OUT_LINE_LESSON } from "./build-out-line";
 import { BUILD_OUT_5V5_LESSON, DEFEND_GOAL_KICK_5V5_LESSON } from "./build-out-5v5";
@@ -40,6 +41,7 @@ const POSITION_MODULE_LESSONS = Object.fromEntries(
     ...ST9_MODULE_LESSONS,
     ...SEVEN_V_SEVEN_LESSONS,
     ...SEVEN_V_SEVEN_ROLE_LESSONS,
+    ...AROUND_PRESS_LESSONS,
     ...BUILDING_OUT_BEGINNER_LESSONS,
   ].map((l) => [l.id, l]),
 );
@@ -288,6 +290,16 @@ export const COURSES: Course[] = [
       "7v7-pressing-unit",
       "7v7-transition",
     ],
+  },
+  {
+    id: "7v7-around-press",
+    category: "7v7",
+    title: "7v7: Around the Press",
+    icon: "🔄",
+    level: "intermediate",
+    description:
+      "Play around pressure with the keeper, #2 and #3. Learn each idea, then use it in a game situation: the back triangle on goal kicks, body shape, switching through the keeper, draw and release, reading the press, and other restarts.",
+    lessonIds: ["7v7-ap-back-triangle", "7v7-ap-goal-kick-reps"],
   },
   {
     id: "5v5-beginner",

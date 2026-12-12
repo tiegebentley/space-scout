@@ -137,7 +137,7 @@ export interface EngineRect { x: number; y: number; w: number; h: number }
 // engine/scenarioObjective.ts off the engine's possession/goal/state events.
 export type ScenarioObjective =
   // fromRole: only passes made BY that role count (and restarts are served to it).
-  | { type: "passCount"; label: string; target: number; toRole?: string; fromRole?: string; consecutive?: boolean }
+  | { type: "passCount"; label: string; target: number; toRole?: string; toRoles?: string[]; fromRole?: string; consecutive?: boolean }
   | { type: "receiveInZone"; label: string; role: string; zone: EngineRect; target?: number }
   | { type: "score"; label: string; target: number }
   | { type: "keepPossession"; label: string; seconds: number }
@@ -169,6 +169,9 @@ export interface ScenarioSetup {
   //                              never enter, the rep resets so it can't hang).
   // "enter-zone" requires a receiveInZone objective (it needs a zone to watch).
   startTrigger?: "timer" | "enter-zone";
+  // Box to step into for "enter-zone" when the objective has no zone of its own
+  // (e.g. passCount / keepPossession drills that start with "get into shape").
+  startZone?: EngineRect;
   // Authored starting positions, overriding the formation default for the players
   // you've placed. Keyed "us:<role>" / "them:<role>" (role includes "gk"); value
   // is fractional spawn coords { fx: flank 0..1, fy: depth 0..1 } in the same

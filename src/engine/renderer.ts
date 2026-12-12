@@ -67,11 +67,10 @@ let zonePulse = 0;
 // to show for the ball. Drawn under the players (called early in renderFrame).
 // Coords are ENGINE coords (W×H), identical to the canvas, so we draw directly.
 function drawObjectiveZone(ctx: CanvasRenderingContext2D, engine: GameEngine) {
-  const obj = engine.objective;
-  if (!obj || obj.type !== "receiveInZone") return;
-  // Once the ball is received in the box, the box has done its job — hide it.
-  if (engine.hasReceivedInZone) return;
-  const z = obj.zone;
+  // receiveInZone target (hidden once received) or a scenario startZone (hidden
+  // once the rep starts).
+  const z = engine.highlightZone;
+  if (!z) return;
   const cx = z.x + z.w / 2, cy = z.y + z.h / 2;
 
   // 0..1 pulse (~1.3s cycle @ 60fps). Drives glow, fill, and the marching-ants
@@ -133,7 +132,7 @@ function drawObjectiveZone(ctx: CanvasRenderingContext2D, engine: GameEngine) {
   ctx.shadowBlur = 0;
 
   // Label pill centered in the box
-  const label = inZone ? "✓ In the zone" : "Receive here";
+  const label = inZone ? "✓ In the zone" : engine.objective?.type === "receiveInZone" ? "Receive here" : "Get here";
   ctx.font = "800 22px Fredoka, system-ui, sans-serif";
   const tw = ctx.measureText(label).width;
   const pillW = tw + 28, pillH = 32;
