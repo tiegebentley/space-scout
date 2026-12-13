@@ -4,6 +4,7 @@
 // shell and bounce unauthenticated users to /login.
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { freeLessonId, type ReleaseInfo } from "@/lib/freeLesson";
 
 // Routes that don't require a session. /privacy and /terms must stay public so
 // app-store crawlers (and users not signed in) can reach the legal pages.
@@ -65,7 +66,13 @@ export async function proxy(request: NextRequest) {
   // rather than lock out paying customers.
   if (user && PAID_PREFIXES.some((p) => path === p || path.startsWith(p + "/"))) {
     const { data, error } = await supabase.rpc("siq_my_access");
-    if (!error && (data as { status?: string } | null)?.status === "expired") {
+    let freeOk = false;
+    if (!error && (data as { status?: string } | null)?.status === "expired" && path.startsWith("/learn/")) {
+      // The free lesson of the week stays open after the trial ends.
+      const { data: row } = await supabase.from("custom_lessons").select("data").eq("id", "settings:courses").maybeSingle();
+      freeOk = path.split("/")[2] === freeLessonId((row?.data ?? null) as ReleaseInfo | null);
+    }
+    if (!error && !freeOk && (data as { status?: string } | null)?.status === "expired") {
       const url = request.nextUrl.clone();
       url.pathname = "/subscribe";
       url.search = "";

@@ -6,6 +6,9 @@ import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { clsx } from "clsx";
+import { useCourseSettings } from "@/lib/courseSettings";
+import { freeLessonId } from "@/lib/freeLesson";
+import { LESSONS } from "@/data/lessons";
 
 interface Status {
   access: { status: "staff" | "comped" | "paid" | "trial" | "expired" | "unknown"; via?: "self" | "team"; trial_ends_at?: string };
@@ -86,6 +89,7 @@ function Subscribe() {
           <p className="text-sm font-bold text-[#5d6f63]">Loading…</p>
         ) : (
           <>
+            {a?.status === "expired" && <ExpiredExtras />}
             {/* Current status */}
             <div className="rounded-2xl bg-white border-2 border-[rgba(20,60,35,.1)] shadow-sm p-4 mb-4">
               <p className="text-[11px] font-extrabold tracking-wide text-[#5d6f63] uppercase">Status</p>
@@ -294,5 +298,31 @@ export default function SubscribePage() {
     <Suspense fallback={<main className="flex-1 p-4" />}>
       <Subscribe />
     </Suspense>
+  );
+}
+
+// Shown when the trial has ended: the free lesson of the week (the newest
+// released lesson stays open to them) and the founding-member offer.
+function ExpiredExtras() {
+  const settings = useCourseSettings();
+  const id = freeLessonId(settings);
+  const lesson = id ? LESSONS[id] : null;
+  return (
+    <div className="flex flex-col gap-3 mb-4">
+      {id && lesson && (
+        <div className="rounded-2xl bg-[#eaf6ee] border-2 border-[#2B8A4E] p-4">
+          <p className="text-[11px] font-extrabold tracking-wide text-[#1F6E3D] uppercase">🎁 Free lesson of the week</p>
+          <p className="font-[Fredoka] font-semibold text-xl text-[#16241c]">{lesson.title}</p>
+          <p className="text-sm font-semibold text-[#33433a] mb-3">Our newest lesson is open to you, trial or not. Give it a go.</p>
+          <Link href={`/learn/${id}`} className="inline-block rounded-xl bg-[#2B8A4E] text-white font-bold px-4 py-2 text-sm">Play it free →</Link>
+        </div>
+      )}
+      <div className="rounded-2xl bg-[#fff8e6] border-2 border-[#f0b657] p-4">
+        <p className="text-[11px] font-extrabold tracking-wide text-[#8a5a00] uppercase">⭐ Founding-member price</p>
+        <p className="font-[Fredoka] font-semibold text-xl text-[#16241c]">$49.99 a year <span className="text-base text-[#5d6f63] line-through">$79.99</span></p>
+        <p className="text-sm font-semibold text-[#33433a] mb-3">Fill in our 2-minute feedback form and we&apos;ll email you a code for the founding-member price, for as long as you stay subscribed.</p>
+        <Link href="/feedback" className="inline-block rounded-xl bg-[#B07E00] text-white font-bold px-4 py-2 text-sm">Get my code →</Link>
+      </div>
+    </div>
   );
 }
