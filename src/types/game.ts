@@ -138,7 +138,7 @@ export interface EngineRect { x: number; y: number; w: number; h: number }
 export type ScenarioObjective =
   // fromRole: only passes made BY that role count (and restarts are served to it).
   | { type: "passCount"; label: string; target: number; toRole?: string; toRoles?: string[]; fromRole?: string; consecutive?: boolean }
-  | { type: "receiveInZone"; label: string; role: string; zone: EngineRect; target?: number }
+  | { type: "receiveInZone"; label: string; role: string; zone: EngineRect; target?: number; fromRole?: string }
   | { type: "score"; label: string; target: number }
   | { type: "keepPossession"; label: string; seconds: number }
   | { type: "winBack"; label: string; withinSeconds: number; reps?: number };
@@ -192,6 +192,9 @@ export interface ScenarioSetup {
   // come short to give angles (back two split wide, #6 drops in, near winger
   // shows low, #10 comes to the edge of the middle third).
   possessionShape?: boolean;
+  // "gk": the player the restart is played to (restartTo) plays it BACK to the
+  // keeper once pressed (or after ~1s), and the keeper switches it to YOU.
+  switchVia?: "gk";
 }
 
 export interface MatchConfig {

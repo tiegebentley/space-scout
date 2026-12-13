@@ -128,6 +128,7 @@ export class GameEngine {
   // Drill feed (scenarioSetup.restartTo): the teammate the restart went to passes to YOU next.
   private feedFrom: Player | null = null;
   private gkFeedYou = false;
+  private viaGkFrom: Player | null = null;
   private youTakingGoalKick = false;
   private feedWait = 0;
   private goalkickSetupIdx = 0;
@@ -1358,6 +1359,9 @@ export class GameEngine {
       if (target && target !== taker) this.doPass(taker, target);
       const feedRole = this.config.scenarioSetup?.restartTo;
       this.feedFrom = feedRole && target && target !== this.you && this.roleKeyOf(target) === feedRole ? target : null;
+      // Switch through the keeper: that receiver plays it back to the keeper instead.
+      this.viaGkFrom = this.feedFrom && this.config.scenarioSetup?.switchVia === "gk" ? this.feedFrom : null;
+      if (this.viaGkFrom) this.feedFrom = null;
       this.feedWait = 0;
     }
   }
@@ -1507,7 +1511,7 @@ export class GameEngine {
     // the highlight box the moment the ball is received in it (by the objective's
     // role). Cleared on resetRep so each rep gets a fresh box.
     const obj = this.config.objective;
-    if (obj && obj.type === "receiveInZone" && this.roleKeyOf(p) === obj.role) {
+    if (obj && obj.type === "receiveInZone" && this.roleKeyOf(p) === obj.role && (!obj.fromRole || (prev && this.roleKeyOf(prev) === obj.fromRole))) {
       const z = obj.zone;
       if (p.x >= z.x && p.x <= z.x + z.w && p.y >= z.y && p.y <= z.y + z.h) {
         this.receivedInZone = true;
@@ -2967,6 +2971,15 @@ export class GameEngine {
     // Drill feed: the player a scenario restart was played to gives it to YOU as
     // soon as you're open (e.g. goal kick → #3 → the #6 in a window). Holds it up
     // to ~3s while you find the window, then plays normally.
+    // Drill "switch through the keeper": once pressed (or after ~1s), back to the
+    // keeper, who then looks to switch it to YOU (see moveGK / gkFeedYou).
+    if (this.viaGkFrom === carrier) {
+      const gk = carrier.side === "us" ? this.gkUs : this.gkThem;
+      if (this.nearestEnemy(carrier.x, carrier.y, carrier.side) < 90 || ++this.feedWait > 70) {
+        this.viaGkFrom = null; this.doPass(carrier, gk); this.gkFeedYou = true; return;
+      }
+      return;
+    }
     if (this.feedFrom === carrier) {
       if (this.availability(this.you, carrier) >= 0.25) { this.feedFrom = null; this.doPass(carrier, this.you); return; }
       if (++this.feedWait < 180) return;

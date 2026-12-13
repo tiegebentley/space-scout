@@ -62,7 +62,7 @@ export function createObjectiveTracker(objective: ScenarioObjective): ObjectiveT
           break;
         }
         case "receiveInZone": {
-          if (ev.type === "possession" && ev.toRole === objective.role) {
+          if (ev.type === "possession" && ev.toRole === objective.role && (!objective.fromRole || ev.fromRole === objective.fromRole)) {
             const z = objective.zone;
             const inZone = ev.x >= z.x && ev.x <= z.x + z.w && ev.y >= z.y && ev.y <= z.y + z.h;
             if (inZone) { progress += 1; finishIfDone(); }
