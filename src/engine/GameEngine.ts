@@ -558,9 +558,10 @@ export class GameEngine {
   // "us:<role>" / "them:<role>" (role incl. "gk"). No half-clamp — authored
   // intent wins. This is the single source of truth for overrides, used by both
   // initial spawn (applyStartPositions) and per-restart repositioning.
+  private drillRestart = true;
   private startPosFor(p: Player): Position | null {
     const sp = this.config.scenarioSetup?.startPositions;
-    if (!sp) return null;
+    if (!sp || !this.drillRestart) return null;
     const pos = sp[`${p.side}:${p.gk ? "gk" : p.role}`];
     if (!pos) return null;
     const h = this.homeXY(p.side, { fx: pos.fx, fy: pos.fy });
@@ -898,6 +899,9 @@ export class GameEngine {
   // restart type stands: a throw-in stays where it went out, a ball over your own
   // goal line is a corner to the other team — never coerced into the drill type.
   private setRestart(r: Restart, forceScenario = false) {
+    // Authored start spots only apply to the drill's own restart (open/reset),
+    // never to a genuine restart mid-play (a throw-in at the other end, etc.).
+    this.drillRestart = forceScenario || !this.config.scenarioSetup?.forcedRestart;
     // Scenario override: force the configured restart type for the drill reset
     // only. Kickoffs (first whistle / post-goal) are always left alone.
     const setup = this.config.scenarioSetup;
