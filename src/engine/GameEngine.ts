@@ -36,6 +36,12 @@ export const DEFENDER_SKILL: Record<DefenderDifficulty, { chase: number; contact
   elite:  { chase: 1.30, contact: 30, frontDot: -0.55, intercept: 23, immunity: 40,  keeper: 0.12 },
 };
 const BASE_SKILL = DEFENDER_SKILL.medium;
+// Your team's tempo at each difficulty, so the ball moves as fast as the Reds
+// close down: react = how long an AI teammate (or your keeper) holds it after
+// receiving (lower = releases sooner); ball = pass speed for our team's passes.
+export const TEAM_TEMPO: Record<DefenderDifficulty, { react: number; ball: number }> = {
+  easy: { react: 1, ball: 1 }, medium: { react: 1, ball: 1 }, hard: { react: 0.62, ball: 1.14 }, elite: { react: 0.45, ball: 1.28 },
+};
 // You can shoot from anywhere in the other team's half; the chance model makes
 // long-range efforts low-percentage instead of forbidding them.
 const SHOOT_LINE = H * 0.5;
@@ -2528,6 +2534,8 @@ export class GameEngine {
   private skillFor(side: "us" | "them") {
     return side === "them" ? this.defSkill : BASE_SKILL;
   }
+  private get usTempo() { return TEAM_TEMPO[this.difficulty] ?? TEAM_TEMPO.medium; }
+  private passTempo = 1; // speed multiplier for the pass in flight (our team's passes at high difficulty)
   setDifficulty(level: DefenderDifficulty) {
     this.config.aiDifficulty = level;
   }
@@ -2652,7 +2660,7 @@ export class GameEngine {
       // GK holds the ball and looks for the best open option — plays around pressure
       const catching = this.gkCatchHoldMax > 0 && this.ball.inHands;
       if (catching && this.gkCatchHold > 0) this.gkCatchHold--;
-      const holdTime = catching ? this.gkCatchHoldMax : Math.round(50 / Math.max(0.5, this.PACE));
+      const holdTime = catching ? this.gkCatchHoldMax : Math.round(50 * (gk.side === "us" ? this.usTempo.react : 1) / Math.max(0.5, this.PACE));
       // Build-out line on: after a catch the keeper waits (up to ~5.5s) for the
       // opponents to get back behind the line before playing it.
       const waitForLine = catching && this.showBuildoutLines && gk.holdT < GK_CATCH_MAX_WAIT &&
@@ -2967,7 +2975,11 @@ export class GameEngine {
 
     const team = carrier.side === "us" ? this.teamUs : this.teamThem;
     const dir = this.attackDir(carrier.side);
-    const pressure = this.nearestEnemy(carrier.x, carrier.y, carrier.side);
+    // Our carriers read pressure relative to how far and how fast the Reds can
+    // tackle at this difficulty: at Hard/Elite a defender 40px away is as close as
+    // one at 24px on Medium, so release (pass / back to the keeper) that much sooner.
+    const tf = carrier.side === "us" ? Math.max(1, (this.defSkill.contact / DEFENDER_SKILL.medium.contact) * this.defSkill.chase) : 1;
+    const pressure = this.nearestEnemy(carrier.x, carrier.y, carrier.side) / tf;
 
     // Under pressure, LOOK FORWARD FIRST. The tighter the press, the more we
     // reward a forward option (and the harder we penalise going backward) — as
@@ -3258,6 +3270,7 @@ export class GameEngine {
   }
 
   private launchBall(from: Player, tx: number, ty: number, kind: "pass" | "shot", toPlayer?: Player | null, lofted = false) {
+    this.passTempo = kind === "pass" && from.side === "us" ? this.usTempo.ball : 1;
     // Offside is judged at the moment the pass is played. The taker of a throw-in,
     // goal kick or corner is exempt on that first pass.
     const exempt = this.offsideExemptTaker === from;
@@ -3373,7 +3386,9 @@ export class GameEngine {
     b.onArrive = null;
     b.targetPlayer = null;
     if (!this.giveBall(got)) return true; // called offside
-    this.passCooldown = got === this.you ? 9999 : Math.round(rand(32, 64) / Math.max(0.5, this.PACE));
+    // Our teammates release sooner at higher difficulty, and sooner still when pressed.
+    const react = got.side === "us" ? this.usTempo.react * (this.usTempo.react < 1 && this.nearestEnemy(got.x, got.y, "us") < 70 ? 0.75 : 1) : 1;
+    this.passCooldown = got === this.you ? 9999 : Math.round(rand(32, 64) * react / Math.max(0.5, this.PACE));
     if (got === this.you) this.emitCoach("It's yours! Dribble into space, then Pass or Shoot.");
     return true;
   }
@@ -3459,7 +3474,7 @@ export class GameEngine {
     // Passes leave the foot quickly and slow as they run out (a weighted pass).
     const sp = this.ball.kind === "shot" ? 13 * this.PACE
       : this.ball.lofted ? 13 * this.PACE * clamp(d / 90, 0.45, 1)
-      : 9.5 * this.PACE * clamp(d / 110, 0.32, 1);
+      : 9.5 * this.PACE * clamp(d / 110, 0.32, 1) * this.passTempo;
 
     if (d <= sp) {
       this.ball.x = this.ball.tx;
