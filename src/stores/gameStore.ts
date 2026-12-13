@@ -69,10 +69,16 @@ export function mergeProgress(a: PlayerProgress, b: PlayerProgress): PlayerProgr
   const scores: Record<string, number> = { ...(a.lessonScores ?? {}) };
   for (const [k, v] of Object.entries(b.lessonScores ?? {})) scores[k] = Math.max(scores[k] ?? 0, v);
   const longer = <T,>(x: T[] = [], y: T[] = []) => (x.length >= y.length ? x : y);
+  const dates: Record<string, { first: string; last: string }> = { ...(a.lessonDates ?? {}) };
+  for (const [k, v] of Object.entries(b.lessonDates ?? {})) {
+    const c = dates[k];
+    dates[k] = c ? { first: c.first < v.first ? c.first : v.first, last: c.last > v.last ? c.last : v.last } : v;
+  }
   return {
     ...base,
     completedLessons: Array.from(new Set([...(a.completedLessons ?? []), ...(b.completedLessons ?? [])])),
     lessonScores: scores,
+    lessonDates: dates,
     achievements: Array.from(new Set([...(a.achievements ?? []), ...(b.achievements ?? [])])),
     drillsCompleted: longer(a.drillsCompleted, b.drillsCompleted),
     matchesPlayed: Math.max(a.matchesPlayed ?? 0, b.matchesPlayed ?? 0),
@@ -150,11 +156,14 @@ export const useGameStore = create<GameStore>()(
           if (scorePct != null) {
             scores[lessonId] = Math.max(scores[lessonId] ?? 0, scorePct); // keep best
           }
+          const now = new Date().toISOString();
+          const prevDate = (s.progress.lessonDates ?? {})[lessonId];
           return {
             progress: {
               ...s.progress,
               completedLessons: done.includes(lessonId) ? done : [...done, lessonId],
               lessonScores: scores,
+              lessonDates: { ...(s.progress.lessonDates ?? {}), [lessonId]: { first: prevDate?.first ?? now, last: now } },
             },
           };
         });

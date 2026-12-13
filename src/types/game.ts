@@ -302,6 +302,7 @@ export interface PlayerProgress {
   achievements: Achievement[];
   completedLessons: string[]; // lesson ids finished in the Learn flow
   lessonScores?: Record<string, number>; // best % score per lesson id
+  lessonDates?: Record<string, { first: string; last: string }>; // ISO times a lesson was first / last completed
 }
 
 export interface SkillRatings {
