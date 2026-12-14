@@ -26,6 +26,7 @@ import { SEVEN_V_SEVEN_LESSONS } from "./7v7-intro";
 import { SEVEN_V_SEVEN_ROLE_LESSONS } from "./7v7-roles";
 import { AROUND_PRESS_LESSONS, LOW_PRESSURE_MORE } from "./7v7-around-press";
 import { NINE_V_NINE_LESSONS, NINE_V_NINE_MORE } from "./9v9-intro";
+import { ELEVEN_V_ELEVEN_LESSONS } from "./11v11-intro";
 import { PILOT_SCAN_TURN_LESSON, PILOT_SWITCH_LESSON } from "./pilot-2-3";
 import { BUILD_OUT_LINE_LESSON } from "./build-out-line";
 import { BUILD_OUT_5V5_LESSON, DEFEND_GOAL_KICK_5V5_LESSON } from "./build-out-5v5";
@@ -46,6 +47,7 @@ const POSITION_MODULE_LESSONS = Object.fromEntries(
     ...LOW_PRESSURE_MORE,
     ...NINE_V_NINE_LESSONS,
     ...NINE_V_NINE_MORE,
+    ...ELEVEN_V_ELEVEN_LESSONS,
     ...BUILDING_OUT_BEGINNER_LESSONS,
   ].map((l) => [l.id, l]),
 );
@@ -316,6 +318,16 @@ export const COURSES: Course[] = [
     lessonIds: ["9v9-welcome", "9v9-shape", "9v9-back-two", "9v9-midfield-five", "9v9-striker", "9v9-playing-out", "9v9-pressing", "9v9-transition"],
   },
   {
+    id: "11v11-intro",
+    category: "11v11",
+    title: "11v11 Intro",
+    icon: "🟥",
+    level: "beginner",
+    description:
+      "The full game in a 4-3-3. Eight lessons: welcome to 11v11, the 4-3-3, the back four, the midfield three, the front three, playing out without a build-out line, defending as a block, and transition.",
+    lessonIds: ["11v11-welcome", "11v11-433", "11v11-back-four", "11v11-midfield-three", "11v11-front-three", "11v11-playing-out", "11v11-defending-block", "11v11-transition"],
+  },
+  {
     id: "5v5-beginner",
     category: "5v5",
     title: "5v5 Beginner",
@@ -353,5 +365,6 @@ export const COURSE_CATEGORIES: { id: CourseCategory; title: string; icon: strin
   { id: "5v5", icon: "⚽", title: "5v5", blurb: "Start here. Build from the back, share the ball in rondos, and read the game." },
   { id: "7v7", icon: "🏟️", title: "7v7", blurb: "Bigger field, more teammates, more decisions." },
   { id: "9v9", icon: "🟪", title: "9v9", blurb: "The 2-5-1: five in midfield, one #6 holding, the build-out line still in play." },
+  { id: "11v11", icon: "🟥", title: "11v11", blurb: "The full game in a 4-3-3: a back four, one #6, and a front three." },
   { id: "positions", icon: "🎽", title: "Positions", blurb: "Master one role at a time: the #6, #10, wingers and the striker." },
 ];

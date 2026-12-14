@@ -13,6 +13,7 @@ const FORMATS = [
   { id: "5v5" as const, label: "5v5", desc: "The sweet spot for tactical training" },
   { id: "7v7" as const, label: "7v7", desc: "More players, bigger decisions" },
   { id: "9v9" as const, label: "9v9", desc: "Bigger field, 2-5-1 shape" },
+  { id: "11v11" as const, label: "11v11", desc: "The full game, 4-3-3" },
 ];
 const DURATIONS = [
   { ms: 120000, label: "2:00" },
@@ -44,10 +45,10 @@ export function MatchSetupControls({ value, onChange, disabled = false, showBuil
       {/* Format */}
       <div>
         <p className="text-xs font-extrabold tracking-wide text-[#5d6f63] mb-2.5">FORMAT</p>
-        <div className="flex gap-2.5">
+        <div className="grid grid-cols-3 sm:grid-cols-5 gap-2.5">
           {FORMATS.map((f) => (
             <button key={f.id} onClick={() => onChange({ format: f.id, userRole: DEFAULT_USER_ROLE[f.id] })}
-              className={clsx("flex-1 rounded-xl p-3.5 border-2 text-center cursor-pointer transition-all",
+              className={clsx("rounded-xl p-3 border-2 text-center cursor-pointer transition-all",
                 format === f.id ? "border-[#2B8A4E] bg-[#eafaef] shadow-md" : "border-[rgba(20,60,35,.1)] bg-white hover:border-[#2B8A4E]/40")}>
               <p className="font-[Fredoka] font-semibold text-xl">{f.label}</p>
               <p className="text-[10px] font-bold text-[#5d6f63] mt-0.5">{f.desc}</p>

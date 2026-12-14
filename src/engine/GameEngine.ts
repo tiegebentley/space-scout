@@ -1046,7 +1046,7 @@ export class GameEngine {
         continue;
       }
 
-      if (r.type === "goalkick" && (this.config.format === "7v7" || this.config.format === "9v9")) {
+      if (r.type === "goalkick" && (this.config.format === "7v7" || this.config.format === "9v9" || this.config.format === "11v11")) {
         // 7v7: everyone (you included) lines up in the 2-3-1 the lesson boards
         // show (the formation home spots), and plays out from there. findOpenSpace
         // scattered them (a winger in the keeper's corner, the #3 behind the ball).
@@ -1106,6 +1106,8 @@ export class GameEngine {
     const isWinger = role === "lw" || role === "rw";
 
     if (r.type === "throwin") {
+      // 11v11 full-backs: the near one gives a short option behind the throw, the far one tucks in.
+      if (role === "lfb" || role === "rfb") return sameSideAsBall ? { x: r.x + inward * 45, y: r.y - dir * 45 } : { x: h.x + (W / 2 - h.x) * 0.3, y: h.y };
       // 9v9 #8 / #10: the near one comes inside as a second short option, the far one holds.
       if (role === "lcm" || role === "rcm") return sameSideAsBall ? { x: r.x + inward * 120, y: r.y + dir * 20 } : { x: h.x, y: r.y + dir * 25 };
       // #10 / attacking mid / striker: shows UP the line, a pass down the touchline.
@@ -1306,7 +1308,7 @@ export class GameEngine {
     // 7v7: the pressing team waits in its own 2-3-1 (formation home, mirrored
     // for the reds), held behind the build-out line. The setups below are 5v5
     // shapes: they put the 7v7 #6/#10 off-centre and the wingers on the wrong flank.
-    if (this.config.format === "7v7" || this.config.format === "9v9") {
+    if (this.config.format === "7v7" || this.config.format === "9v9" || this.config.format === "11v11") {
       const h = this.homeXY(oppSide, opp.home);
       const y = !this.showBuildoutLines ? h.y
         : goalkickTeam === "us" ? Math.min(h.y, buildoutY - 10) : Math.max(h.y, buildoutY + 10);

@@ -92,6 +92,20 @@ export const FORMATIONS: Record<string, Record<string, RoleConfig>> = {
     rw:   { fx: 0.92, fy: 0.44, role: "wide" },
     st:   { fx: 0.50, fy: 0.60, role: "fwd" },
   },
+  // 11v11 4-3-3: back four (#3 #5 #4 #2), one #6 holding, the #8 and #10 ahead of
+  // it, and a front three (#11, #9, #7). No build-out line in 11v11.
+  "11v11": {
+    cbl:  { fx: 0.40, fy: 0.15, role: "def" },
+    cbr:  { fx: 0.60, fy: 0.15, role: "def" },
+    lfb:  { fx: 0.12, fy: 0.20, role: "def" },
+    rfb:  { fx: 0.88, fy: 0.20, role: "def" },
+    hold: { fx: 0.50, fy: 0.30, role: "hold" },
+    lcm:  { fx: 0.34, fy: 0.42, role: "mid" },
+    rcm:  { fx: 0.66, fy: 0.42, role: "mid" },
+    lw:   { fx: 0.10, fy: 0.58, role: "wide" },
+    rw:   { fx: 0.90, fy: 0.58, role: "wide" },
+    st:   { fx: 0.50, fy: 0.66, role: "fwd" },
+  },
 };
 
 export const DEFAULT_USER_ROLE: Record<string, string> = {
@@ -99,11 +113,12 @@ export const DEFAULT_USER_ROLE: Record<string, string> = {
   "3v3": "rw",
   "7v7": "am",
   "9v9": "hold",
+  "11v11": "hold",
 };
 
 // Jersey numbers by role key
 export const JERSEY_NUMBERS: Record<string, number> = {
-  gk: 1, hold: 6, lw: 11, rw: 7, fwd: 10, am: 10, lcb: 3, rcb: 2, lcm: 8, rcm: 10, st: 9,
+  gk: 1, hold: 6, lw: 11, rw: 7, fwd: 10, am: 10, lcb: 3, rcb: 2, lcm: 8, rcm: 10, st: 9, lfb: 3, rfb: 2, cbl: 5, cbr: 4,
 };
 
 // Human-readable role names + zone box colors (shared by the rule editor and the
@@ -112,6 +127,7 @@ export const ROLE_LABELS: Record<string, string> = {
   gk: "Goalkeeper", hold: "Center Midfield (6)", lw: "Left Wing (11)",
   rw: "Right Wing (7)", fwd: "Forward (10)", am: "Forward (10)",
   lcb: "Left Back (3)", rcb: "Right Back (2)", lcm: "Left CM (8)", rcm: "Right CM (10)", st: "Striker (9)",
+  lfb: "Left Back (3)", rfb: "Right Back (2)", cbl: "Left Center Back (5)", cbr: "Right Center Back (4)",
 };
 
 export const ZONE_COLORS: Record<string, string> = {

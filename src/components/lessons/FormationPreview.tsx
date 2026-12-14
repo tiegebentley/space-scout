@@ -110,7 +110,7 @@ function spotToScreen(fx: number, fy: number, side: "us" | "them") {
 type PlaceMode = "restart" | "zone" | null;
 
 interface Props {
-  format: "3v3" | "5v5" | "7v7" | "9v9";
+  format: "3v3" | "5v5" | "7v7" | "9v9" | "11v11";
   buildoutLines?: boolean; // draw the build-out lines on the thirds (matches the engine)
   userRole?: string;
   zoneRules?: ZoneRule[];
