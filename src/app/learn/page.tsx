@@ -73,6 +73,7 @@ function Learn() {
             const courses = visibleCourses(COURSES.filter((c) => c.category === g.id), courseSettings, role === "master");
             const ids = courses.filter((c) => statusOf(c, courseSettings) === "live").flatMap((c) => visibleLessonIds(c, courseSettings, role === "master"));
             const done = ids.filter((id) => completed.includes(id) || completed.includes(`custom-of-${id}`)).length;
+            if (!courses.length && role !== "master") return null; // nothing to show yet (e.g. a hidden new format)
             return (
               <CategoryTile key={g.id} href={`/learn?cat=${g.id}`} icon={g.icon} title={g.title}
                 sub={`${courses.length} course${courses.length === 1 ? "" : "s"}`}

@@ -12,6 +12,7 @@ const FORMATS = [
   { id: "3v3" as const, label: "3v3", desc: "Fast & tight, great for learning" },
   { id: "5v5" as const, label: "5v5", desc: "The sweet spot for tactical training" },
   { id: "7v7" as const, label: "7v7", desc: "More players, bigger decisions" },
+  { id: "9v9" as const, label: "9v9", desc: "Bigger field, 2-5-1 shape" },
 ];
 const DURATIONS = [
   { ms: 120000, label: "2:00" },

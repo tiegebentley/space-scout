@@ -1046,7 +1046,7 @@ export class GameEngine {
         continue;
       }
 
-      if (r.type === "goalkick" && this.config.format === "7v7") {
+      if (r.type === "goalkick" && (this.config.format === "7v7" || this.config.format === "9v9")) {
         // 7v7: everyone (you included) lines up in the 2-3-1 the lesson boards
         // show (the formation home spots), and plays out from there. findOpenSpace
         // scattered them (a winger in the keeper's corner, the #3 behind the ball).
@@ -1106,8 +1106,10 @@ export class GameEngine {
     const isWinger = role === "lw" || role === "rw";
 
     if (r.type === "throwin") {
-      // #10 / attacking mid: shows UP the line, a pass down the touchline.
-      if (role === "fwd" || role === "am") return { x: r.x + inward * 70, y: r.y + dir * 95 };
+      // 9v9 #8 / #10: the near one comes inside as a second short option, the far one holds.
+      if (role === "lcm" || role === "rcm") return sameSideAsBall ? { x: r.x + inward * 120, y: r.y + dir * 20 } : { x: h.x, y: r.y + dir * 25 };
+      // #10 / attacking mid / striker: shows UP the line, a pass down the touchline.
+      if (role === "fwd" || role === "am" || role === "st") return { x: r.x + inward * 70, y: r.y + dir * 95 };
       // #6: comes inside and slightly BACK — the safe angled option.
       if (role === "hold") return { x: r.x + inward * 165, y: r.y - dir * 35 };
       // Winger on the far side: holds the width on their own flank, level-ish.
@@ -1124,8 +1126,10 @@ export class GameEngine {
     const farPost = inward > 0 ? GX1 : GX0;
     // Other winger: just outside the far post, at the edge of the six.
     if (isWinger) return { x: farPost + inward * 22, y: out(58) };
-    // #10 / attacking mid: central at the edge of the box, ready to attack it.
-    if (role === "fwd" || role === "am") return { x: W / 2 - inward * 18, y: out(BOX_H + 6) };
+    // 9v9 #8 / #10: near one attacks the near post area, far one the top of the box.
+    if (role === "lcm" || role === "rcm") return sameSideAsBall ? { x: W / 2 + inward * 30, y: out(BOX_H - 10) } : { x: W / 2 + inward * BOX_HALF_W * 0.5, y: out(BOX_H + 30) };
+    // #10 / attacking mid / striker: central at the edge of the box, ready to attack it.
+    if (role === "fwd" || role === "am" || role === "st") return { x: W / 2 - inward * 18, y: out(BOX_H + 6) };
     // #6 (the free player): top of the box on the near side — short option,
     // cut-back target, and first to any clearance.
     if (role === "hold") return { x: W / 2 - inward * BOX_HALF_W * 0.7, y: out(BOX_H + 40) };
@@ -1302,7 +1306,7 @@ export class GameEngine {
     // 7v7: the pressing team waits in its own 2-3-1 (formation home, mirrored
     // for the reds), held behind the build-out line. The setups below are 5v5
     // shapes: they put the 7v7 #6/#10 off-centre and the wingers on the wrong flank.
-    if (this.config.format === "7v7") {
+    if (this.config.format === "7v7" || this.config.format === "9v9") {
       const h = this.homeXY(oppSide, opp.home);
       const y = !this.showBuildoutLines ? h.y
         : goalkickTeam === "us" ? Math.min(h.y, buildoutY - 10) : Math.max(h.y, buildoutY + 10);

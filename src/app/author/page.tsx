@@ -72,7 +72,7 @@ interface DraftScenario {
   // Scenario (live) + Game fields:
   liveTitle: string;
   liveBody: string;
-  format: "3v3" | "5v5" | "7v7";
+  format: "3v3" | "5v5" | "7v7" | "9v9";
   userRole: string;          // role the player controls
   oppTacticId: string;       // opponent tactic preset
   duration: number;          // match length (ms)

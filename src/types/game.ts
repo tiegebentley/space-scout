@@ -199,7 +199,7 @@ export interface ScenarioSetup {
 
 export interface MatchConfig {
   duration: number; // ms
-  format: "3v3" | "5v5" | "7v7";
+  format: "3v3" | "5v5" | "7v7" | "9v9";
   speed: number;
   aiDifficulty: "easy" | "medium" | "hard" | "elite";
   defensivePressure?: DefensivePressure;
@@ -244,7 +244,7 @@ export interface DrillConfig {
   description: string;
   category: DrillCategory;
   difficulty: 1 | 2 | 3 | 4 | 5;
-  format: "3v3" | "5v5" | "7v7";
+  format: "3v3" | "5v5" | "7v7" | "9v9";
   objectives: DrillObjective[];
   timeLimit: number;
   setup: DrillSetup;
@@ -407,7 +407,7 @@ export interface RulePreset {
 }
 
 export interface PresetSetup {
-  format: "3v3" | "5v5" | "7v7";
+  format: "3v3" | "5v5" | "7v7" | "9v9";
   userRole?: string;
   oppTacticId?: string;
   duration?: number;

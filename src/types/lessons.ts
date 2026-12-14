@@ -151,7 +151,7 @@ export interface Lesson {
   steps: LessonStep[];
 }
 
-export type CourseCategory = "3v3" | "5v5" | "7v7" | "positions";
+export type CourseCategory = "3v3" | "5v5" | "7v7" | "9v9" | "11v11" | "positions";
 
 export interface Course {
   id: string;

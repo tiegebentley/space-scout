@@ -25,6 +25,7 @@ import { ST9_MODULE_LESSONS } from "./st-9-module";
 import { SEVEN_V_SEVEN_LESSONS } from "./7v7-intro";
 import { SEVEN_V_SEVEN_ROLE_LESSONS } from "./7v7-roles";
 import { AROUND_PRESS_LESSONS, LOW_PRESSURE_MORE } from "./7v7-around-press";
+import { NINE_V_NINE_LESSONS } from "./9v9-intro";
 import { PILOT_SCAN_TURN_LESSON, PILOT_SWITCH_LESSON } from "./pilot-2-3";
 import { BUILD_OUT_LINE_LESSON } from "./build-out-line";
 import { BUILD_OUT_5V5_LESSON, DEFEND_GOAL_KICK_5V5_LESSON } from "./build-out-5v5";
@@ -43,6 +44,7 @@ const POSITION_MODULE_LESSONS = Object.fromEntries(
     ...SEVEN_V_SEVEN_ROLE_LESSONS,
     ...AROUND_PRESS_LESSONS,
     ...LOW_PRESSURE_MORE,
+    ...NINE_V_NINE_LESSONS,
     ...BUILDING_OUT_BEGINNER_LESSONS,
   ].map((l) => [l.id, l]),
 );
@@ -303,6 +305,16 @@ export const COURSES: Course[] = [
     lessonIds: ["7v7-ap-back-triangle", "7v7-ap-goal-kick-reps", "7v7-lp-body-shape", "7v7-lp-rondo", "7v7-lp-pivot", "7v7-lp-switch-reps", "7v7-lp-draw-release", "7v7-lp-draw-reps", "7v7-lp-reading", "7v7-lp-reading-reps", "7v7-lp-throwins", "7v7-lp-throwin-reps", "7v7-lp-finale"],
   },
   {
+    id: "9v9-intro",
+    category: "9v9",
+    title: "9v9 Intro",
+    icon: "🟪",
+    level: "beginner",
+    description:
+      "Step up to 9v9: a bigger field and the 2-5-1. Eight lessons: welcome to 9v9, the 2-5-1 shape, the back two, the midfield five, the striker, playing out with the build-out line, pressing as a unit, and transition.",
+    lessonIds: ["9v9-welcome", "9v9-shape", "9v9-back-two", "9v9-midfield-five", "9v9-striker", "9v9-playing-out", "9v9-pressing", "9v9-transition"],
+  },
+  {
     id: "5v5-beginner",
     category: "5v5",
     title: "5v5 Beginner",
@@ -339,5 +351,6 @@ export const COURSE_CATEGORIES: { id: CourseCategory; title: string; icon: strin
   { id: "3v3", icon: "🔺", title: "3v3", blurb: "Small games for the youngest players: triangles, passing and moving, winning it back." },
   { id: "5v5", icon: "⚽", title: "5v5", blurb: "Start here. Build from the back, share the ball in rondos, and read the game." },
   { id: "7v7", icon: "🏟️", title: "7v7", blurb: "Bigger field, more teammates, more decisions." },
+  { id: "9v9", icon: "🟪", title: "9v9", blurb: "The 2-5-1: five in midfield, one #6 holding, the build-out line still in play." },
   { id: "positions", icon: "🎽", title: "Positions", blurb: "Master one role at a time: the #6, #10, wingers and the striker." },
 ];
