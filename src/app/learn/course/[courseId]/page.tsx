@@ -34,6 +34,7 @@ export default function CoursePage({ params }: { params: Promise<{ courseId: str
   const { courseId } = use(params);
   const completed = useGameStore((s) => s.progress.completedLessons) ?? [];
   const customLessons = useGameStore((s) => s.customLessons) ?? [];
+  const deleteCustomLesson = useGameStore((s) => s.deleteCustomLesson);
   const { can, role } = useAuth();
   const isMaster = role === "master";
   const course = COURSES.find((c) => c.id === courseId);
@@ -165,6 +166,12 @@ export default function CoursePage({ params }: { params: Promise<{ courseId: str
                       hidden ? "bg-[#fff3e0] border-[#f0b657] text-[#8a5a00]" : "bg-white border-[rgba(20,60,35,.15)] text-[#5d6f63]")}>
                     {hidden ? "Show" : "Hide"}
                   </button>
+                )}
+                {/* Drop your saved edit so the lesson follows the shipped version again. */}
+                {edited && can("lesson:editBuiltin") && (
+                  <button onClick={() => { if (confirm(`Reset "${title}" to the original? Your saved edit of this lesson will be removed.`)) deleteCustomLesson(editedIdFor(id)); }}
+                    title="Remove your saved edit and use the original lesson"
+                    className="shrink-0 rounded-lg bg-white border border-[rgba(20,60,35,.15)] text-[#8a5a00] text-[11px] font-extrabold px-2.5 py-1.5 cursor-pointer">Reset</button>
                 )}
                 {can("lesson:editBuiltin") && (
                   <Link href={`/author?edit=${id}`} title="Edit this lesson" className="shrink-0 rounded-lg bg-white border border-[rgba(20,60,35,.15)] text-[#2E6FE0] text-[11px] font-extrabold px-2.5 py-1.5">Edit</Link>
