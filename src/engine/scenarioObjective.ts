@@ -38,6 +38,7 @@ export function createObjectiveTracker(objective: ScenarioObjective): ObjectiveT
   // keepPossession: ms of unbroken "us" possession. winBack: ms since we lost it.
   let possMs = 0;
   let usHolds = false; // currently in unbroken "us" possession (keepPossession)
+  let carried = false; // keepPossession carryLineY: dribbled past the line this spell
   let lostMs = -1; // -1 = not currently in a "lost it" window
 
   const snap = (): ObjectiveState => ({ progress, target, done, failed, label: objective.label });
@@ -77,9 +78,12 @@ export function createObjectiveTracker(objective: ScenarioObjective): ObjectiveT
         }
         case "keepPossession": {
           // Count only unbroken "us" possession; losing it resets the streak.
+          if (ev.type === "carry") carried = true;
+          // A restart (new rep, throw-in, goal kick) needs a fresh carry.
+          if (ev.type === "possession" && ev.fromRestart) carried = false;
           if (ev.type === "possession") {
             if (ev.toSide === "us") usHolds = true;
-            else { usHolds = false; possMs = 0; progress = 0; }
+            else { usHolds = false; carried = false; possMs = 0; progress = 0; }
           }
           break;
         }
@@ -97,7 +101,7 @@ export function createObjectiveTracker(objective: ScenarioObjective): ObjectiveT
     onTick(dtMs: number): ObjectiveState {
       if (done) return snap();
       if (objective.type === "keepPossession") {
-        if (usHolds) { possMs += dtMs; progress = Math.floor(possMs / 1000); finishIfDone(); }
+        if (usHolds && (objective.carryLineY == null || carried)) { possMs += dtMs; progress = Math.floor(possMs / 1000); finishIfDone(); }
       } else if (objective.type === "winBack" && lostMs >= 0) {
         lostMs += dtMs;
         if (lostMs > objective.withinSeconds * 1000) { failed = true; lostMs = -1; }

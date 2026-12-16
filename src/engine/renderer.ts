@@ -83,7 +83,7 @@ function drawCarryLine(ctx: CanvasRenderingContext2D, engine: GameEngine) {
   ctx.lineDashOffset = -zonePulse * 0.8;
   ctx.beginPath(); ctx.moveTo(L, cl.y); ctx.lineTo(R, cl.y); ctx.stroke();
   ctx.setLineDash([]); ctx.shadowBlur = 0;
-  const label = cl.hint ?? (cl.done ? "✓ Now release it" : "Dribble past this line");
+  const label = cl.hint ?? (cl.done ? (cl.keep ? "✓ Now keep it" : "✓ Now release it") : "Dribble past this line");
   const ink = cl.hint ? "176,40,32" : cl.done ? "16,94,54" : "120,72,0";
   ctx.font = "800 22px Fredoka, system-ui, sans-serif";
   const tw = ctx.measureText(label).width;

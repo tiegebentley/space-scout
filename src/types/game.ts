@@ -144,7 +144,9 @@ export type ScenarioObjective =
   | { type: "passCount"; label: string; target: number; toRole?: string; toRoles?: string[]; fromRole?: string; consecutive?: boolean; carryLineY?: number; drawWithin?: number }
   | { type: "receiveInZone"; label: string; role: string; zone: EngineRect; target?: number; fromRole?: string }
   | { type: "score"; label: string; target: number }
-  | { type: "keepPossession"; label: string; seconds: number }
+  // carryLineY: the clock only runs once you have dribbled past this line
+  // (engine y) in the current spell of possession.
+  | { type: "keepPossession"; label: string; seconds: number; carryLineY?: number }
   | { type: "winBack"; label: string; withinSeconds: number; reps?: number };
 
 // Constrained setup for a Scenario step (boundaries/rules ride on zoneRules).

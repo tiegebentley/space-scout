@@ -8,7 +8,7 @@
 // lab coords for rendering (engine 900×650 ≈ lab 1000×620 — same convention the
 // zone-rule overlay already uses).
 import { useRef, useState } from "react";
-import { FORMATIONS, JERSEY_NUMBERS, W as ENGINE_W, H as ENGINE_H } from "@/engine/constants";
+import { FORMATIONS, JERSEY_NUMBERS, W as ENGINE_W, H as ENGINE_H, L as PITCH_L, R as PITCH_R } from "@/engine/constants";
 import type { ZoneRule, EngineRect } from "@/types/game";
 import { LAB_PITCH } from "@/types/lessons";
 import { labToScreen, screenToLab, VIEW_W, VIEW_H } from "./boardTransform";
@@ -107,7 +107,7 @@ function spotToScreen(fx: number, fy: number, side: "us" | "them") {
   return labToScreen(labX, labY);
 }
 
-type PlaceMode = "restart" | "zone" | null;
+type PlaceMode = "restart" | "zone" | "line" | null;
 
 interface Props {
   format: "3v3" | "5v5" | "7v7" | "9v9" | "11v11";
@@ -120,6 +120,9 @@ interface Props {
   objectiveZone?: EngineRect | null;
   selectedRuleId?: string | null;
   onPlaceRestart?: (x: number, y: number) => void;
+  // Dribble ("carry") line for passCount / keepPossession objectives: engine y.
+  carryLineY?: number | null;
+  onPlaceLine?: (y: number) => void;
   onDrawZone?: (rect: EngineRect) => void;
   // Draw / move / resize a zone-rule box; bounds are fractional 0..1.
   onDrawRule?: (id: string, bounds: RuleBounds) => void;
@@ -136,7 +139,7 @@ interface Props {
 
 type RuleBounds = { xMin: number; xMax: number; yMin: number; yMax: number };
 
-export function FormationPreview({ format, buildoutLines = false, userRole, zoneRules, placeMode, restartPoint, objectiveZone, selectedRuleId, onPlaceRestart, onDrawZone, onDrawRule, onUpdateRule, onSelectRule, onDeleteRule, positionMode, startPositions, onMovePlayer }: Props) {
+export function FormationPreview({ format, buildoutLines = false, userRole, zoneRules, placeMode, restartPoint, objectiveZone, selectedRuleId, onPlaceRestart, carryLineY, onPlaceLine, onDrawZone, onDrawRule, onUpdateRule, onSelectRule, onDeleteRule, positionMode, startPositions, onMovePlayer }: Props) {
   const formation = FORMATIONS[format] || FORMATIONS["5v5"];
   const roles = Object.keys(formation);
   const svgRef = useRef<SVGSVGElement | null>(null);
@@ -258,7 +261,10 @@ export function FormationPreview({ format, buildoutLines = false, userRole, zone
   const ruleId = typeof placeMode === "string" && placeMode.startsWith("rule:") ? placeMode.slice(5) : null;
 
   const onPointerDown = (e: React.PointerEvent) => {
-    if (placeMode === "restart" && onPlaceRestart) {
+    if (placeMode === "line" && onPlaceLine) {
+      const lab = toEngine(e.clientX, e.clientY);
+      onPlaceLine(Math.round(labToEngine(lab.x, lab.y).y));
+    } else if (placeMode === "restart" && onPlaceRestart) {
       const lab = toEngine(e.clientX, e.clientY); // (lab coords, despite the name)
       const eng = labToEngine(lab.x, lab.y);      // store in engine coords
       onPlaceRestart(Math.round(eng.x), Math.round(eng.y));
@@ -405,6 +411,19 @@ export function FormationPreview({ format, buildoutLines = false, userRole, zone
           <text x={t.x} y={t.y + 6} textAnchor="middle" fontSize={18} fontWeight={800} fill="#fff" style={{ fontFamily: "Fredoka, sans-serif", pointerEvents: "none" }}>{t.label}</text>
         </g>
       ))}
+
+      {/* Dribble line: the player must carry the ball past it */}
+      {carryLineY != null && (() => {
+        const a = engineToScreen(PITCH_L, carryLineY), b = engineToScreen(PITCH_R, carryLineY);
+        const mx = (a.sx + b.sx) / 2, my = (a.sy + b.sy) / 2;
+        return (
+          <g pointerEvents="none">
+            <line x1={a.sx} y1={a.sy} x2={b.sx} y2={b.sy} stroke="#FFC107" strokeWidth={5} strokeDasharray="18 10" />
+            <rect x={mx - 92} y={my - 15} width={184} height={30} rx={15} fill="#784800" />
+            <text x={mx} y={my + 6} textAnchor="middle" fontSize={16} fontWeight={800} fill="#fff" style={{ fontFamily: "Fredoka, sans-serif" }}>Dribble past this line</text>
+          </g>
+        );
+      })()}
 
       {/* Restart point marker */}
       {restartPoint && (() => { const s = engineToScreen(restartPoint.x, restartPoint.y); return (

@@ -17,12 +17,12 @@ import { LessonPlayer } from "@/components/lessons/LessonPlayer";
 import { useGameStore } from "@/stores/gameStore";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { getLesson, COURSE_CATEGORIES } from "@/data/lessons";
-import { W, H, JERSEY_NUMBERS, ROLE_LABELS } from "@/engine/constants";
+import { W, H, TOP, BOT, JERSEY_NUMBERS, ROLE_LABELS } from "@/engine/constants";
 import { BUILTIN_PRESETS } from "@/data/zonePresets";
 
 // Jersey-number label for a role key, e.g. "hold" → "#6 Center Midfield (6)".
 const roleLabel = (r: string) => `#${JERSEY_NUMBERS[r] ?? "?"} ${ROLE_LABELS[r] ?? r}`;
-const OBJ_ROLES = ["gk", "hold", "lw", "rw", "fwd", "am", "lcb", "rcb", "lcm", "rcm"];
+const OBJ_ROLES = ["gk", "hold", "lw", "rw", "fwd", "am", "lcb", "rcb", "lcm", "rcm", "st", "cbl", "cbr", "lfb", "rfb"];
 import type { BoardObject, Scenario, Zone, Lesson, Choice, InfoCard, LessonStep, ScenarioObjective, SsgGoal, CourseCategory } from "@/types/lessons";
 import { videoUrl } from "@/types/lessons";
 import { VideoPicker } from "@/components/lessons/VideoPicker";
@@ -87,6 +87,17 @@ interface DraftScenario {
   objReps: number;
   objToRole: string;         // passCount: pass-to role; receiveInZone: receiver
   objZone: EngineRect | null; // receiveInZone target zone (drawn on the field)
+  objFromRole: string;       // passCount: who must make the pass ("" = anyone)
+  objToRoles: string[];      // passCount: any of these receivers (used when objToRole is "")
+  objLabel: string;          // objective text shown in the drill ("" = automatic)
+  carryLineY: number | null; // passCount/keepPossession: dribble past this engine-y line first
+  drawWithin: number | null; // passCount: a defender must be this close (px) when you pass
+  // Everything else the step carried that the editor has no control for (restart
+  // taker/receiver, pressing roles, support shape, switch via keeper…). Kept so a
+  // save never drops settings the editor doesn't show.
+  rawSetup: Record<string, unknown>;
+  rawObjective: Record<string, unknown>; // original objective (extra keys kept while the type is unchanged)
+  rawMatch: Record<string, unknown>;
   restartPoint: { x: number; y: number } | null; // where the forced restart is taken
   zoneRules: ZoneRule[];     // boundaries / rules for scenario & game steps
   startPositions: Record<string, { fx: number; fy: number }>; // authored player spawn overrides
@@ -115,6 +126,7 @@ function blankScenario(kind: StepKind = "instructional"): DraftScenario {
     forcedRestart: "", restartTeam: "us", repSeconds: 0, restartDelaySec: 5, startTrigger: "timer",
     objType: "passCount", objTarget: 5, objReps: 1, objToRole: "gk",
     objZone: null, restartPoint: null, zoneRules: [], startPositions: {},
+    objFromRole: "", objToRoles: [], objLabel: "", carryLineY: null, drawWithin: null, rawSetup: {}, rawObjective: {}, rawMatch: {},
     ssg: SSG_STEP_DEFAULT(), ssgGoalType: "streak", ssgGoalTarget: 6,
   };
 }
@@ -150,22 +162,40 @@ function toScenario(d: DraftScenario): Scenario {
   };
 }
 
-// Build the objective for a live-scenario draft.
+// Objective keys the editor controls; any other key on the original objective
+// (e.g. passCount "consecutive") is kept while its type is unchanged.
+const EDITED_OBJ_KEYS = ["type", "label", "target", "toRole", "toRoles", "carryLineY", "drawWithin", "role", "zone", "seconds", "withinSeconds", "reps"];
 function draftToObjective(d: DraftScenario): ScenarioObjective {
+  const o = draftToObjectiveCore(d);
+  const merged = d.rawObjective?.type === d.objType ? { ...omit(d.rawObjective, EDITED_OBJ_KEYS), ...o } : o;
+  // passCount's fromRole is edited (and may be cleared); other types keep theirs.
+  if (d.objType === "passCount") (merged as Record<string, unknown>).fromRole = d.objFromRole || undefined;
+  return Object.fromEntries(Object.entries(merged).filter(([, v]) => v !== undefined)) as ScenarioObjective;
+}
+function draftToObjectiveCore(d: DraftScenario): ScenarioObjective {
   const t = Math.max(1, Math.round(d.objTarget));
   const jn = (r: string) => `#${JERSEY_NUMBERS[r] ?? r}`;
   switch (d.objType) {
-    case "passCount":
-      return { type: "passCount", label: d.objToRole ? `Passes to ${jn(d.objToRole)}` : "Complete passes", target: t, toRole: d.objToRole || undefined };
+    case "passCount": {
+      const toRoles = !d.objToRole && d.objToRoles.length ? d.objToRoles : undefined;
+      const auto = `${d.objFromRole ? `${jn(d.objFromRole)} ` : ""}${d.carryLineY != null ? "dribbles past the line, then passes" : d.objFromRole ? "passes" : "Complete passes"}${d.objToRole ? ` to ${jn(d.objToRole)}` : ""}`;
+      return {
+        type: "passCount", label: d.objLabel.trim() || auto.charAt(0).toUpperCase() + auto.slice(1), target: t,
+        ...(d.objToRole ? { toRole: d.objToRole } : {}), ...(toRoles ? { toRoles } : {}),
+        ...(d.objFromRole ? { fromRole: d.objFromRole } : {}),
+        ...(d.carryLineY != null ? { carryLineY: Math.round(d.carryLineY) } : {}),
+        ...(d.drawWithin != null ? { drawWithin: d.drawWithin } : {}),
+      };
+    }
     case "receiveInZone":
       // Use the drawn zone if the author placed one; else a default support box.
-      return { type: "receiveInZone", label: `${jn(d.objToRole || d.userRole)} receives in the zone`, role: d.objToRole || d.userRole, zone: d.objZone ?? { x: W / 2 - 150, y: H * 0.6, w: 300, h: H * 0.3 }, target: t };
+      return { type: "receiveInZone", label: d.objLabel.trim() || `${jn(d.objToRole || d.userRole)} receives in the zone`, role: d.objToRole || d.userRole, zone: d.objZone ?? { x: W / 2 - 150, y: H * 0.6, w: 300, h: H * 0.3 }, target: t };
     case "score":
-      return { type: "score", label: "Score a goal", target: t };
+      return { type: "score", label: d.objLabel.trim() || "Score a goal", target: t };
     case "keepPossession":
-      return { type: "keepPossession", label: `Keep the ball ${t}s`, seconds: t };
+      return { type: "keepPossession", label: d.objLabel.trim() || (d.carryLineY != null ? `Dribble past the line, then keep it ${t}s` : `Keep the ball ${t}s`), seconds: t, ...(d.carryLineY != null ? { carryLineY: Math.round(d.carryLineY) } : {}) };
     case "winBack":
-      return { type: "winBack", label: `Win it back within ${t}s`, withinSeconds: t, ...(d.objReps > 1 ? { reps: Math.round(d.objReps) } : {}) };
+      return { type: "winBack", label: d.objLabel.trim() || `Win it back within ${t}s`, withinSeconds: t, ...(d.objReps > 1 ? { reps: Math.round(d.objReps) } : {}) };
   }
 }
 
@@ -176,7 +206,7 @@ function draftToStep(d: DraftScenario): LessonStep {
       kind: "live-scenario",
       title: d.liveTitle || "Try it live",
       body: d.liveBody,
-      matchConfig: { format: d.format, userRole: d.userRole, oppTacticId: d.oppTacticId, duration: d.duration, aiDifficulty: d.aiDifficulty, zoneRules: d.zoneRules, ...matchExtras(d) },
+      matchConfig: { ...omit(d.rawMatch, EDITED_MATCH_KEYS), format: d.format, userRole: d.userRole, oppTacticId: d.oppTacticId, duration: d.duration, aiDifficulty: d.aiDifficulty, zoneRules: d.zoneRules, ...matchExtras(d) },
       objective: draftToObjective(d),
       // Build a scenarioSetup whenever ANY of its knobs is set — not only when a
       // restart type is forced. The get-set pause (restartDelaySec) and rep timer
@@ -194,7 +224,7 @@ function draftToStep(d: DraftScenario): LessonStep {
       kind: "play",
       title: d.liveTitle || "Play a game",
       body: d.liveBody,
-      matchConfig: { format: d.format, userRole: d.userRole, oppTacticId: d.oppTacticId, duration: d.duration, aiDifficulty: d.aiDifficulty, zoneRules: d.zoneRules, ...matchExtras(d), ...(sp ? { scenarioSetup: sp } : {}) },
+      matchConfig: { ...omit(d.rawMatch, EDITED_MATCH_KEYS), format: d.format, userRole: d.userRole, oppTacticId: d.oppTacticId, duration: d.duration, aiDifficulty: d.aiDifficulty, zoneRules: d.zoneRules, ...matchExtras(d), ...(sp ? { scenarioSetup: sp } : {}) },
     };
   }
   if (d.stepKind === "video") {
@@ -222,18 +252,24 @@ function matchExtras(d: DraftScenario) {
 // Build a live-scenario's ScenarioSetup from the draft (forced restart, reps,
 // get-set delay, start trigger, and authored start positions). Returns undefined
 // when nothing is configured so steps stay clean.
+// Setup keys the editor controls directly; every other key in rawSetup is kept as is.
+const EDITED_SETUP_KEYS = ["forcedRestart", "restartTeam", "restartX", "restartY", "repSeconds", "restartDelaySec", "startTrigger", "startPositions"];
+const EDITED_MATCH_KEYS = ["format", "userRole", "oppTacticId", "duration", "aiDifficulty", "zoneRules", "buildoutLines", "offside", "offsideLine", "scenarioSetup"];
+const omit = (o: Record<string, unknown>, keys: string[]) => Object.fromEntries(Object.entries(o ?? {}).filter(([k]) => !keys.includes(k)));
 function draftToSetup(d: DraftScenario): ScenarioSetup | undefined {
   const hasPositions = Object.keys(d.startPositions).length > 0;
-  if (!(d.forcedRestart || d.repSeconds > 0 || d.restartDelaySec > 0 || d.startTrigger === "enter-zone" || hasPositions)) {
+  const kept = omit(d.rawSetup, EDITED_SETUP_KEYS);
+  if (!(d.forcedRestart || d.repSeconds > 0 || d.restartDelaySec > 0 || d.startTrigger === "enter-zone" || hasPositions || Object.keys(kept).length)) {
     return undefined;
   }
   return {
+    ...(kept as Partial<ScenarioSetup>),
     ...(d.forcedRestart ? { forcedRestart: d.forcedRestart, restartTeam: d.restartTeam } : {}),
     ...(d.forcedRestart && d.restartPoint ? { restartX: d.restartPoint.x, restartY: d.restartPoint.y } : {}),
     ...(d.repSeconds > 0 ? { repSeconds: d.repSeconds } : {}),
     ...(d.restartDelaySec > 0 ? { restartDelaySec: d.restartDelaySec } : {}),
     // Only persist a non-default trigger, and only when there's a zone to watch.
-    ...(d.startTrigger === "enter-zone" && d.objType === "receiveInZone" ? { startTrigger: "enter-zone" as const } : {}),
+    ...(d.startTrigger === "enter-zone" && (d.objType === "receiveInZone" || d.rawSetup.startZone) ? { startTrigger: "enter-zone" as const } : {}),
     ...(hasPositions ? { startPositions: d.startPositions } : {}),
   };
 }
@@ -302,7 +338,7 @@ function lessonToDrafts(lesson: Lesson): DraftScenario[] {
       d.forcedRestart = st.scenarioSetup?.forcedRestart ?? "";
       d.restartTeam = st.scenarioSetup?.restartTeam ?? "us";
       d.repSeconds = st.scenarioSetup?.repSeconds ?? 0;
-      d.restartDelaySec = st.scenarioSetup?.restartDelaySec ?? 5;
+      d.restartDelaySec = st.scenarioSetup?.restartDelaySec ?? 2.5; // the engine's default when unset
       d.startTrigger = st.scenarioSetup?.startTrigger ?? "timer";
       d.objType = st.objective.type;
       d.objTarget = st.objective.type === "keepPossession" ? st.objective.seconds
@@ -312,6 +348,14 @@ function lessonToDrafts(lesson: Lesson): DraftScenario[] {
       d.objToRole = st.objective.type === "passCount" ? (st.objective.toRole ?? "")
         : st.objective.type === "receiveInZone" ? st.objective.role : "";
       d.objZone = st.objective.type === "receiveInZone" ? st.objective.zone : null;
+      d.objFromRole = st.objective.type === "passCount" ? (st.objective.fromRole ?? "") : "";
+      d.objToRoles = st.objective.type === "passCount" ? (st.objective.toRoles ?? []) : [];
+      d.objLabel = st.objective.label ?? "";
+      d.carryLineY = st.objective.type === "passCount" || st.objective.type === "keepPossession" ? (st.objective.carryLineY ?? null) : null;
+      d.drawWithin = st.objective.type === "passCount" ? (st.objective.drawWithin ?? null) : null;
+      d.rawSetup = { ...(st.scenarioSetup ?? {}) } as Record<string, unknown>;
+      d.rawObjective = { ...st.objective } as Record<string, unknown>;
+      d.rawMatch = { ...st.matchConfig } as Record<string, unknown>;
       d.restartPoint = (st.scenarioSetup?.restartX != null && st.scenarioSetup?.restartY != null)
         ? { x: st.scenarioSetup.restartX, y: st.scenarioSetup.restartY } : null;
       d.startPositions = st.scenarioSetup?.startPositions ?? {};
@@ -329,6 +373,7 @@ function lessonToDrafts(lesson: Lesson): DraftScenario[] {
       d.offside = !!st.matchConfig.offside; d.offsideLine = st.matchConfig.offsideLine !== false;
       // Play steps nest start positions in matchConfig.scenarioSetup.
       d.startPositions = st.matchConfig.scenarioSetup?.startPositions ?? {};
+      d.rawMatch = { ...st.matchConfig } as Record<string, unknown>;
       drafts.push(d);
     }
     else if (st.kind === "small-sided") {
@@ -394,7 +439,7 @@ function AuthorEditor() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   // Interactive placing on the Scenario/Game field preview.
   // "rule:<id>" means drawing the box for that zone rule.
-  const [placeMode, setPlaceMode] = useState<"restart" | "zone" | `rule:${string}` | null>(null);
+  const [placeMode, setPlaceMode] = useState<"restart" | "zone" | "line" | `rule:${string}` | null>(null);
   const [positionMode, setPositionMode] = useState(false);
   const [selectedRuleId, setSelectedRuleId] = useState<string | null>(null);
   useEffect(() => { setPlaceMode(null); setPositionMode(false); setSelectedRuleId(null); }, [idx]); // clear on step switch
@@ -1052,6 +1097,8 @@ function AuthorEditor() {
                 placeMode={placeMode}
                 restartPoint={cur.restartPoint}
                 objectiveZone={cur.objType === "receiveInZone" ? cur.objZone : null}
+                carryLineY={cur.stepKind === "scenario" && (cur.objType === "passCount" || cur.objType === "keepPossession") ? cur.carryLineY : null}
+                onPlaceLine={(y) => { patch({ carryLineY: Math.max(TOP + 10, Math.min(BOT - 10, y)) }); setPlaceMode(null); toast("Dribble line set"); }}
                 selectedRuleId={selectedRuleId}
                 positionMode={positionMode}
                 startPositions={cur.startPositions}
@@ -1131,7 +1178,7 @@ function AuthorEditor() {
                       <button onClick={() => patch({ startTrigger: "timer" })}
                         className={clsx("px-3 py-1 cursor-pointer", cur.startTrigger === "timer" ? "bg-[#2E6FE0] text-white" : "bg-white text-[#5d6f63]")}>⏱ TIMER</button>
                       <button onClick={() => patch({ startTrigger: "enter-zone" })}
-                        disabled={cur.objType !== "receiveInZone"}
+                        disabled={cur.objType !== "receiveInZone" && !cur.rawSetup.startZone}
                         title={cur.objType !== "receiveInZone" ? "Set the objective to 'Receive in a zone' first" : undefined}
                         className={clsx("px-3 py-1 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed", cur.startTrigger === "enter-zone" ? "bg-[#2B8A4E] text-white" : "bg-white text-[#5d6f63]")}>▭ PLAYER ENTERS BOX</button>
                     </div>
@@ -1159,7 +1206,7 @@ function AuthorEditor() {
                 </div>
                 <div className={GROUP}>
                   <p className={GLABEL}>OBJECTIVE</p>
-                  <select value={cur.objType} onChange={(e) => patch({ objType: e.target.value as ObjType })} className="w-full rounded-md border border-[rgba(20,60,35,.15)] px-2 py-1 text-xs font-bold bg-white">
+                  <select value={cur.objType} onChange={(e) => patch({ objType: e.target.value as ObjType, objLabel: "" })} className="w-full rounded-md border border-[rgba(20,60,35,.15)] px-2 py-1 text-xs font-bold bg-white">
                     <option value="passCount">Complete N passes (to a role)</option>
                     <option value="receiveInZone">Receive in a zone</option>
                     <option value="score">Score N goals</option>
@@ -1178,12 +1225,66 @@ function AuthorEditor() {
                     {(cur.objType === "passCount" || cur.objType === "receiveInZone") && (
                       <label className="text-[11px] font-bold text-[#5d6f63]">{cur.objType === "passCount" ? "Pass to" : "Receiver"}
                         <select value={cur.objToRole} onChange={(e) => patch({ objToRole: e.target.value })} className="ml-2 rounded-md border border-[rgba(20,60,35,.15)] px-2 py-1 text-xs font-bold bg-white">
-                          {cur.objType === "passCount" && <option value="">any teammate</option>}
+                          {cur.objType === "passCount" && <option value="">{cur.objToRoles.length ? `any of ${cur.objToRoles.map((r) => `#${JERSEY_NUMBERS[r] ?? r}`).join(", ")}` : "any teammate"}</option>}
                           {OBJ_ROLES.map((r) => <option key={r} value={r}>{roleLabel(r)}</option>)}
                         </select>
                       </label>
                     )}
                   </div>
+                  {cur.objType === "passCount" && (
+                    <label className="text-[11px] font-bold text-[#5d6f63]">Pass must be made by
+                      <select value={cur.objFromRole} onChange={(e) => patch({ objFromRole: e.target.value })} className="ml-2 rounded-md border border-[rgba(20,60,35,.15)] px-2 py-1 text-xs font-bold bg-white">
+                        <option value="">anyone</option>
+                        {OBJ_ROLES.map((r) => <option key={r} value={r}>{roleLabel(r)}</option>)}
+                      </select>
+                    </label>
+                  )}
+                  {/* Dribble line: the player you control must carry the ball past
+                      it before a pass counts (passCount) or before the clock runs
+                      (keepPossession). Place it by clicking the field. */}
+                  {(cur.objType === "passCount" || cur.objType === "keepPossession") && (
+                    <div className="flex flex-col gap-1.5 rounded-lg border border-[rgba(20,60,35,.12)] bg-white/60 p-2">
+                      <label className="flex items-center gap-1.5 text-[11px] font-extrabold text-[#5d6f63] cursor-pointer">
+                        <input type="checkbox" checked={cur.carryLineY != null}
+                          onChange={(e) => patch({ carryLineY: e.target.checked ? 520 : null })} />
+                        MUST DRIBBLE PAST A LINE FIRST
+                      </label>
+                      {cur.carryLineY != null && (
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button onClick={() => setPlaceMode(placeMode === "line" ? null : "line")}
+                            className={clsx("rounded-lg px-2.5 py-1 text-[11px] font-extrabold cursor-pointer border", placeMode === "line" ? "bg-[#FFD166] border-[#FFD166]" : "bg-[#2B8A4E14] border-[#2B8A4E55] text-[#1e5e36]")}>
+                            {placeMode === "line" ? "Click the field…" : "╌ Place the line"}
+                          </button>
+                          <label className="text-[11px] font-bold text-[#5d6f63]">or
+                            <input type="number" min={2} max={98}
+                              value={Math.round(((BOT - cur.carryLineY) / (BOT - TOP)) * 100)}
+                              onChange={(e) => { const pct = Math.max(2, Math.min(98, Number(e.target.value) || 0)); patch({ carryLineY: Math.round(BOT - (pct / 100) * (BOT - TOP)) }); }}
+                              className="mx-1 w-14 rounded-md border border-[rgba(20,60,35,.15)] px-2 py-1 text-xs font-bold bg-white" />
+                            % up the field from our goal
+                          </label>
+                        </div>
+                      )}
+                      {cur.objType === "passCount" && (
+                        <label className="text-[11px] font-bold text-[#5d6f63]">Defender must be drawn in
+                          <select value={cur.drawWithin ?? ""} onChange={(e) => patch({ drawWithin: e.target.value ? Number(e.target.value) : null })} className="ml-2 rounded-md border border-[rgba(20,60,35,.15)] px-2 py-1 text-xs font-bold bg-white">
+                            <option value="">no (any time)</option>
+                            <option value="80">yes: 1-2 steps away</option>
+                            <option value="110">yes: 2-3 steps away</option>
+                            <option value="150">yes: 3-4 steps away</option>
+                          </select>
+                        </label>
+                      )}
+                      <span className="text-[10px] text-[#9aa79f]">
+                        {cur.objType === "passCount"
+                          ? "A pass only counts after the player you control carries the ball past the line (and, if set, a defender has stepped up to them). An early pass flashes a hint on the line."
+                          : "The clock only runs once the player you control has carried the ball past the line. Losing the ball or a restart means carrying it again."}
+                      </span>
+                    </div>
+                  )}
+                  <label className="text-[11px] font-bold text-[#5d6f63]">Objective text
+                    <input value={cur.objLabel} onChange={(e) => patch({ objLabel: e.target.value })} placeholder={draftToObjective({ ...cur, objLabel: "" }).label}
+                      className="ml-2 w-[min(100%,280px)] rounded-md border border-[rgba(20,60,35,.15)] px-2 py-1 text-xs font-bold bg-white" />
+                  </label>
                   {cur.objType === "receiveInZone" && (
                     <div className="flex items-center gap-2">
                       <button onClick={() => setPlaceMode(placeMode === "zone" ? null : "zone")}

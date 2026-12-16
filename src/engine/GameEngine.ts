@@ -73,7 +73,9 @@ export type EngineEvent =
   // Scenario objective tracker. sameTeam=true is a completed pass; fromRestart
   // marks restart deliveries; role/coords let zone + role objectives evaluate.
   | { type: "possession"; fromId: string | null; fromRole: string | null; toId: string; toRole: string; toSide: "us" | "them"; sameTeam: boolean; fromRestart: boolean; x: number; y: number; fromCarried?: boolean; fromNearestOpp?: number }
-  | { type: "countdown"; value: "3" | "2" | "1" | "GO" | null };
+  | { type: "countdown"; value: "3" | "2" | "1" | "GO" | null }
+  // The player you control has just dribbled past the objective's carry line.
+  | { type: "carry" };
 
 export class GameEngine {
   readonly W = W;
@@ -107,6 +109,7 @@ export class GameEngine {
   // the current possession? carryHint > 0 flashes "dribble past it first".
   private carriedPast = false;
   private carryHint = 0;
+  private kickNearestOpp = Infinity; // nearest opponent to you at your last kick
   private carryHintText = "";
   private restart: Restart | null = null;
   private firstKickoff = true;
@@ -654,10 +657,11 @@ export class GameEngine {
   // scenario's startZone (shown only while the rep waits for you to get there).
   // The carry line for the renderer: where it is, whether you're past it with
   // the ball (release now), and a short-lived hint after an early pass.
-  get carryLine(): { y: number; done: boolean; hint: string | null } | null {
+  get carryLine(): { y: number; done: boolean; hint: string | null; keep: boolean } | null {
     const o = this.config.objective;
+    if (o?.type === "keepPossession" && o.carryLineY != null) return { y: o.carryLineY, done: this.carriedPast, hint: null, keep: true };
     if (o?.type !== "passCount" || o.carryLineY == null) return null;
-    return { y: o.carryLineY, done: this.youHasBall && this.carriedPast, hint: this.carryHint > 0 ? this.carryHintText : null };
+    return { y: o.carryLineY, done: this.youHasBall && this.carriedPast, hint: this.carryHint > 0 ? this.carryHintText : null, keep: false };
   }
   get highlightZone(): EngineRect | null {
     const obj = this.config.objective;
@@ -684,7 +688,8 @@ export class GameEngine {
     if (!this.running || this.paused) return;
     {
       const o = this.config.objective;
-      if (o?.type === "passCount" && o.carryLineY != null && this.youHasBall && this.you && this.you.y < o.carryLineY) this.carriedPast = true;
+      const line = o?.type === "passCount" || o?.type === "keepPossession" ? o.carryLineY : undefined;
+      if (line != null && !this.carriedPast && this.youHasBall && this.you && this.you.y < line) { this.carriedPast = true; this.emit({ type: "carry" }); }
       if (this.carryHint > 0) this.carryHint--;
     }
 
@@ -1504,12 +1509,17 @@ export class GameEngine {
     // from the passer BEFORE possession moves on).
     const passObj = this.config.objective?.type === "passCount" ? this.config.objective : null;
     const fromCarried = !!prev && prev === this.you && this.carriedPast;
-    const fromNearestOpp = prev ? Math.min(...this.teamThem.filter(Boolean).map((q) => Math.hypot(q.x - prev.x, q.y - prev.y))) : Infinity;
+    const fromNearestOpp = prev && prev === this.you && Number.isFinite(this.kickNearestOpp) ? this.kickNearestOpp
+      : prev ? Math.min(...this.teamThem.filter(Boolean).map((q) => Math.hypot(q.x - prev.x, q.y - prev.y))) : Infinity;
+    if (prev === this.you) this.kickNearestOpp = Infinity;
     if (passObj && prev && prev === this.you && p.side === prev.side && !fromRestart && (!passObj.fromRole || this.roleKeyOf(prev) === passObj.fromRole)) {
       if (passObj.carryLineY != null && !fromCarried) { this.carryHint = 150; this.carryHintText = "Dribble past the line first"; }
       else if (passObj.drawWithin != null && fromNearestOpp > passObj.drawWithin) { this.carryHint = 150; this.carryHintText = "Draw him in first"; }
     }
-    if (p === this.you) this.carriedPast = false;
+    // passCount: every new possession of yours needs a fresh carry. keepPossession:
+    // the carry holds for the whole spell of team possession; a turnover resets it.
+    if (passObj && p === this.you) this.carriedPast = false;
+    if (this.config.objective?.type === "keepPossession" && (p.side !== "us" || fromRestart)) this.carriedPast = false;
 
     this.ball.owner = p;
     this.ball.inHands = !!p.gk && (fromRestart || handsFrom !== p.side);
@@ -3388,6 +3398,8 @@ export class GameEngine {
     this.ball.flying = true;
     this.ball.owner = null;
     this.ball.launchedBy = from; // preserve the kicker for the turnover freeze
+    // passCount drawWithin: how close the nearest opponent was when YOU played it.
+    if (from === this.you) this.kickNearestOpp = Math.min(...this.teamThem.filter(Boolean).map((q) => Math.hypot(q.x - from.x, q.y - from.y)));
     this.ball.x = from.x;
     this.ball.y = from.y;
     this.ball.tx = tx;
