@@ -55,7 +55,9 @@ export function createObjectiveTracker(objective: ScenarioObjective): ObjectiveT
             const isPass = ev.sameTeam && !ev.fromRestart && ev.toSide === "us";
             const toRoleOk = (!objective.toRole || ev.toRole === objective.toRole) && (!objective.toRoles || objective.toRoles.includes(ev.toRole));
             const fromRoleOk = !objective.fromRole || ev.fromRole === objective.fromRole;
-            if (isPass && toRoleOk && fromRoleOk) { progress += 1; finishIfDone(); }
+            const carryOk = objective.carryLineY == null || !!ev.fromCarried;
+            const drawOk = objective.drawWithin == null || (ev.fromNearestOpp ?? Infinity) <= objective.drawWithin;
+            if (isPass && toRoleOk && fromRoleOk && carryOk && drawOk) { progress += 1; finishIfDone(); }
             // consecutive: a turnover to the other team resets the streak.
             else if (objective.consecutive && ev.toSide === "them") progress = 0;
           }

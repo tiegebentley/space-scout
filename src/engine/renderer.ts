@@ -25,6 +25,7 @@ export function renderFrame(ctx: CanvasRenderingContext2D, engine: GameEngine) {
   if (!engine.you) return;
   zonePulse++; // advance the receive-zone pulse one step per rendered frame
   drawObjectiveZone(ctx, engine);
+  drawCarryLine(ctx, engine);
   if (engine.showZoneEditor) drawWingerZones(ctx, engine);
   // Zone-rule boundary boxes are an authoring aid — hidden during live play so the
   // pitch stays clean. The rules still fully govern movement (clampToZoneRules /
@@ -66,6 +67,35 @@ let zonePulse = 0;
 // Highlight the receiveInZone objective's target box so the player can see where
 // to show for the ball. Drawn under the players (called early in renderFrame).
 // Coords are ENGINE coords (W×H), identical to the canvas, so we draw directly.
+// passCount carryLineY: an amber dashed line across the pitch ("Dribble past
+// this line"), green once you're past it with the ball ("Now release it").
+function drawCarryLine(ctx: CanvasRenderingContext2D, engine: GameEngine) {
+  const cl = engine.carryLine;
+  if (!cl) return;
+  const t = (Math.sin(zonePulse * 0.08) + 1) / 2;
+  const rgb = cl.done ? "43,138,78" : "255,193,7";
+  ctx.save();
+  ctx.shadowColor = `rgba(${rgb},.9)`;
+  ctx.shadowBlur = 8 + t * 10;
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = `rgba(${rgb},${0.8 + t * 0.2})`;
+  ctx.setLineDash([22, 12]);
+  ctx.lineDashOffset = -zonePulse * 0.8;
+  ctx.beginPath(); ctx.moveTo(L, cl.y); ctx.lineTo(R, cl.y); ctx.stroke();
+  ctx.setLineDash([]); ctx.shadowBlur = 0;
+  const label = cl.hint ?? (cl.done ? "✓ Now release it" : "Dribble past this line");
+  const ink = cl.hint ? "176,40,32" : cl.done ? "16,94,54" : "120,72,0";
+  ctx.font = "800 22px Fredoka, system-ui, sans-serif";
+  const tw = ctx.measureText(label).width;
+  const pillW = tw + 28, pillH = 32, cx = (L + R) / 2, cy = cl.y + 26;
+  ctx.fillStyle = `rgba(${ink},${0.85 + t * 0.15})`;
+  roundRect(ctx, cx - pillW / 2, cy - pillH / 2, pillW, pillH, pillH / 2);
+  ctx.fill();
+  ctx.fillStyle = "#ffffff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(label, cx, cy + 1);
+  ctx.restore();
+}
+
 function drawObjectiveZone(ctx: CanvasRenderingContext2D, engine: GameEngine) {
   // receiveInZone target (hidden once received) or a scenario startZone (hidden
   // once the rep starts).

@@ -72,7 +72,7 @@ export type EngineEvent =
   // Fired on every possession change (the giveBall chokepoint). Feeds the live
   // Scenario objective tracker. sameTeam=true is a completed pass; fromRestart
   // marks restart deliveries; role/coords let zone + role objectives evaluate.
-  | { type: "possession"; fromId: string | null; fromRole: string | null; toId: string; toRole: string; toSide: "us" | "them"; sameTeam: boolean; fromRestart: boolean; x: number; y: number }
+  | { type: "possession"; fromId: string | null; fromRole: string | null; toId: string; toRole: string; toSide: "us" | "them"; sameTeam: boolean; fromRestart: boolean; x: number; y: number; fromCarried?: boolean; fromNearestOpp?: number }
   | { type: "countdown"; value: "3" | "2" | "1" | "GO" | null };
 
 export class GameEngine {
@@ -103,6 +103,11 @@ export class GameEngine {
   // objective's role). The renderer hides the highlight box once this is set; it
   // clears on resetRep so the box reappears for the next rep.
   private receivedInZone = false;
+  // passCount carryLineY: has the player you control dribbled past the line in
+  // the current possession? carryHint > 0 flashes "dribble past it first".
+  private carriedPast = false;
+  private carryHint = 0;
+  private carryHintText = "";
   private restart: Restart | null = null;
   private firstKickoff = true;
   private countdownPhase: "3" | "2" | "1" | "GO" | null = null;
@@ -647,6 +652,13 @@ export class GameEngine {
   // Used by the "enter-zone" start trigger to know when to take the ball.
   // The box the player steps into: the receiveInZone target, or else the
   // scenario's startZone (shown only while the rep waits for you to get there).
+  // The carry line for the renderer: where it is, whether you're past it with
+  // the ball (release now), and a short-lived hint after an early pass.
+  get carryLine(): { y: number; done: boolean; hint: string | null } | null {
+    const o = this.config.objective;
+    if (o?.type !== "passCount" || o.carryLineY == null) return null;
+    return { y: o.carryLineY, done: this.youHasBall && this.carriedPast, hint: this.carryHint > 0 ? this.carryHintText : null };
+  }
   get highlightZone(): EngineRect | null {
     const obj = this.config.objective;
     if (obj?.type === "receiveInZone") return this.receivedInZone ? null : obj.zone;
@@ -670,6 +682,11 @@ export class GameEngine {
 
   update(dt: number) {
     if (!this.running || this.paused) return;
+    {
+      const o = this.config.objective;
+      if (o?.type === "passCount" && o.carryLineY != null && this.youHasBall && this.you && this.you.y < o.carryLineY) this.carriedPast = true;
+      if (this.carryHint > 0) this.carryHint--;
+    }
 
     // Countdown phase: 3-2-1-GO before the first kickoff
     if (this.countdownPhase) {
@@ -888,6 +905,7 @@ export class GameEngine {
   resetRep() {
     if (!this.running) return;
     this.receivedInZone = false; // fresh rep → show the highlight box again
+    this.carriedPast = false; this.carryHint = 0;
     this.ball.flying = false;
     this.ball.owner = null;
     this.ball.launchedBy = null;
@@ -1482,6 +1500,17 @@ export class GameEngine {
       prev.backoff = Math.round((TURNOVER_FREEZE * 0.75) / Math.max(0.5, this.PACE));
     }
 
+    // Carry-line / draw-in bookkeeping for the passCount objective (computed
+    // from the passer BEFORE possession moves on).
+    const passObj = this.config.objective?.type === "passCount" ? this.config.objective : null;
+    const fromCarried = !!prev && prev === this.you && this.carriedPast;
+    const fromNearestOpp = prev ? Math.min(...this.teamThem.filter(Boolean).map((q) => Math.hypot(q.x - prev.x, q.y - prev.y))) : Infinity;
+    if (passObj && prev && prev === this.you && p.side === prev.side && !fromRestart && (!passObj.fromRole || this.roleKeyOf(prev) === passObj.fromRole)) {
+      if (passObj.carryLineY != null && !fromCarried) { this.carryHint = 150; this.carryHintText = "Dribble past the line first"; }
+      else if (passObj.drawWithin != null && fromNearestOpp > passObj.drawWithin) { this.carryHint = 150; this.carryHintText = "Draw him in first"; }
+    }
+    if (p === this.you) this.carriedPast = false;
+
     this.ball.owner = p;
     this.ball.inHands = !!p.gk && (fromRestart || handsFrom !== p.side);
     if (p.gk) {
@@ -1512,6 +1541,8 @@ export class GameEngine {
       fromRestart,
       x: p.x,
       y: p.y,
+      fromCarried,
+      fromNearestOpp: Math.round(fromNearestOpp),
     });
     // Mirror the scenarioObjective receiveInZone check so the renderer can hide
     // the highlight box the moment the ball is received in it (by the objective's

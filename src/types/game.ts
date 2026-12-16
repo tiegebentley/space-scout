@@ -137,7 +137,11 @@ export interface EngineRect { x: number; y: number; w: number; h: number }
 // engine/scenarioObjective.ts off the engine's possession/goal/state events.
 export type ScenarioObjective =
   // fromRole: only passes made BY that role count (and restarts are served to it).
-  | { type: "passCount"; label: string; target: number; toRole?: string; toRoles?: string[]; fromRole?: string; consecutive?: boolean }
+  // carryLineY: the passer (you) must have dribbled past this engine-y line (we
+  // attack toward y=0) during this possession before the pass counts.
+  // drawWithin: an opponent must be within this many px of the passer when the
+  // pass is played (you drew him in / committed him).
+  | { type: "passCount"; label: string; target: number; toRole?: string; toRoles?: string[]; fromRole?: string; consecutive?: boolean; carryLineY?: number; drawWithin?: number }
   | { type: "receiveInZone"; label: string; role: string; zone: EngineRect; target?: number; fromRole?: string }
   | { type: "score"; label: string; target: number }
   | { type: "keepPossession"; label: string; seconds: number }
