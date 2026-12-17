@@ -24,10 +24,13 @@ export async function POST(req: Request) {
   const c = codes.find((x) => normCode(x.code) === code);
   if (!c || !c.active) return bad("That code isn't valid. Check the spelling and try again.");
   if (c.type === "discount") {
-    if (!c.stripePromoId || usesLeft(c, await discountRedeemed(c)) <= 0) return bad("That code has already been used.");
+    if ((!c.stripePromoId && !c.freeDays) || usesLeft(c, await discountRedeemed(c)) <= 0) return bad("That code has already been used.");
+    if (c.freeDays && c.uses.some((u) => u.uid === user.id)) return bad("You've already used this code.");
     const label = describeDiscount(c);
     return NextResponse.json({ ok: true, kind: "discount", code: c.code, label,
-      message: `Code applied: ${label}. Pick a plan below and the discount is taken off at checkout.` });
+      message: c.freeDays
+        ? `Code applied: ${label}. Pick a plan below: you won't be charged until your free time is up, and you can cancel before then.`
+        : `Code applied: ${label}. Pick a plan below and the discount is taken off at checkout.` });
   }
   if (c.uses.some((u) => u.uid === user.id)) return bad("You've already used this code.");
   if (usesLeft(c) <= 0) return bad("That code has already been used.");

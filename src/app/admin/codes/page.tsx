@@ -10,11 +10,12 @@ interface Use { uid: string; email?: string; at: string }
 type Duration = "once" | "repeating" | "forever";
 interface Code {
   code: string; type: "lifetime" | "discount"; maxUses: number | null; uses: Use[]; active: boolean; note?: string; createdAt: string;
-  percentOff?: number; duration?: Duration; months?: number; redeemed?: number; amountOffCents?: number; yearlyOnly?: boolean;
+  percentOff?: number; duration?: Duration; months?: number; redeemed?: number; amountOffCents?: number; yearlyOnly?: boolean; freeDays?: number;
 }
 const when = (iso: string) => new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
-const describe = (c: Pick<Code, "type" | "percentOff" | "duration" | "months" | "amountOffCents" | "yearlyOnly">) =>
+const describe = (c: Pick<Code, "type" | "percentOff" | "duration" | "months" | "amountOffCents" | "yearlyOnly" | "freeDays">) =>
   c.type === "lifetime" ? "Free lifetime access"
+    : c.freeDays ? (c.freeDays === 30 ? "First month free (billing starts 30 days later)" : `First ${c.freeDays} days free`)
     : c.amountOffCents ? `$${(c.amountOffCents / 100).toFixed(2)} off${c.yearlyOnly ? " the yearly plan" : ""}${c.duration === "forever" ? ", every year" : c.duration === "repeating" ? `, first ${c.months} months` : ", first payment"}`
     : c.duration === "forever" ? `${c.percentOff}% off every payment`
     : c.duration === "repeating" ? `${c.percentOff}% off the first ${c.months} month${c.months === 1 ? "" : "s"}`
@@ -100,7 +101,7 @@ export default function CodesAdmin() {
                     </div>
                   ) : (
                     <div className="mt-3 flex gap-2">
-                      {!c.amountOffCents && <button onClick={() => setEditing(c.code)} disabled={busy !== ""} className={SMALL}>Edit</button>}
+                      {!c.amountOffCents && !c.freeDays && <button onClick={() => setEditing(c.code)} disabled={busy !== ""} className={SMALL}>Edit</button>}
                       <button onClick={() => void post({ action: "active", code: c.code, active: !c.active }, c.code)} disabled={busy !== ""} className={SMALL}>
                         {busy === c.code ? "…" : c.active ? "Turn off" : "Turn back on"}
                       </button>

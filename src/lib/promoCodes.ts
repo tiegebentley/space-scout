@@ -29,6 +29,7 @@ export interface PromoCode {
   createdAt: string;
   // discount only
   percentOff?: number;
+  freeDays?: number;        // free days before the first charge (no Stripe coupon; added to the subscription's trial)
   amountOffCents?: number;  // fixed amount off instead of a percentage (e.g. the founding price)
   yearlyOnly?: boolean;     // only applies to the yearly plan
   duration?: Duration;
@@ -69,7 +70,8 @@ export async function saveCodes(codes: PromoCode[], ownerId?: string): Promise<s
 export const usesLeft = (c: PromoCode, redeemed = c.uses.length) => (c.maxUses == null ? Infinity : Math.max(0, c.maxUses - redeemed));
 
 /** Plain-English discount, e.g. "50% off the first 3 months". */
-export function describeDiscount(c: Pick<PromoCode, "percentOff" | "duration" | "months" | "amountOffCents" | "yearlyOnly">): string {
+export function describeDiscount(c: Pick<PromoCode, "percentOff" | "duration" | "months" | "amountOffCents" | "yearlyOnly" | "freeDays">): string {
+  if (c.freeDays) return c.freeDays === 30 ? "your first month free" : `your first ${c.freeDays} days free`;
   if (c.amountOffCents) {
     const off = `$${(c.amountOffCents / 100).toFixed(c.amountOffCents % 100 ? 2 : 0)} off`;
     if (c.yearlyOnly && c.duration === "forever") return `the yearly plan for $${((7999 - c.amountOffCents) / 100).toFixed(2)} a year (${off} every year)`;
@@ -87,6 +89,7 @@ export function describeDiscount(c: Pick<PromoCode, "percentOff" | "duration" | 
 /** Times a discount code has been used: earlier promotion codes + the current one in Stripe. */
 export async function discountRedeemed(c: PromoCode): Promise<number> {
   const s = stripe();
+  if (c.freeDays) return c.uses.length; // counted in the app (no Stripe promotion code)
   let now = 0;
   if (s && c.stripePromoId) {
     try { now = (await s.promotionCodes.retrieve(c.stripePromoId)).times_redeemed ?? 0; } catch { /* keep 0 */ }
