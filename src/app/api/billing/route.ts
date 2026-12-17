@@ -96,6 +96,7 @@ async function handlePost(req: Request) {
     if (body.promoCode) {
       const c = (await loadCodes()).codes.find((x) => x.type === "discount" && normCode(x.code) === normCode(body.promoCode!));
       if (!c || !c.active || !c.stripePromoId) return bad("That discount code isn't valid any more. Remove it and try again.");
+      if (c.yearlyOnly && interval !== "year") return bad(`The ${c.code} code is for the yearly plan. Choose Yearly to use it.`);
       promoId = c.stripePromoId;
     }
     const meta = { user_id: u.id, kind: plan, interval };

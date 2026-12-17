@@ -13,7 +13,7 @@ import "server-only";
 // (service role) reads or writes it.
 import { randomInt } from "crypto";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
-import { stripe } from "@/lib/billing";
+import { stripe, priceIdFor } from "@/lib/billing";
 
 export const PROMO_ID = "settings:promo-codes";
 
@@ -29,6 +29,8 @@ export interface PromoCode {
   createdAt: string;
   // discount only
   percentOff?: number;
+  amountOffCents?: number;  // fixed amount off instead of a percentage (e.g. the founding price)
+  yearlyOnly?: boolean;     // only applies to the yearly plan
   duration?: Duration;
   months?: number;          // with duration "repeating"
   stripeCouponId?: string;
@@ -67,7 +69,15 @@ export async function saveCodes(codes: PromoCode[], ownerId?: string): Promise<s
 export const usesLeft = (c: PromoCode, redeemed = c.uses.length) => (c.maxUses == null ? Infinity : Math.max(0, c.maxUses - redeemed));
 
 /** Plain-English discount, e.g. "50% off the first 3 months". */
-export function describeDiscount(c: Pick<PromoCode, "percentOff" | "duration" | "months">): string {
+export function describeDiscount(c: Pick<PromoCode, "percentOff" | "duration" | "months" | "amountOffCents" | "yearlyOnly">): string {
+  if (c.amountOffCents) {
+    const off = `$${(c.amountOffCents / 100).toFixed(c.amountOffCents % 100 ? 2 : 0)} off`;
+    if (c.yearlyOnly && c.duration === "forever") return `the yearly plan for $${((7999 - c.amountOffCents) / 100).toFixed(2)} a year (${off} every year)`;
+    const plan = c.yearlyOnly ? " the yearly plan" : "";
+    if (c.duration === "forever") return `${off}${plan} every payment`;
+    if (c.duration === "repeating") return `${off}${plan} the first ${c.months} month${c.months === 1 ? "" : "s"}`;
+    return `${off}${plan} the first payment`;
+  }
   const pct = `${c.percentOff}% off`;
   if (c.duration === "forever") return `${pct} every payment`;
   if (c.duration === "repeating") return `${pct} the first ${c.months} month${c.months === 1 ? "" : "s"}`;
@@ -89,8 +99,16 @@ export async function attachStripe(c: PromoCode, newCoupon: boolean, redeemedSoF
   const s = stripe();
   if (!s) throw new Error("Stripe isn't set up, so discount codes can't be created yet.");
   if (newCoupon || !c.stripeCouponId) {
+    let appliesTo: { products: string[] } | undefined;
+    if (c.yearlyOnly) {
+      const price = priceIdFor("year");
+      if (!price) throw new Error("The yearly plan isn't set up in Stripe yet.");
+      const p = await s.prices.retrieve(price);
+      appliesTo = { products: [typeof p.product === "string" ? p.product : p.product.id] };
+    }
     const coupon = await s.coupons.create({
-      percent_off: c.percentOff!, duration: c.duration!,
+      ...(c.amountOffCents ? { amount_off: c.amountOffCents, currency: "usd" } : { percent_off: c.percentOff! }),
+      ...(appliesTo ? { applies_to: appliesTo } : {}), duration: c.duration!,
       ...(c.duration === "repeating" ? { duration_in_months: c.months! } : {}),
       name: `${c.code}: ${describeDiscount(c)}`.slice(0, 40),
       metadata: { siq_code: c.code },
