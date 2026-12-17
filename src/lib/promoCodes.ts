@@ -71,7 +71,7 @@ export const usesLeft = (c: PromoCode, redeemed = c.uses.length) => (c.maxUses =
 
 /** Plain-English discount, e.g. "50% off the first 3 months". */
 export function describeDiscount(c: Pick<PromoCode, "percentOff" | "duration" | "months" | "amountOffCents" | "yearlyOnly" | "freeDays">): string {
-  if (c.freeDays) return c.freeDays === 30 ? "your first month free" : `your first ${c.freeDays} days free`;
+  if (c.freeDays) return `${c.freeDays} days free from sign-up`;
   if (c.amountOffCents) {
     const off = `$${(c.amountOffCents / 100).toFixed(c.amountOffCents % 100 ? 2 : 0)} off`;
     if (c.yearlyOnly && c.duration === "forever") return `the yearly plan for $${((7999 - c.amountOffCents) / 100).toFixed(2)} a year (${off} every year)`;

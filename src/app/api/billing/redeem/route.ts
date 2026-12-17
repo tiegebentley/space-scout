@@ -23,14 +23,37 @@ export async function POST(req: Request) {
   const { codes } = await loadCodes();
   const c = codes.find((x) => normCode(x.code) === code);
   if (!c || !c.active) return bad("That code isn't valid. Check the spelling and try again.");
+  // Free-days code (e.g. TRISH): the free trial becomes N days from sign-up (instead of
+  // the usual 14), or N days from today if the trial has already ended. No card needed.
+  if (c.type === "discount" && c.freeDays) {
+    if (c.uses.some((u) => u.uid === user.id)) return bad("You've already used this code.");
+    if (usesLeft(c) <= 0) return bad("That code has already been used.");
+    const access = await accessFor(user.id);
+    if (access.status === "comped" || access.status === "staff") return bad("Your account already has free access, so you don't need a code.");
+    if (access.status === "paid") return bad("You already have a paid plan, so this code can't be used.");
+    const admin = getSupabaseAdmin();
+    const { data: prof } = await admin.from("profiles").select("created_at, trial_ends_at").eq("id", user.id).single();
+    const now = Date.now(), days = c.freeDays * 86400000;
+    const current = prof?.trial_ends_at ? new Date(prof.trial_ends_at as string).getTime() : 0;
+    const fromSignup = (prof?.created_at ? new Date(prof.created_at as string).getTime() : now) + days;
+    const end = current > now || fromSignup > now ? Math.max(current, fromSignup) : now + days;
+    c.uses.push({ uid: user.id, email: user.email ?? undefined, at: new Date().toISOString() });
+    const saveErr = await saveCodes(codes);
+    if (saveErr) { console.error("[redeem] save", saveErr); return bad("Couldn't redeem the code right now. Please try again.", 500); }
+    const { error } = await admin.from("profiles").update({ trial_ends_at: new Date(end).toISOString() }).eq("id", user.id);
+    if (error) {
+      console.error("[redeem] trial", error.message);
+      c.uses = c.uses.filter((u) => u.uid !== user.id); await saveCodes(codes);
+      return bad("Couldn't redeem the code right now. Please try again.", 500);
+    }
+    const until = new Date(end).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "America/New_York" });
+    return NextResponse.json({ ok: true, kind: "trial", message: `Code applied: your free trial now runs until ${until}. No card needed until then.` });
+  }
   if (c.type === "discount") {
-    if ((!c.stripePromoId && !c.freeDays) || usesLeft(c, await discountRedeemed(c)) <= 0) return bad("That code has already been used.");
-    if (c.freeDays && c.uses.some((u) => u.uid === user.id)) return bad("You've already used this code.");
+    if (!c.stripePromoId || usesLeft(c, await discountRedeemed(c)) <= 0) return bad("That code has already been used.");
     const label = describeDiscount(c);
     return NextResponse.json({ ok: true, kind: "discount", code: c.code, label,
-      message: c.freeDays
-        ? `Code applied: ${label}. Pick a plan below: you won't be charged until your free time is up, and you can cancel before then.`
-        : `Code applied: ${label}. Pick a plan below and the discount is taken off at checkout.` });
+      message: `Code applied: ${label}. Pick a plan below and the discount is taken off at checkout.` });
   }
   if (c.uses.some((u) => u.uid === user.id)) return bad("You've already used this code.");
   if (usesLeft(c) <= 0) return bad("That code has already been used.");

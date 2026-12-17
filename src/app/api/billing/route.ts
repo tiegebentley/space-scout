@@ -97,19 +97,8 @@ async function handlePost(req: Request) {
       const store = await loadCodes();
       const c = store.codes.find((x) => x.type === "discount" && normCode(x.code) === normCode(body.promoCode!));
       if (!c || !c.active || (!c.stripePromoId && !c.freeDays)) return bad("That discount code isn't valid any more. Remove it and try again.");
-      if (c.freeDays) {
-        // Free time before the first charge: added on top of whatever app trial is left.
-        // One free month per person: someone who used it before and has had a subscription since can't use it again.
-        if (c.uses.some((x) => x.uid === u.id)) {
-          const { data: past } = await getSupabaseAdmin().from("subscriptions").select("id").eq("user_id", u.id).limit(1);
-          if (past?.length) return bad("You've already used this code.");
-        }
-        if (usesLeft(c) <= 0) return bad("That code has already been used.");
-        const base = Math.max(Math.floor(Date.now() / 1000), trialEnd ?? 0);
-        trialEnd = base + c.freeDays * 86400;
-        if (!c.uses.some((x) => x.uid === u.id)) { c.uses.push({ uid: u.id, email: u.email ?? undefined, at: new Date().toISOString() }); await saveCodes(store.codes); }
-      }
-      else promoId = c.stripePromoId;
+      if (c.freeDays) return bad("That code adds free days to your trial: enter it in the code box instead.");
+      promoId = c.stripePromoId;
       if (c.yearlyOnly && interval !== "year") return bad(`The ${c.code} code is for the yearly plan. Choose Yearly to use it.`);
     }
     const meta = { user_id: u.id, kind: plan, interval };

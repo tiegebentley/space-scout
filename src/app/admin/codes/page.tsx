@@ -15,7 +15,7 @@ interface Code {
 const when = (iso: string) => new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
 const describe = (c: Pick<Code, "type" | "percentOff" | "duration" | "months" | "amountOffCents" | "yearlyOnly" | "freeDays">) =>
   c.type === "lifetime" ? "Free lifetime access"
-    : c.freeDays ? (c.freeDays === 30 ? "First month free (billing starts 30 days later)" : `First ${c.freeDays} days free`)
+    : c.freeDays ? `${c.freeDays}-day free trial from sign-up (instead of 14)`
     : c.amountOffCents ? `$${(c.amountOffCents / 100).toFixed(2)} off${c.yearlyOnly ? " the yearly plan" : ""}${c.duration === "forever" ? ", every year" : c.duration === "repeating" ? `, first ${c.months} months` : ", first payment"}`
     : c.duration === "forever" ? `${c.percentOff}% off every payment`
     : c.duration === "repeating" ? `${c.percentOff}% off the first ${c.months} month${c.months === 1 ? "" : "s"}`
