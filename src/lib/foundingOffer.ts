@@ -5,7 +5,7 @@ import "server-only";
 // code on the shared "siq-founding-annual" coupon, which only applies to the
 // yearly plan's product. The code is remembered in app_metadata.siq.founding_code.
 import { randomInt } from "crypto";
-import { stripe, priceIdFor } from "@/lib/billing";
+import { stripe, priceIdFor, ANNUAL_CENTS } from "@/lib/billing";
 import { getSiqMeta, setSiqMeta } from "@/lib/feedbackStore";
 
 export const FOUNDING_ANNUAL_LABEL = "$49.99";
@@ -42,6 +42,9 @@ export async function foundingCodeFor(uid: string): Promise<string | null> {
     try {
       await s.promotionCodes.create({
         promotion: { type: "coupon", coupon: COUPON_ID }, code, max_redemptions: 1,
+        // Monthly and yearly are prices on ONE product, so the coupon's product limit
+        // doesn't keep it off the monthly plan; a $79.99 minimum order does.
+        restrictions: { minimum_amount: ANNUAL_CENTS, minimum_amount_currency: "usd" },
         expires_at: Math.floor(Date.now() / 1000) + CODE_DAYS * 86400, metadata: { uid },
       });
       await setSiqMeta(uid, { founding_code: code });

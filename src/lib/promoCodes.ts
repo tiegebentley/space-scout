@@ -13,7 +13,7 @@ import "server-only";
 // (service role) reads or writes it.
 import { randomInt } from "crypto";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
-import { stripe, priceIdFor } from "@/lib/billing";
+import { stripe, priceIdFor, ANNUAL_CENTS } from "@/lib/billing";
 
 export const PROMO_ID = "settings:promo-codes";
 
@@ -119,6 +119,8 @@ export async function attachStripe(c: PromoCode, newCoupon: boolean, redeemedSoF
   if (left != null && left <= 0) { c.stripePromoId = undefined; return; } // used up: nothing to redeem
   const promo = await s.promotionCodes.create({
     promotion: { type: "coupon", coupon: c.stripeCouponId! }, code: c.code,
+    // Monthly and yearly share one Stripe product, so "yearly only" needs a minimum order.
+    ...(c.yearlyOnly ? { restrictions: { minimum_amount: ANNUAL_CENTS, minimum_amount_currency: "usd" } } : {}),
     ...(left != null ? { max_redemptions: left } : {}), active: c.active, metadata: { siq_code: c.code },
   });
   c.stripePromoId = promo.id;
