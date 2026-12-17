@@ -26,7 +26,7 @@ import { SEVEN_V_SEVEN_LESSONS } from "./7v7-intro";
 import { SEVEN_V_SEVEN_ROLE_LESSONS } from "./7v7-roles";
 import { AROUND_PRESS_LESSONS, LOW_PRESSURE_MORE } from "./7v7-around-press";
 import { NINE_V_NINE_LESSONS, NINE_V_NINE_MORE } from "./9v9-intro";
-import { ELEVEN_V_ELEVEN_LESSONS } from "./11v11-intro";
+import { ELEVEN_V_ELEVEN_LESSONS, ELEVEN_V_ELEVEN_MORE } from "./11v11-intro";
 import { PILOT_SCAN_TURN_LESSON, PILOT_SWITCH_LESSON } from "./pilot-2-3";
 import { BUILD_OUT_LINE_LESSON } from "./build-out-line";
 import { BUILD_OUT_5V5_LESSON, DEFEND_GOAL_KICK_5V5_LESSON } from "./build-out-5v5";
@@ -48,6 +48,7 @@ const POSITION_MODULE_LESSONS = Object.fromEntries(
     ...NINE_V_NINE_LESSONS,
     ...NINE_V_NINE_MORE,
     ...ELEVEN_V_ELEVEN_LESSONS,
+    ...ELEVEN_V_ELEVEN_MORE,
     ...BUILDING_OUT_BEGINNER_LESSONS,
   ].map((l) => [l.id, l]),
 );
