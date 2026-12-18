@@ -39,7 +39,7 @@ export const NINE_V_NINE_LESSONS: Lesson[] = [
     difficulty: "beginner",
     category: "positioning",
     steps: [
-      video("Watch first", "9v9-welcome-nb"),
+      video("Watch first", "9v9-welcome-nc"),
       choice("9v9-choice-six",
         "You're the #6 in our 2-5-1. Where's your spot?",
         [["In the middle, just in front of the back two", true], ["Up front next to the #9", false], ["Out by the sideline", false]],
@@ -51,7 +51,7 @@ export const NINE_V_NINE_LESSONS: Lesson[] = [
         "It's our goal kick in 9v9. Where can their players stand?",
         [["Anywhere outside our box: there's no build-out line", true], ["Behind a build-out line", false], ["In their own half", false]],
         "Anywhere outside our box.",
-        "9v9 has no build-out line, so they can press our goal kick. Start it short: a pass to the #3 or #2, or a defender plays it to the keeper. Then find the #6 in space.",
+        "9v9 has no build-out line, so they can press our goal kick. There are different ways to beat the press: around it (out to the #3 or #2), through it (into the #6 in space between their pressers), or over it (long to the #9 when everyone is covered). Read the press, then choose.",
         "Is there a build-out line in 9v9?",
         [...team(), red("9", 0.44, 0.2), red("7", 0.24, 0.24), red("11", 0.76, 0.24), BALL(70, 310)]),
       choice("9v9-choice-offside",
