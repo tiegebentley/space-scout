@@ -315,7 +315,7 @@ export const COURSES: Course[] = [
     icon: "🟪",
     level: "beginner",
     description:
-      "Step up to 9v9: a bigger field and the 2-5-1. Eight lessons: welcome to 9v9, the 2-5-1 shape, the back two, the midfield five, the striker, playing out with the build-out line, pressing as a unit, and transition.",
+      "Step up to 9v9: a bigger field and the 2-5-1. Eight lessons: welcome to 9v9, the 2-5-1 shape, the back two, the midfield five, the striker, playing out from the back, pressing as a unit, and transition.",
     lessonIds: ["9v9-welcome", "9v9-shape", "9v9-back-two", "9v9-midfield-five", "9v9-striker", "9v9-playing-out", "9v9-pressing", "9v9-transition"],
   },
   {
@@ -365,7 +365,7 @@ export const COURSE_CATEGORIES: { id: CourseCategory; title: string; icon: strin
   { id: "3v3", icon: "🔺", title: "3v3", blurb: "Small games for the youngest players: triangles, passing and moving, winning it back." },
   { id: "5v5", icon: "⚽", title: "5v5", blurb: "Start here. Build from the back, share the ball in rondos, and read the game." },
   { id: "7v7", icon: "🏟️", title: "7v7", blurb: "Bigger field, more teammates, more decisions." },
-  { id: "9v9", icon: "🟪", title: "9v9", blurb: "The 2-5-1: five in midfield, one #6 holding, the build-out line still in play." },
+  { id: "9v9", icon: "🟪", title: "9v9", blurb: "The 2-5-1: five in midfield, one #6 holding, and no build-out line." },
   { id: "11v11", icon: "🟥", title: "11v11", blurb: "The full game in a 4-3-3: a back four, one #6, and a front three." },
   { id: "positions", icon: "🎽", title: "Positions", blurb: "Master one role at a time: the #6, #10, wingers and the striker." },
 ];

@@ -31,7 +31,7 @@ export const ELEVEN_V_ELEVEN_LESSONS: Lesson[] = [
   {
     id: "11v11-welcome",
     title: "Welcome to 11v11",
-    description: "The full game: two center backs join, the #3 and #2 become full-backs, and we play a 4-3-3. No build-out line any more, and offside counts all over the field.",
+    description: "The full game: two center backs join, the #3 and #2 become full-backs, and we play a 4-3-3. No build-out line, and offside counts all over the field.",
     difficulty: "beginner", category: "positioning",
     steps: [
       video("Watch first", "11v11-welcome"),
