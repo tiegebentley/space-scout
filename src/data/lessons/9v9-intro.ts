@@ -72,10 +72,10 @@ export const NINE_V_NINE_LESSONS: Lesson[] = [
       {
         kind: "live-scenario",
         title: "Defender starts, then find the #6",
-        body: "Our goal kick again. This time the #3 takes it and plays it to the keeper. You're the #6: move into space in the highlighted area, out of their #9's way, so the keeper can find you. Do it 3 times.",
+        body: "Our goal kick again. This time the #3 takes it and plays it to the keeper, who moves it on to the #2. You're the #6: slide across into space on the #2's side (the highlighted area), out of their #9's way, and get the pass from the #2. Do it 3 times.",
         matchConfig: { ...GAME, userRole: "hold", duration: 180000, aiDifficulty: "easy", zoneRules: [] },
         scenarioSetup: { forcedRestart: "goalkick", restartTeam: "us", restartX: 405, restartY: 600, repSeconds: 14, restartDelaySec: 2, restartTaker: "lcb", restartTo: "gk", startPositions: { "us:hold": { fx: 0.5, fy: 0.3 } } },
-        objective: { type: "receiveInZone", label: "#6 receives from the keeper", role: "hold", fromRole: "gk", zone: { x: 180, y: 400, w: 260, h: 170 }, target: 3 },
+        objective: { type: "receiveInZone", label: "#6 receives from the #2", role: "hold", zone: { x: 460, y: 400, w: 260, h: 170 }, target: 3 },
       },
       { kind: "play", title: "Now play a 9v9 game", body: "Full 9v9. You're the #6. Stay in the middle, in front of the back two, and give them a pass every time.", matchConfig: { ...GAME, userRole: "hold", duration: 240000 } },
     ],

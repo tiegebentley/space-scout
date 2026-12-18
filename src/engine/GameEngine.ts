@@ -1073,6 +1073,16 @@ export class GameEngine {
         // 7v7: everyone (you included) lines up in the 2-3-1 the lesson boards
         // show (the formation home spots), and plays out from there. findOpenSpace
         // scattered them (a winger in the keeper's corner, the #3 behind the ball).
+        // 9v9 / 11v11 (no build-out line): the center pair taking the goal kick
+        // start close to the keeper, just inside the box and flat, so the first
+        // pass is short and safe.
+        const rk = this.roleKeyOf(p);
+        const pair: Record<string, number> = { lcb: 0.37, rcb: 0.63, cbl: 0.37, cbr: 0.63 };
+        if (p.side === r.team && this.config.format !== "7v7" && rk in pair) {
+          const s = this.homeXY(p.side, { fx: pair[rk], fy: 0.07 });
+          p.x = s.x; p.y = s.y;
+          continue;
+        }
         const h = this.homeXY(p.side, p.home);
         p.x = h.x; p.y = h.y;
         continue;
@@ -1376,7 +1386,8 @@ export class GameEngine {
     this.youTakingGoalKick = taker === this.you && type === "goalkick" && taker.side === "us";
     // Defender-started goal kick (restartTo "gk"): the keeper looks to play it
     // back out to YOU once you've got free (see moveGK).
-    this.gkFeedYou = type === "goalkick" && this.config.scenarioSetup?.restartTo === "gk" && taker?.side === "us";
+    this.gkFeedYou = type === "goalkick" && this.config.scenarioSetup?.restartTo === "gk" && taker?.side === "us" &&
+      ["lcb", "rcb", "cbl", "cbr", "lfb", "rfb"].includes(this.roleKeyOf(this.you));
 
     // Restarts begin with a PASS, not a dribble — corners, goal kicks and
     // kickoffs all play a first ball to a teammate. We skip the auto-pass only
@@ -2741,12 +2752,21 @@ export class GameEngine {
           const shortBonus = d < 200 ? 0.2 : d < 350 ? 0.1 : 0;
           // Prefer wide players (more space to receive)
           const wideBonus = (p.home.role === "wide") ? 0.15 : 0;
-          // The #6 who has opened up beside the keeper is the first look.
-          const sixBonus = this.roleKeyOf(p) === "hold" && d < 220 ? 0.15 : 0;
-          // Avoid passing to players under heavy pressure
+          // Build through the back: the defenders are the first look. A pass
+          // straight into a midfielder (the #6, #8, #10) only when it splits the
+          // pressers: a clear lane and the receiver free of pressure.
+          // (9v9 / 11v11. In 5v5 and 7v7 the #6 who opens up beside the keeper is the first look.)
+          const rk = this.roleKeyOf(p);
           const enemyNear = this.nearestEnemy(p.x, p.y, p.side);
+          const big = this.config.format === "9v9" || this.config.format === "11v11";
+          const backBonus = big && ["lcb", "rcb", "cbl", "cbr", "lfb", "rfb"].includes(rk) ? 0.2 : 0;
+          const central = big && ["hold", "lcm", "rcm", "am"].includes(rk);
+          const splits = central && this.laneClear(p.x, p.y, gk.x, gk.y, p.side) > 55 && enemyNear > 75;
+          const midPenalty = central && !splits ? -0.35 : 0;
+          const sixBonus = !big && rk === "hold" && d < 220 ? 0.15 : 0;
+          // Avoid passing to players under heavy pressure
           const pressurePenalty = enemyNear < 40 ? -0.3 : enemyNear < 60 ? -0.1 : 0;
-          const sc = av + shortBonus + wideBonus + sixBonus + pressurePenalty;
+          const sc = av + shortBonus + wideBonus + sixBonus + backBonus + midPenalty + pressurePenalty;
           opts.push({ p, sc });
         }
         opts.sort((a, b) => b.sc - a.sc);
