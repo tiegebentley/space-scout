@@ -5,21 +5,21 @@ export const SEVEN_V_SEVEN_LESSONS: Lesson[] = [
     id: "7v7-welcome",
     title: "Welcome to 7v7",
     description:
-      "You just stepped up from 5v5. Now there are more players, a back line of two, and brand new positions called fullbacks. Let's meet your new team shape: the 2-3-1.",
+      "You just stepped up from 5v5. Now there are more players, a back line of two, and brand new positions called fullbacks. Let's meet your team's formation: the 2-3-1.",
     difficulty: "beginner",
     category: "positioning",
     steps: [
       {
         kind: "video",
         title: "Watch first",
-        src: "builtin/7v7-welcome-v3.mp4",
-        poster: "builtin/7v7-welcome-v3.jpg",
+        src: "builtin/7v7-welcome-v4.mp4",
+        poster: "builtin/7v7-welcome-v4.jpg",
       },
       {
         kind: "explain",
         title: "More Players, More Jobs",
         body:
-          "In 5v5 you had a small team. In 7v7 you have seven players on the field, including the goalkeeper. That means new jobs to fill. The most common shape is the 2-3-1: a goalkeeper, two defenders in the back, three midfielders in a line, and one striker up top.",
+          "In 5v5 you had a small team. In 7v7 you have seven players on the field, including the goalkeeper. That means new jobs to fill. Our formation is the 2-3-1, one of a few ways to line up in 7v7: a goalkeeper, two defenders in the back, three midfielders in a line, and one striker up top.",
       },
       {
         kind: "explain",
@@ -38,7 +38,7 @@ export const SEVEN_V_SEVEN_LESSONS: Lesson[] = [
           attackDir: "right",
           question: "Tap each highlighted player to learn their new 7v7 job.",
           instruction: "Meet your team. Blue attacks toward the right.",
-          optimalNote: "Now you know the job of all seven players in a 2-3-1.",
+          optimalNote: "Now you know the job of all seven players in the 2-3-1 formation.",
           explanation:
             "Every player in 7v7 has a home zone. The back two defend, the middle three connect, and the striker leads the attack. Knowing where you belong is the first step.",
           answer: {
@@ -98,10 +98,10 @@ export const SEVEN_V_SEVEN_LESSONS: Lesson[] = [
           difficulty: "beginner",
           youAre: "home",
           attackDir: "right",
-          question: "In a 2-3-1, how many players are in your BACK line of defenders?",
+          question: "In the 2-3-1 formation, how many players are in your BACK line of defenders?",
           optimalNote: "Two defenders make your back line. That is the '2' in 2-3-1.",
           explanation:
-            "The numbers 2-3-1 tell you the shape from back to front: 2 defenders, 3 midfielders, 1 striker. The goalkeeper is not counted in those numbers.",
+            "The numbers in a formation tell you the shape from back to front. In the 2-3-1: 2 defenders, 3 midfielders, 1 striker. The goalkeeper is not counted in those numbers.",
           nudge: "Look at the first number in 2-3-1.",
           answer: { mode: "choice", objectId: null },
           choices: [
@@ -160,7 +160,7 @@ export const SEVEN_V_SEVEN_LESSONS: Lesson[] = [
         kind: "play",
         title: "Now play a 7v7 game",
         body:
-          "Full 7v7 in your 2-3-1. You're the #6 in the middle. Find your zone, stay connected to the back two and the striker, and keep the shape when the ball moves.",
+          "Full 7v7 in the 2-3-1 formation. You're the #6 in the middle. Find your zone, stay connected to the back two and the striker, and keep the shape when the ball moves.",
         matchConfig: {
           format: "7v7",
           userRole: "hold",
