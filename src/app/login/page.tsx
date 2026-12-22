@@ -1,5 +1,6 @@
 "use client";
 import { BackButton } from "@/components/ui/BackButton";
+import { trackPixel } from "@/lib/analytics/metaPixel";
 import { Suspense, useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { getSupabaseBrowser } from "@/lib/supabase/client";
@@ -164,6 +165,7 @@ function LoginInner() {
           options: { data: { display_name: displayName || email.split("@")[0], signup_as: signupAs } },
         });
         if (error) throw error;
+        trackPixel("CompleteRegistration", { content_name: "free_trial_signup", status: signupAs });
         // New accounts default to the "player" role (DB trigger). If email
         // confirmation is on, there's no session yet.
         const { data: s } = await supabase.auth.getSession();

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { AuthProvider } from "@/lib/auth/AuthProvider";
 import { HelpChatBubble } from "@/components/help/HelpChat";
+import { MetaPixel } from "@/components/MetaPixel";
 
 export const metadata: Metadata = {
   title: "Soccer IQ Lab — Youth Soccer Tactics Trainer",
@@ -29,7 +30,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className="h-full antialiased">
-      <body className="min-h-dvh flex flex-col"><AuthProvider>{children}<HelpChatBubble /></AuthProvider></body>
+      <body className="min-h-dvh flex flex-col"><AuthProvider>{children}<HelpChatBubble /></AuthProvider><MetaPixel /></body>
     </html>
   );
 }
