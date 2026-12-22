@@ -39,7 +39,7 @@ export const NINE_V_NINE_LESSONS: Lesson[] = [
     difficulty: "beginner",
     category: "positioning",
     steps: [
-      video("Watch first", "9v9-welcome-gk"),
+      video("Watch first", "9v9-welcome-off"),
       choice("9v9-choice-six",
         "You're the #6 in our 2-5-1. Where's your spot?",
         [["In the middle, just in front of the back two", true], ["Up front next to the #9", false], ["Out by the sideline", false]],
@@ -58,7 +58,7 @@ export const NINE_V_NINE_LESSONS: Lesson[] = [
         "Our #9 is already past their last defender when the #10 passes to them. What happens?",
         [["Offside: a free kick to them", true], ["Goal kick", false], ["Nothing, play on", false]],
         "Offside.",
-        "In 9v9 offside counts. The #9 has to stay level with (or behind) their last defender until the pass is played, then make the run. The one exception: you can't be offside straight from a goal kick.",
+        "In 9v9 offside counts. The #9 has to stay level with (or behind) their last defender until the pass is played, then make the run. But you can't be offside in your own half, or straight from a goal kick, a throw-in or a corner kick.",
         "Where was the #9 when the pass was played?",
         [...team({ "9": AT(0.52, 0.8), "10": AT(0.62, 0.55) }), red("3", 0.38, 0.74), red("2", 0.62, 0.74), BALL(565, 390), ARROW("pass", 560, 385, 790, 325, "pass")]),
       {

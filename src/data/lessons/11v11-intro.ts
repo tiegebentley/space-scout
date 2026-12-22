@@ -1,5 +1,5 @@
 // 11v11 Intro (4-3-3): back four (#3 #5 #4 #2), one #6 holding, the #8 and #10,
-// front three (#11 #9 #7). No build-out line; offside everywhere.
+// front three (#11 #9 #7). No build-out line; offside anywhere in their half.
 // Boards: attackDir "right" (our goal at x 0), y = flank (small y = OUR left).
 import type { Lesson } from "@/types/lessons";
 
@@ -31,10 +31,10 @@ export const ELEVEN_V_ELEVEN_LESSONS: Lesson[] = [
   {
     id: "11v11-welcome",
     title: "Welcome to 11v11",
-    description: "The full game: two center backs join, the #3 and #2 become full-backs, and we play a 4-3-3. No build-out line, and offside counts all over the field.",
+    description: "The full game: two center backs join, the #3 and #2 become full-backs, and we play a 4-3-3. No build-out line, and offside counts anywhere in their half.",
     difficulty: "beginner", category: "positioning",
     steps: [
-      video("Watch first", "11v11-welcome-gk"),
+      video("Watch first", "11v11-welcome-off"),
       choice("11v11-choice-buildout", "It's our goal kick in 11v11. Where are their players allowed to stand?",
         [["Anywhere outside our box: they can press right away", true], ["Behind the build-out line", false], ["In their own half", false]],
         "Anywhere outside our box.",
