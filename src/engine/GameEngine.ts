@@ -2075,6 +2075,10 @@ export class GameEngine {
             const ahead = this.enemiesOf(m.side).filter((e) => !e.gk && !(e.frozenTimer && e.frozenTimer > 0) && (e.y - m.y) * this.attackDir(m.side) > -6);
             const insideOpen = ahead.every((e) => segDist(e.x, e.y, m.x, m.y, cutX, cutY) > 38);
             if (insideOpen || toLine < BOX_H * 1.15) { aimX = cutX; aimY = cutY; }
+            // Inside still covered: a winger runs at the edge of the box, level with
+            // the penalty area, not down the line to the corner flag. From there
+            // the pass logic crosses, cuts it back or finds the open man.
+            else if (m.home.role === "wide") { aimY = goalY + (m.side === "us" ? 1 : -1) * BOX_H * 0.9; }
           }
         }
 
@@ -3204,7 +3208,12 @@ export class GameEngine {
     // The carrier-lane dribble drives them forward / around the defender. This is
     // the main "be aggressive" lever: only a defender right on them (<24px) stops
     // a carrier with open space from continuing.
-    if (hasSpaceAhead && pressure > 24 && distToGoal < H * 0.9) return;
+    // Wingers are less reckless: with a defender closing (inside ~55px) and a
+    // teammate reasonably open, they move it on instead of dribbling into the
+    // tackle. Everyone else keeps the aggressive 24px rule.
+    const isWide = carrier.home.role === "wide" && action !== "dribble";
+    if (isWide && pressure < 55 && best.s > 0.3) { this.doPass(carrier, best.p); return; }
+    if (hasSpaceAhead && pressure > (isWide ? 55 : 24) && distToGoal < H * 0.9) return;
 
     // Breakaway: no defender ahead at all → definitely keep running.
     let defenderAhead = false;

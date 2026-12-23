@@ -53,10 +53,10 @@ export const ELEVEN_V_ELEVEN_LESSONS: Lesson[] = [
       {
         kind: "live-scenario",
         title: "Show for the goal kick, live",
-        body: "Our goal kick in 11v11, and there's no build-out line, so they can press. You're the #6. Get into the highlighted area in front of the back four and receive the keeper's pass there 3 times.",
+        body: "Our goal kick in 11v11, and there's no build-out line, so they can press. The keeper builds through the back four and plays it short to the #5. You're the #6: find space in the highlighted area in front of the back four, away from their press, and get the next pass. Do it 3 times.",
         matchConfig: { ...GAME, userRole: "hold", duration: 180000, aiDifficulty: "easy", zoneRules: [] },
-        scenarioSetup: { ...GK_US, startTrigger: "enter-zone", restartTo: "hold", startPositions: { "us:hold": { fx: 0.5, fy: 0.42 } } },
-        objective: { type: "receiveInZone", label: "#6 receives in front of the back four", role: "hold", zone: { x: 300, y: 420, w: 300, h: 130 }, target: 3 },
+        scenarioSetup: { ...GK_US, repSeconds: 14, restartTo: "cbl", startPositions: { "us:hold": { fx: 0.5, fy: 0.3 } } },
+        objective: { type: "receiveInZone", label: "#6 receives from the back four", role: "hold", zone: { x: 200, y: 400, w: 330, h: 160 }, target: 3 },
       },
       { kind: "play", title: "Now play an 11v11 game", body: "The full game. You're the #6. Stay in front of the back four and give them a pass every time.", matchConfig: { ...GAME, userRole: "hold", duration: 240000 } },
     ],
