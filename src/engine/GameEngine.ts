@@ -2075,10 +2075,15 @@ export class GameEngine {
             const ahead = this.enemiesOf(m.side).filter((e) => !e.gk && !(e.frozenTimer && e.frozenTimer > 0) && (e.y - m.y) * this.attackDir(m.side) > -6);
             const insideOpen = ahead.every((e) => segDist(e.x, e.y, m.x, m.y, cutX, cutY) > 38);
             if (insideOpen || toLine < BOX_H * 1.15) { aimX = cutX; aimY = cutY; }
-            // Inside still covered: a winger runs at the edge of the box, level with
-            // the penalty area, not down the line to the corner flag. From there
-            // the pass logic crosses, cuts it back or finds the open man.
-            else if (m.home.role === "wide") { aimY = goalY + (m.side === "us" ? 1 : -1) * BOX_H * 0.9; }
+            // Inside still covered: a winger carries on a diagonal at the corner of
+            // the box (never further out than they already are), not straight up
+            // the touchline to the corner flag. If that gets closed down, the pass
+            // logic moves it on (see the wingers' release rule in aiConsiderPass).
+            else if (m.home.role === "wide") {
+              const boxX = W / 2 + sgn * BOX_HALF_W * 0.95;
+              aimX = Math.abs(m.x - W / 2) > Math.abs(boxX - W / 2) ? boxX : m.x;
+              aimY = goalY + (m.side === "us" ? 1 : -1) * BOX_H * 0.9;
+            }
           }
         }
 
