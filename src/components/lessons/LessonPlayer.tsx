@@ -53,6 +53,9 @@ export function LessonPlayer({ lesson, progressId }: { lesson: Lesson; progressI
   const [videoPick, setVideoPick] = useState<0 | 1>(() => {
     try { return typeof window !== "undefined" && localStorage.getItem("siq-video-pick") === "1" ? 1 : 0; } catch { return 0; }
   });
+  // Natural shape of the video showing (vertical films are 9:16, the in-person
+  // board recordings are near-square), so the player doesn't letterbox them.
+  const [videoAspect, setVideoAspect] = useState<Record<string, string>>({});
   const pickVideo = (v: 0 | 1) => { setVideoPick(v); try { localStorage.setItem("siq-video-pick", String(v)); } catch {} };
 
   // Post-lesson feedback (rating + optional comment, emailed to the coach)
@@ -259,7 +262,11 @@ export function LessonPlayer({ lesson, progressId }: { lesson: Lesson; progressI
               playsInline
               preload="metadata"
               className="block mx-auto rounded-xl bg-black w-auto max-w-full"
-              style={{ maxHeight: "68vh", aspectRatio: "9 / 16" }}
+              style={{ maxHeight: "68vh", aspectRatio: videoAspect[vsrc] ?? "9 / 16" }}
+              onLoadedMetadata={(e) => {
+                const v = e.currentTarget;
+                if (v.videoWidth && v.videoHeight) setVideoAspect((a) => ({ ...a, [vsrc]: `${v.videoWidth} / ${v.videoHeight}` }));
+              }}
               onTimeUpdate={(e) => {
                 const v = e.currentTarget;
                 if (!watched[stepIdx] && v.duration > 0 && v.currentTime >= v.duration * 0.9) setWatched((w) => ({ ...w, [stepIdx]: true }));

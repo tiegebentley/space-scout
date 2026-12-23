@@ -14,7 +14,7 @@ export const SEVEN_V_SEVEN_LESSONS: Lesson[] = [
         title: "Watch first",
         src: "builtin/7v7-welcome-v5.mp4",
         poster: "builtin/7v7-welcome-v5.jpg",
-        alt: { label: "Coach Marcus", src: "builtin/7v7-welcome-coach.mp4", poster: "builtin/7v7-welcome-coach.jpg" },
+        alt: { label: "Coach Marcus", src: "builtin/7v7-welcome-coach-crop.mp4", poster: "builtin/7v7-welcome-coach-crop.jpg" },
       },
       {
         kind: "explain",
@@ -187,7 +187,7 @@ export const SEVEN_V_SEVEN_LESSONS: Lesson[] = [
         title: "Watch first",
         src: "builtin/7v7-back-two-intro.mp4",
         poster: "builtin/7v7-back-two-intro.jpg",
-        alt: { label: "Coach Marcus", src: "builtin/7v7-back-two-coach.mp4", poster: "builtin/7v7-back-two-coach.jpg" },
+        alt: { label: "Coach Marcus", src: "builtin/7v7-back-two-coach-crop.mp4", poster: "builtin/7v7-back-two-coach-crop.jpg" },
       },
       {
         kind: "video",
