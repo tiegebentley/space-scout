@@ -130,7 +130,12 @@ export type LessonStep =
   | { kind: "small-sided"; title: string; body: string; config: SsgConfig; goal: SsgGoal }
   // A teaching video (vertical, captions burned in). `src` is a full URL or a
   // path inside the public "lesson-videos" storage bucket (see videoUrl()).
-  | { kind: "video"; title: string; body?: string; src: string; poster?: string };
+  // `alt` is an optional second version of the same lesson (e.g. Coach Marcus
+  // filmed in person); players toggle between `label` (default "AI Coach") and
+  // `alt.label`. Watching either one unlocks Next.
+  | { kind: "video"; title: string; body?: string; src: string; poster?: string; label?: string; alt?: VideoAlt };
+
+export interface VideoAlt { label: string; src: string; poster?: string }
 
 // Resolve a video step's src/poster: full URLs pass through; bare paths point at
 // the public Supabase "lesson-videos" bucket.

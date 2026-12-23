@@ -53,6 +53,10 @@ interface DraftScenario {
   // Video step: path in the "lesson-videos" bucket (or a full URL) + optional poster.
   videoSrc: string;
   videoPoster: string;
+  /** Optional second version players can toggle to (e.g. "Coach Marcus"). */
+  videoAltSrc?: string;
+  videoAltPoster?: string;
+  videoAltLabel?: string;
   // Instructional (static board) SETUP + content fields:
   questionType: "positioning" | "movement" | "decision";
   difficulty: "beginner" | "intermediate" | "advanced";
@@ -228,7 +232,8 @@ function draftToStep(d: DraftScenario): LessonStep {
     };
   }
   if (d.stepKind === "video") {
-    return { kind: "video", title: d.liveTitle || "Watch first", ...(d.liveBody ? { body: d.liveBody } : {}), src: d.videoSrc, ...(d.videoPoster ? { poster: d.videoPoster } : {}) };
+    return { kind: "video", title: d.liveTitle || "Watch first", ...(d.liveBody ? { body: d.liveBody } : {}), src: d.videoSrc, ...(d.videoPoster ? { poster: d.videoPoster } : {}),
+      ...(d.videoAltSrc ? { alt: { label: d.videoAltLabel || "Coach Marcus", src: d.videoAltSrc, ...(d.videoAltPoster ? { poster: d.videoAltPoster } : {}) } } : {}) };
   }
   if (d.stepKind === "text") {
     return { kind: "explain", title: d.liveTitle || "Untitled", body: d.liveBody };
@@ -387,6 +392,7 @@ function lessonToDrafts(lesson: Lesson): DraftScenario[] {
     else if (st.kind === "video") {
       const d = blankScenario("video");
       d.liveTitle = st.title; d.liveBody = st.body ?? ""; d.videoSrc = st.src; d.videoPoster = st.poster ?? "";
+      if (st.alt) { d.videoAltSrc = st.alt.src; d.videoAltPoster = st.alt.poster ?? ""; d.videoAltLabel = st.alt.label; }
       drafts.push(d);
     }
     else if (st.kind === "explain") {
@@ -1347,6 +1353,14 @@ function AuthorEditor() {
               <div className={GROUP}>
                 <p className={GLABEL}>VIDEO</p>
                 <VideoPicker value={cur.videoSrc} onPick={(src, poster) => patch({ videoSrc: src, videoPoster: poster ?? "" })} toast={toast} />
+                <p className={GLABEL + " mt-4"}>SECOND VERSION (OPTIONAL)</p>
+                <p className="text-[11px] font-semibold text-[#5d6f63] mb-2">Players get a toggle between the two, e.g. the AI Coach film and Coach Marcus at the board. Watching either unlocks Next.</p>
+                <input value={cur.videoAltLabel ?? "Coach Marcus"} onChange={(e) => patch({ videoAltLabel: e.target.value })} placeholder="Toggle label"
+                  className="w-full rounded-lg border border-[rgba(20,60,35,.15)] px-3 h-9 text-sm font-semibold mb-2" />
+                <VideoPicker value={cur.videoAltSrc ?? ""} onPick={(src, poster) => patch({ videoAltSrc: src, videoAltPoster: poster ?? "" })} toast={toast} />
+                {cur.videoAltSrc && (
+                  <button onClick={() => patch({ videoAltSrc: "", videoAltPoster: "" })} className="mt-2 text-[11px] font-extrabold text-[#C2410C] cursor-pointer">Remove second version</button>
+                )}
               </div>
             )}
 

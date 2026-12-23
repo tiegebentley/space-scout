@@ -25,6 +25,7 @@ export const BUILD_OUT_LINE_LESSON: Lesson = {
       title: "Watch first",
       src: "builtin/7v7-build-out-line.mp4",
       poster: "builtin/7v7-build-out-line.jpg",
+      alt: { label: "Coach Marcus", src: "builtin/7v7-build-out-line-coach.mp4", poster: "builtin/7v7-build-out-line-coach.jpg" },
     },
     {
       kind: "explain",

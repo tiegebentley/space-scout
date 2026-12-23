@@ -48,6 +48,12 @@ export function LessonPlayer({ lesson, progressId }: { lesson: Lesson; progressI
   // Coaches/admins can skip videos (they've seen them; players must watch).
   const { can } = useAuth();
   const canSkipVideo = can("author:open");
+  // Which version of a two-version video step is showing: 0 = main (AI Coach), 1 = alt.
+  // The last choice is remembered so a player who prefers one sees it first next time.
+  const [videoPick, setVideoPick] = useState<0 | 1>(() => {
+    try { return typeof window !== "undefined" && localStorage.getItem("siq-video-pick") === "1" ? 1 : 0; } catch { return 0; }
+  });
+  const pickVideo = (v: 0 | 1) => { setVideoPick(v); try { localStorage.setItem("siq-video-pick", String(v)); } catch {} };
 
   // Post-lesson feedback (rating + optional comment, emailed to the coach)
   const [rating, setRating] = useState(0);
@@ -227,14 +233,28 @@ export function LessonPlayer({ lesson, progressId }: { lesson: Lesson; progressI
           </div>
         )}
 
-        {step.kind === "video" && (
+        {step.kind === "video" && (() => {
+          const showAlt = !!step.alt && videoPick === 1;
+          const vsrc = showAlt ? step.alt!.src : step.src;
+          const vposter = showAlt ? step.alt!.poster : step.poster;
+          return (
           <div className="bg-white rounded-2xl shadow-lg border border-[rgba(20,60,35,.08)] p-4 mb-5">
             <h2 className="font-[Fredoka] font-semibold text-lg text-[#16241c] mb-1">{step.title}</h2>
             {step.body && <p className="text-sm font-semibold text-[#5d6f63] mb-3">{step.body}</p>}
+            {step.alt && (
+              <div role="tablist" aria-label="Choose a version" className="flex mx-auto mb-3 w-fit rounded-full bg-[#E3F5E8] p-1">
+                {([[0, step.label || "AI Coach"], [1, step.alt.label || "Coach Marcus"]] as [0 | 1, string][]).map(([v, lbl]) => (
+                  <button key={v} role="tab" aria-selected={videoPick === v} onClick={() => pickVideo(v)}
+                    className={`px-4 h-8 rounded-full text-sm font-extrabold cursor-pointer transition-colors ${videoPick === v ? "bg-[#2B8A4E] text-white shadow" : "text-[#2B8A4E]"}`}>
+                    {lbl}
+                  </button>
+                ))}
+              </div>
+            )}
             <video
-              key={`${stepIdx}-${step.src}`}
-              src={videoUrl(step.src)}
-              poster={videoUrl(step.poster)}
+              key={`${stepIdx}-${vsrc}`}
+              src={videoUrl(vsrc)}
+              poster={videoUrl(vposter)}
               controls
               playsInline
               preload="metadata"
@@ -250,7 +270,8 @@ export function LessonPlayer({ lesson, progressId }: { lesson: Lesson; progressI
               <p className="text-[11px] font-bold text-[#5d6f63] mt-2 text-center">Coach view: you can skip ahead. Players unlock Next by watching.</p>
             )}
           </div>
-        )}
+          );
+        })()}
 
         {step.kind === "scenario" && (
           <div className="bg-white rounded-2xl shadow-lg border border-[rgba(20,60,35,.08)] p-4 mb-5">
