@@ -27,6 +27,7 @@ import { SEVEN_V_SEVEN_ROLE_LESSONS } from "./7v7-roles";
 import { AROUND_PRESS_LESSONS, LOW_PRESSURE_MORE } from "./7v7-around-press";
 import { NINE_V_NINE_LESSONS, NINE_V_NINE_MORE } from "./9v9-intro";
 import { ELEVEN_V_ELEVEN_LESSONS, ELEVEN_V_ELEVEN_MORE } from "./11v11-intro";
+import { ELEVEN_BUILD_UP } from "./11v11-build-up";
 import { PILOT_SCAN_TURN_LESSON, PILOT_SWITCH_LESSON } from "./pilot-2-3";
 import { BUILD_OUT_LINE_LESSON } from "./build-out-line";
 import { BUILD_OUT_5V5_LESSON, DEFEND_GOAL_KICK_5V5_LESSON } from "./build-out-5v5";
@@ -49,6 +50,7 @@ const POSITION_MODULE_LESSONS = Object.fromEntries(
     ...NINE_V_NINE_MORE,
     ...ELEVEN_V_ELEVEN_LESSONS,
     ...ELEVEN_V_ELEVEN_MORE,
+    ...ELEVEN_BUILD_UP,
     ...BUILDING_OUT_BEGINNER_LESSONS,
   ].map((l) => [l.id, l]),
 );
@@ -327,6 +329,16 @@ export const COURSES: Course[] = [
     description:
       "The full game in a 4-3-3. Eight lessons: welcome to 11v11, the 4-3-3, the back four, the midfield three, the front three, playing out without a build-out line, defending as a block, and transition.",
     lessonIds: ["11v11-welcome", "11v11-433", "11v11-back-four", "11v11-midfield-three", "11v11-front-three", "11v11-playing-out", "11v11-defending-block", "11v11-transition"],
+  },
+  {
+    id: "11v11-build-up",
+    category: "11v11",
+    title: "11v11: Building From the Back",
+    icon: "🧱",
+    level: "intermediate",
+    description:
+      "Play out of the back in a 4-3-3. Five lessons: play through your defenders, full-backs in the build-up, the #6 on the half-turn, breaking lines, and going over the press. Each one has real game clips to learn from.",
+    lessonIds: ["11v11-bu-through", "11v11-bu-fullbacks", "11v11-bu-six", "11v11-bu-lines", "11v11-bu-long"],
   },
   {
     id: "5v5-beginner",
