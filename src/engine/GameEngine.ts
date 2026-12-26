@@ -3824,7 +3824,12 @@ export class GameEngine {
       const off = Math.atan2(Math.sin(want - this.you.face), Math.cos(want - this.you.face));
       const ang = this.you.face + clamp(off, -0.21, 0.21);
       const len = Math.hypot(best.x - this.you.x, best.y - this.you.y);
-      this.launchBall(this.you, this.you.x + Math.cos(ang) * len, this.you.y + Math.sin(ang) * len, "pass", best);
+      // A long forward ball (more than ~45% of the pitch, toward their goal) goes in the
+      // air, over the press, like a real long ball. Shorter passes stay on the ground.
+      const forward = (this.you.side === "us" ? this.you.y - best.y : best.y - this.you.y) > 0;
+      const longBall = forward && len > (BOT - TOP) * 0.45;
+      if (longBall) this.emitCoach("Over the top! Now push up for the second ball.");
+      this.launchBall(this.you, this.you.x + Math.cos(ang) * len, this.you.y + Math.sin(ang) * len, "pass", best, longBall);
     }
     this.passCooldown = Math.round(rand(40, 70) / this.PACE);
     this.emitActionUpdate();
