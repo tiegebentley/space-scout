@@ -337,7 +337,7 @@ export const COURSES: Course[] = [
     icon: "🧱",
     level: "intermediate",
     description:
-      "Play out of the back in a 4-3-3. Five lessons: play through your defenders, full-backs in the build-up, the #6 on the half-turn, breaking lines, and going over the press. Each one has real game clips to learn from.",
+      "Play out of the back in a 4-3-3. Five lessons: play through your defenders, full-backs in the build-up, the #6 on the half-turn, breaking lines, and going over the press. Each one shows the options to read and choose from.",
     lessonIds: ["11v11-bu-through", "11v11-bu-fullbacks", "11v11-bu-six", "11v11-bu-lines", "11v11-bu-long"],
   },
   {
