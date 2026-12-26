@@ -49,7 +49,7 @@ export const ELEVEN_BUILD_UP: Lesson[] = [
     description: "On our goal kick the center backs can split wide for a short option. The center back carries it and makes their striker choose: if they press, the #6 may be open; if they block the #6, the full-back may be free. Building one line at a time is often the safer way.",
     difficulty: "intermediate", category: "positioning",
     steps: [
-      video("Watch first", "11v11-bu-through"),
+      video("Watch first", "11v11-bu-through-v2"),
       choice("11v11-bu-th-choice-short", "Our goal kick. Their striker is standing right next to our #6. What's a good option for the keeper?",
         [["Short to a center back, split wide", true], ["Straight into the #6", false], ["Long, every time", false]],
         "Short to a center back is a good option.",
@@ -89,7 +89,7 @@ export const ELEVEN_BUILD_UP: Lesson[] = [
     description: "When we have the ball at the back, the full-backs can get wide and high to stretch the press. If their winger follows, a gap may open inside. When our winger has it, the full-back supports from behind and inside instead of running past. Pressed? Going back and switching is one option.",
     difficulty: "intermediate", category: "positioning",
     steps: [
-      video("Watch first", "11v11-bu-fullbacks"),
+      video("Watch first", "11v11-bu-fullbacks-v2"),
       choice("11v11-bu-fb-choice-wide", "Our #5 has the ball at the back. You're the #3, standing right next to the #5. Where should you be?",
         [["Wide and high, near the sideline", true], ["Right next to the #5", false], ["Back near our goal line", false]],
         "Wide and high.",
@@ -122,7 +122,7 @@ export const ELEVEN_BUILD_UP: Lesson[] = [
     description: "The #6 gets the ball in the busiest part of the field. Checking your shoulder before it arrives and standing side-on helps you see both ways. If you're free, turning may be on; if someone's tight, a one-touch bounce pass is one option.",
     difficulty: "intermediate", category: "positioning",
     steps: [
-      video("Watch first", "11v11-bu-six"),
+      video("Watch first", "11v11-bu-six-v2"),
       choice("11v11-bu-sx-choice-look", "You're the #6. Our #5 is about to pass to you. What do you do before the ball arrives?",
         [["Look over your shoulder", true], ["Watch only the ball", false], ["Run toward the #5", false]],
         "Look over your shoulder.",
@@ -155,7 +155,7 @@ export const ELEVEN_BUILD_UP: Lesson[] = [
     description: "Teams often defend in lines: forwards, midfielders, defenders. Our #8 and #10 can look for the pockets behind their forwards, and one option for the center back is a pass through the gap. Pressed in the pocket? Setting it back to the #6 is one option. Free? Look to turn and attack.",
     difficulty: "intermediate", category: "positioning",
     steps: [
-      video("Watch first", "11v11-bu-lines"),
+      video("Watch first", "11v11-bu-lines-v2"),
       choice("11v11-bu-bl-choice-which", "You're the #5 on the ball. Which of these passes breaks a line?",
         [["Into the #8, behind their forwards", true], ["Across to the #4", false], ["Back to the keeper", false]],
         "Into the #8.",
@@ -191,7 +191,7 @@ export const ELEVEN_BUILD_UP: Lesson[] = [
     description: "When they press with everyone and every short pass is covered, going over the press can be a good option: pick a target, like the #9 or a winger running into space. Then the midfield can push up to win the second ball, and we look to attack fast while they're turning around.",
     difficulty: "intermediate", category: "positioning",
     steps: [
-      video("Watch first", "11v11-bu-long"),
+      video("Watch first", "11v11-bu-long-v2"),
       choice("11v11-bu-lg-choice-when", "Our goal kick. Every one of our defenders and midfielders is marked, and their back line has pushed up to halfway. What's a good option?",
         [["Go long, over the press", true], ["Force it short anyway", false], ["Hold it and wait", false]],
         "Going long is a good option here.",
