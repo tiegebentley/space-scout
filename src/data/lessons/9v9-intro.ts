@@ -267,10 +267,10 @@ export const NINE_V_NINE_MORE: Lesson[] = [
   {
     id: "9v9-transition",
     title: "Transition",
-    description: "The moment the ball changes hands. Win it: look forward first, then stretch. Lose it: the nearest three press for five seconds, then squeeze.",
+    description: "The moment the ball changes hands. Win it: look forward first, then stretch. Lose it: the closest player typically applies pressure first, teammates nearby help, and if we don't win it back we squeeze.",
     difficulty: "beginner", category: "positioning",
     steps: [
-      video("Watch first", "9v9-transition-s"),
+      video("Watch first", "9v9-transition-s2"),
       choice("9v9-tr-choice-win", "You've just won the ball in midfield. Their team is stretched out. What's your first look?",
         [["Forward, into space, before they get set", true], ["Back to the keeper", false], ["Hold it and wait", false]],
         "Forward first.",
@@ -287,7 +287,7 @@ export const NINE_V_NINE_MORE: Lesson[] = [
       live("Win it, go forward", "Our throw-in in midfield. You're the #8. Take it and play forward fast: to the #9 or a winger. Do it 3 times.",
         "lcm", { forcedRestart: "throwin", restartTeam: "us", restartX: 18, restartY: 330, repSeconds: 12, restartDelaySec: 2, restartTo: "lcm" },
         { type: "passCount", label: "#8 plays it forward", fromRole: "lcm", toRoles: ["st", "lw", "rw"], target: 3 }),
-      game("Full 9v9. You're the #8. Win it: look forward. Lose it: press for five seconds, then squeeze.", "lcm"),
+      game("Full 9v9. You're the #8. Win it: look forward. Lose it: if you're closest, apply pressure first; if not, help or squeeze.", "lcm"),
     ],
   },
 ];
