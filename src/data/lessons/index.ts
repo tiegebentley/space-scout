@@ -307,7 +307,7 @@ export const COURSES: Course[] = [
     icon: "🔄",
     level: "intermediate",
     description:
-      "Low pressure is one presser, usually their 10, and the answer is to go around him with the keeper, #2 and #3. Learn each idea, then use it in a game situation: two ways to start our goal kick, body shape, the 3 v 1 rondo, switching through the keeper, draw and release, reading the press, and throw-ins.",
+      "Low pressure is one presser, usually their 10, and the answer is to go around them with the keeper, #2 and #3. Learn each idea, then use it in a game situation: two ways to start our goal kick, body shape, the 3 v 1 rondo, switching through the keeper, draw and release, reading the press, and throw-ins.",
     lessonIds: ["7v7-ap-back-triangle", "7v7-ap-goal-kick-reps", "7v7-lp-body-shape", "7v7-lp-rondo", "7v7-lp-pivot", "7v7-lp-switch-reps", "7v7-lp-draw-release", "7v7-lp-draw-reps", "7v7-lp-reading", "7v7-lp-reading-reps", "7v7-lp-throwins", "7v7-lp-throwin-reps", "7v7-lp-finale"],
   },
   {
