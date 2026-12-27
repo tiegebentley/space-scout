@@ -69,7 +69,7 @@ export const ELEVEN_BUILD_UP: Lesson[] = [
         "Three moments from a real 11v11 game. Watch the red team build from the back. The clip will pause once and ask what you see, then show you what happened."),
         decision: {
           id: "11v11-bu-th-clip-five",
-          pauseAt: 42.3,
+          pauseAt: 42.6,
           question: "The red defender has the ball. Watch #5, out wide on the right. What option might open up next?",
           choices: [
             { text: "A pass forward to #5, once #5 finds space", correct: true },
