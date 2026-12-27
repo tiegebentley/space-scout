@@ -34,7 +34,7 @@ export const ELEVEN_V_ELEVEN_LESSONS: Lesson[] = [
     description: "The full game: two center backs join, the #3 and #2 become full-backs, and we play a 4-3-3. No build-out line, and offside counts anywhere in their half.",
     difficulty: "beginner", category: "positioning",
     steps: [
-      video("Watch first", "11v11-welcome-off"),
+      video("Watch first", "11v11-welcome-s"),
       choice("11v11-choice-buildout", "It's our goal kick in 11v11. Where are their players allowed to stand?",
         [["Anywhere outside our box: they can press right away", true], ["Behind the build-out line", false], ["In their own half", false]],
         "Anywhere outside our box.",
@@ -67,7 +67,7 @@ export const ELEVEN_V_ELEVEN_LESSONS: Lesson[] = [
     description: "Every line of the 4-3-3: the back four, the #6 anchor, the #8 and #10 linking, and the front three. With the ball the full-backs push up and we stretch our shape; without it, we squeeze into two tight banks.",
     difficulty: "beginner", category: "positioning",
     steps: [
-      video("Watch first", "11v11-433"),
+      video("Watch first", "11v11-433-s"),
       choice("11v11-choice-fb", "We have the ball in our half. What do the full-backs (#3 and #2) do?",
         [["Push up the sidelines to stretch our shape", true], ["Stay next to the center backs", false], ["Run into the middle", false]],
         "Push up the sidelines.",
@@ -117,7 +117,7 @@ export const ELEVEN_V_ELEVEN_MORE: Lesson[] = [
     description: "Four players, one line. Slide together with the ball, step up as one, and with the ball let one full-back go high while three stay behind it.",
     difficulty: "beginner", category: "positioning",
     steps: [
-      video("Watch first", "11v11-back-four"),
+      video("Watch first", "11v11-back-four-s"),
       choice("11v11-bf-choice-slide", "The ball is wide on our left and the #3 is pressing it. You're the #2 on the far side. Where do you go?",
         [["Tuck in toward the center backs", true], ["Stay wide on the right sideline", false], ["Push up into midfield", false]],
         "Tuck in.",
@@ -143,7 +143,7 @@ export const ELEVEN_V_ELEVEN_MORE: Lesson[] = [
     description: "The #6 screens the back four and switches play. The #8 and #10 find the gaps between the lines and receive on the half-turn. Together they make triangles so there are usually two passes on.",
     difficulty: "beginner", category: "positioning",
     steps: [
-      video("Watch first", "11v11-midfield-three"),
+      video("Watch first", "11v11-midfield-three-s"),
       choice("11v11-mt-choice-screen", "They have the ball in midfield. Where's a good spot for the #6?",
         [["Between the ball and their #10", true], ["Chasing the ball", false], ["In line with the center backs", false]],
         "Between the ball and their #10.",
@@ -196,7 +196,7 @@ export const ELEVEN_V_ELEVEN_MORE: Lesson[] = [
     description: "No build-out line in 11v11, so they can press right up to our box. Read the press on every goal kick: play it short to the free player, break the press through the #6, or go long behind them.",
     difficulty: "beginner", category: "positioning",
     steps: [
-      video("Watch first", "11v11-playing-out"),
+      video("Watch first", "11v11-playing-out-s"),
       choice("11v11-po-choice-short", "Our goal kick. Their front three are on our center backs, but our #3 is free on the left. What's the play?",
         [["Play it short to the #3", true], ["Go long anyway", false], ["Play it to a covered center back", false]],
         "Short to the free #3.",
@@ -221,7 +221,7 @@ export const ELEVEN_V_ELEVEN_MORE: Lesson[] = [
     description: "Without the ball the back four and the midfield three make two tight banks behind the ball. Shift together, keep the banks close, and let the front three show them wide.",
     difficulty: "beginner", category: "positioning",
     steps: [
-      video("Watch first", "11v11-defending-block"),
+      video("Watch first", "11v11-defending-block-s"),
       choice("11v11-db-choice-shift", "They switch the ball to their left wing (our right). What does our block do?",
         [["Shift across together, the far side tucking in", true], ["Stay where we are", false], ["Only the #2 moves", false]],
         "Shift together.",
@@ -247,7 +247,7 @@ export const ELEVEN_V_ELEVEN_MORE: Lesson[] = [
     description: "The moment the ball changes hands. Win it: look forward first, then stretch. Lose it: the nearest three press for five seconds, then squeeze.",
     difficulty: "beginner", category: "positioning",
     steps: [
-      video("Watch first", "11v11-transition"),
+      video("Watch first", "11v11-transition-s"),
       choice("11v11-tr-choice-win", "You've just won the ball in midfield and their team is stretched out. What's your first look?",
         [["Forward, before they get set", true], ["Back to a center back", false], ["Hold it and wait", false]],
         "Forward first.",

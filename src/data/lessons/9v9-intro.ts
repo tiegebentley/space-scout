@@ -39,7 +39,7 @@ export const NINE_V_NINE_LESSONS: Lesson[] = [
     difficulty: "beginner",
     category: "positioning",
     steps: [
-      video("Watch first", "9v9-welcome-off"),
+      video("Watch first", "9v9-welcome-s"),
       choice("9v9-choice-six",
         "You're the #6 in our 2-5-1. Where's your spot?",
         [["In the middle, just in front of the back two", true], ["Up front next to the #9", false], ["Out by the sideline", false]],
@@ -88,7 +88,7 @@ export const NINE_V_NINE_LESSONS: Lesson[] = [
     difficulty: "beginner",
     category: "positioning",
     steps: [
-      video("Watch first", "9v9-shape-nb"),
+      video("Watch first", "9v9-shape-s"),
       choice("9v9-choice-big",
         "We've just won the ball. What can our shape do now?",
         [["Stretch: wide and tall", true], ["Stay close together", false], ["Everyone run to the ball", false]],
@@ -144,7 +144,7 @@ export const NINE_V_NINE_MORE: Lesson[] = [
     description: "In the 2-5-1 the #3 and #2 are the last line. With the ball: split wide and play it forward, into the #6 or up the line. Without it: pressure and cover, squeezed behind the midfield five.",
     difficulty: "beginner", category: "positioning",
     steps: [
-      video("Watch first", "9v9-back-two-nb"),
+      video("Watch first", "9v9-back-two-s"),
       choice("9v9-bt-choice-first", "You're the #3 with the ball after our goal kick. What's your first look?",
         [["Into the #6, or up the line to the #11", true], ["Across the box to the #2", false], ["A long kick up the middle", false]],
         "The #6 or up the line.",
@@ -219,7 +219,7 @@ export const NINE_V_NINE_MORE: Lesson[] = [
     description: "No build-out line in 9v9, so they can press our goal kick. Start it short to the free side (or a defender plays it to the keeper), then find the #6 in space, or go up the line when the #6 is covered.",
     difficulty: "beginner", category: "positioning",
     steps: [
-      video("Watch first", "9v9-playing-out-nb"),
+      video("Watch first", "9v9-playing-out-s"),
       choice("9v9-po-choice-side", "Our goal kick. Their #9 is standing on our left, in front of the #3. Where does the keeper play it?",
         [["To the #2, the free side", true], ["To the #3 anyway", false], ["A long kick", false]],
         "The free side, to the #2.",
@@ -270,7 +270,7 @@ export const NINE_V_NINE_MORE: Lesson[] = [
     description: "The moment the ball changes hands. Win it: look forward first, then stretch. Lose it: the nearest three press for five seconds, then squeeze.",
     difficulty: "beginner", category: "positioning",
     steps: [
-      video("Watch first", "9v9-transition-nb"),
+      video("Watch first", "9v9-transition-s"),
       choice("9v9-tr-choice-win", "You've just won the ball in midfield. Their team is stretched out. What's your first look?",
         [["Forward, into space, before they get set", true], ["Back to the keeper", false], ["Hold it and wait", false]],
         "Forward first.",
