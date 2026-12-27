@@ -244,10 +244,10 @@ export const ELEVEN_V_ELEVEN_MORE: Lesson[] = [
   {
     id: "11v11-transition",
     title: "Transition",
-    description: "The moment the ball changes hands. Win it: look forward first, then stretch. Lose it: the nearest three press for five seconds, then squeeze.",
+    description: "The moment the ball changes hands. Win it: look forward first, then stretch. Lose it: the closest player typically applies pressure first, teammates nearby help, and if we don't win it back we squeeze.",
     difficulty: "beginner", category: "positioning",
     steps: [
-      video("Watch first", "11v11-transition-s"),
+      video("Watch first", "11v11-transition-s2"),
       choice("11v11-tr-choice-win", "You've just won the ball in midfield and their team is stretched out. What's your first look?",
         [["Forward, before they get set", true], ["Back to a center back", false], ["Hold it and wait", false]],
         "Forward first.",
@@ -266,7 +266,7 @@ export const ELEVEN_V_ELEVEN_MORE: Lesson[] = [
       live("Win it, go forward", "Our throw-in in our half: we've just won it. You're the #6. Take it, turn, and play forward fast: to the #8, the #10, the #9 or a winger. Do it 3 times.",
         "hold", { forcedRestart: "throwin", restartTeam: "us", restartX: 18, restartY: 470, repSeconds: 12, restartDelaySec: 2, restartTo: "hold", startPositions: { "us:hold": { fx: 0.22, fy: 0.3 } } },
         { type: "passCount", label: "#6 plays it forward", fromRole: "hold", toRoles: ["lcm", "rcm", "st", "lw", "rw"], target: 3 }),
-      game("Full 11v11. You're the #8. Win it: look forward. Lose it: press for five seconds, then squeeze.", "lcm"),
+      game("Full 11v11. You're the #8. Win it: look forward. Lose it: if you're closest, apply pressure first; if not, help or squeeze.", "lcm"),
     ],
   },
 ];
