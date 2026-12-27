@@ -16,7 +16,7 @@ const choice = (id: string, question: string, choices: [string, boolean][], opti
     board: { objects },
   },
 });
-const video = (title: string, name: string) => ({ kind: "video" as const, title, src: `builtin/${name}.mp4`, poster: `builtin/${name}.jpg` });
+const video = (title: string, name: string, body?: string) => ({ kind: "video" as const, title, ...(body ? { body } : {}), src: `builtin/${name}.mp4`, poster: `builtin/${name}.jpg` });
 const AT = (fx: number, fy: number): [number, number] => [Math.round(fy * 1000), Math.round(fx * 620)];
 const US: Record<string, [number, number]> = {
   "1": [45, 310], "5": AT(0.4, 0.15), "4": AT(0.6, 0.15), "3": AT(0.12, 0.2), "2": AT(0.88, 0.2), "6": AT(0.5, 0.3),
@@ -179,6 +179,8 @@ export const ELEVEN_V_ELEVEN_MORE: Lesson[] = [
         "As the pass is played.",
         "Go too early and you're offside. Go as the pass is played and you're onside with a head start.",
         "When does offside get judged?", [...team({ "9": AT(0.5, 0.78), "10": AT(0.62, 0.56) }), red("5", 0.4, 0.8), red("4", 0.6, 0.8), BALL(560, 400)], "You're the #9."),
+      video("In a real game", "11v11-front-three-real",
+        "A real 11v11 game. Watch the red team's winger stay wide and stretch the pitch, so a switch of play is an option. When the winger receives it wide, runners in the box give more options."),
       live("Hold it up and lay it off", "Our throw-in high on the left. You're the #9. Show for it, hold it up with your back to goal, and lay it off to a midfielder facing forward. Do it 3 times.",
         "st", { forcedRestart: "throwin", restartTeam: "us", restartX: 18, restartY: 240, repSeconds: 12, restartDelaySec: 2, restartTo: "st", startPositions: { "us:st": { fx: 0.15, fy: 0.62 } } },
         { type: "passCount", label: "#9 lays it off", fromRole: "st", toRoles: ["lcm", "rcm", "hold"], target: 3 }),
@@ -256,6 +258,8 @@ export const ELEVEN_V_ELEVEN_MORE: Lesson[] = [
         "Press straight away.",
         "The best moment to win it back is right after losing it, before they look up. If it doesn't work in five seconds, get back into the block.",
         "When are they least ready?", [...team({ "8": AT(0.38, 0.58), "9": AT(0.44, 0.68) }), red("10", 0.42, 0.62), BALL(620, 270)], "You're the #8."),
+      video("In a real game", "11v11-transition-real",
+        "A real 11v11 game. The red team has just won the ball. Watch the options: looking forward first, a forward pass to a runner in space, or carrying it into the space ahead."),
       live("Counter-press", "Their throw-in in midfield. You're the #8. The moment it's played, press it and win it back within 8 seconds, 3 times.",
         "lcm", { forcedRestart: "throwin", restartTeam: "them", restartX: 18, restartY: 300, repSeconds: 11, restartDelaySec: 2 },
         { type: "winBack", label: "Win it back in 8s", withinSeconds: 8, reps: 3 }),
