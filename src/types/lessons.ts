@@ -133,9 +133,20 @@ export type LessonStep =
   // `alt` is an optional second version of the same lesson (e.g. Coach Marcus
   // filmed in person); players toggle between `label` (default "AI Coach") and
   // `alt.label`. Watching either one unlocks Next.
-  | { kind: "video"; title: string; body?: string; src: string; poster?: string; label?: string; alt?: VideoAlt };
+  | { kind: "video"; title: string; body?: string; src: string; poster?: string; label?: string; alt?: VideoAlt; decision?: VideoDecision };
 
 export interface VideoAlt { label: string; src: string; poster?: string }
+
+/** Freeze and decide: the clip pauses at `pauseAt` seconds, the player answers, then it plays on
+ *  to show what happened. Counts toward the lesson score like a scenario question. */
+export interface VideoDecision {
+  id: string;
+  pauseAt: number;
+  question: string;
+  choices: { text: string; correct: boolean }[];
+  explanation: string;
+  nudge?: string;
+}
 
 // Resolve a video step's src/poster: full URLs pass through; bare paths point at
 // the public Supabase "lesson-videos" bucket.

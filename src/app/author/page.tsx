@@ -57,6 +57,8 @@ interface DraftScenario {
   videoAltSrc?: string;
   videoAltPoster?: string;
   videoAltLabel?: string;
+  /** Freeze-and-decide question on a real-game clip (kept as-is when the lesson is saved). */
+  videoDecision?: unknown;
   // Instructional (static board) SETUP + content fields:
   questionType: "positioning" | "movement" | "decision";
   difficulty: "beginner" | "intermediate" | "advanced";
@@ -233,7 +235,8 @@ function draftToStep(d: DraftScenario): LessonStep {
   }
   if (d.stepKind === "video") {
     return { kind: "video", title: d.liveTitle || "Watch first", ...(d.liveBody ? { body: d.liveBody } : {}), src: d.videoSrc, ...(d.videoPoster ? { poster: d.videoPoster } : {}),
-      ...(d.videoAltSrc ? { alt: { label: d.videoAltLabel || "Coach Marcus", src: d.videoAltSrc, ...(d.videoAltPoster ? { poster: d.videoAltPoster } : {}) } } : {}) };
+      ...(d.videoAltSrc ? { alt: { label: d.videoAltLabel || "Coach Marcus", src: d.videoAltSrc, ...(d.videoAltPoster ? { poster: d.videoAltPoster } : {}) } } : {}),
+      ...(d.videoDecision ? { decision: d.videoDecision as never } : {}) };
   }
   if (d.stepKind === "text") {
     return { kind: "explain", title: d.liveTitle || "Untitled", body: d.liveBody };
@@ -393,6 +396,7 @@ function lessonToDrafts(lesson: Lesson): DraftScenario[] {
       const d = blankScenario("video");
       d.liveTitle = st.title; d.liveBody = st.body ?? ""; d.videoSrc = st.src; d.videoPoster = st.poster ?? "";
       if (st.alt) { d.videoAltSrc = st.alt.src; d.videoAltPoster = st.alt.poster ?? ""; d.videoAltLabel = st.alt.label; }
+      if (st.decision) d.videoDecision = st.decision;
       drafts.push(d);
     }
     else if (st.kind === "explain") {

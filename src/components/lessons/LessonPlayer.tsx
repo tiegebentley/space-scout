@@ -6,7 +6,7 @@
 // (+ best score) in the store.
 import { courseForLesson } from "@/data/lessons";
 import { BackButton } from "@/components/ui/BackButton";
-import { useMemo, useState, useCallback, useEffect } from "react";
+import { useMemo, useState, useCallback, useEffect, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { TapButton } from "@/components/ui/TapButton";
@@ -65,7 +65,10 @@ export function LessonPlayer({ lesson, progressId }: { lesson: Lesson; progressI
 
   const step = lesson.steps[stepIdx];
   const total = lesson.steps.length;
-  const scenarioCount = useMemo(() => lesson.steps.filter((s) => s.kind === "scenario").length, [lesson]);
+  const scenarioCount = useMemo(() => lesson.steps.filter((s) => s.kind === "scenario" || (s.kind === "video" && !!s.decision)).length, [lesson]);
+  // Freeze-and-decide on a real-game clip: per step, whether we're asking and what was picked.
+  const [decide, setDecide] = useState<Record<number, { phase: "asking" | "answered"; picked: number }>>({});
+  const clipRef = useRef<HTMLVideoElement | null>(null);
 
   const onResult = useCallback(
     (r: ScenarioResult) => {
@@ -82,7 +85,7 @@ export function LessonPlayer({ lesson, progressId }: { lesson: Lesson; progressI
     (step.kind === "scenario" && resolved) ||
     (step.kind === "live-scenario" && objectiveMet) ||
     (step.kind === "small-sided" && objectiveMet) ||
-    (step.kind === "video" && (watched[stepIdx] || canSkipVideo));
+    (step.kind === "video" && ((watched[stepIdx] && (!step.decision || decide[stepIdx]?.phase === "answered")) || canSkipVideo));
 
   const isLastStep = stepIdx >= total - 1;
 
@@ -139,7 +142,7 @@ export function LessonPlayer({ lesson, progressId }: { lesson: Lesson; progressI
   }, [step, pid, lesson.title, score, scenarioCount, pct, recordLesson, setMatchConfig, router]);
 
   const retry = useCallback(() => {
-    setResults({});
+    setResults({}); setDecide({});
     setResolved(false);
     setStepIdx(0);
     setShowSummary(false);
@@ -238,6 +241,8 @@ export function LessonPlayer({ lesson, progressId }: { lesson: Lesson; progressI
 
         {step.kind === "video" && (() => {
           const showAlt = !!step.alt && videoPick === 1;
+          const dec = !showAlt ? step.decision : undefined;
+          const ds = decide[stepIdx];
           const vsrc = showAlt ? step.alt!.src : step.src;
           const vposter = showAlt ? step.alt!.poster : step.poster;
           return (
@@ -255,6 +260,7 @@ export function LessonPlayer({ lesson, progressId }: { lesson: Lesson; progressI
               </div>
             )}
             <video
+              ref={clipRef}
               key={`${stepIdx}-${vsrc}`}
               src={videoUrl(vsrc)}
               poster={videoUrl(vposter)}
@@ -267,12 +273,45 @@ export function LessonPlayer({ lesson, progressId }: { lesson: Lesson; progressI
                 const v = e.currentTarget;
                 if (v.videoWidth && v.videoHeight) setVideoAspect((a) => ({ ...a, [vsrc]: `${v.videoWidth} / ${v.videoHeight}` }));
               }}
+              onPlay={(e) => { if (dec && decide[stepIdx]?.phase === "asking") e.currentTarget.pause(); }}
               onTimeUpdate={(e) => {
                 const v = e.currentTarget;
+                if (dec && !decide[stepIdx] && v.currentTime >= dec.pauseAt) {
+                  v.pause(); v.currentTime = dec.pauseAt;
+                  setDecide((d) => ({ ...d, [stepIdx]: { phase: "asking", picked: -1 } }));
+                }
                 if (!watched[stepIdx] && v.duration > 0 && v.currentTime >= v.duration * 0.9) setWatched((w) => ({ ...w, [stepIdx]: true }));
               }}
               onEnded={() => setWatched((w) => ({ ...w, [stepIdx]: true }))}
             />
+            {dec && ds && (
+              <div className="mt-3 rounded-xl border border-[rgba(20,60,35,.12)] bg-[#F3FAF5] p-3" data-testid="clip-decision">
+                <p className="text-[11px] font-extrabold tracking-wide text-[#2B8A4E] mb-1">PAUSED: YOUR DECISION</p>
+                <p className="text-sm font-bold text-[#16241c] mb-2">{dec.question}</p>
+                <div className="flex flex-col gap-2">
+                  {dec.choices.map((c, i) => {
+                    const done = ds.phase === "answered"; const mine = ds.picked === i;
+                    return (
+                      <button key={i} disabled={done}
+                        onClick={() => {
+                          setDecide((d) => ({ ...d, [stepIdx]: { phase: "answered", picked: i } }));
+                          setResults((prev) => (dec.id in prev ? prev : { ...prev, [dec.id]: c.correct }));
+                        }}
+                        className={`text-left px-3 py-2 rounded-lg text-sm font-semibold border transition-colors ${done ? (c.correct ? "bg-[#DFF3E6] border-[#2B8A4E] text-[#16241c]" : mine ? "bg-[#FDE8E4] border-[#C2410C] text-[#16241c]" : "bg-white border-[rgba(20,60,35,.1)] text-[#5d6f63]") : "bg-white border-[rgba(20,60,35,.15)] hover:border-[#2B8A4E] cursor-pointer"}`}>
+                        {c.text}
+                      </button>
+                    );
+                  })}
+                </div>
+                {ds.phase === "asking" && dec.nudge && <p className="mt-2 text-xs font-semibold text-[#5d6f63]">Hint: {dec.nudge}</p>}
+                {ds.phase === "answered" && (
+                  <>
+                    <p className="mt-2 text-sm font-semibold text-[#33433a]">{dec.choices[ds.picked]?.correct ? "Good read. " : "Not quite. "}{dec.explanation}</p>
+                    <button onClick={() => { clipRef.current?.play(); }} className="mt-2 px-4 h-9 rounded-full bg-[#2B8A4E] text-white text-sm font-extrabold cursor-pointer">Watch what happened ▶</button>
+                  </>
+                )}
+              </div>
+            )}
             {!watched[stepIdx] && canSkipVideo && (
               <p className="text-[11px] font-bold text-[#5d6f63] mt-2 text-center">Coach view: you can skip ahead. Players unlock Next by watching.</p>
             )}
