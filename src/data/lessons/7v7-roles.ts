@@ -178,7 +178,7 @@ export const SEVEN_V_SEVEN_ROLE_LESSONS: Lesson[] = [
     difficulty: "beginner",
     category: "attacking",
     steps: [
-      video("Watch first", "7v7-striker-intro-v2"),
+      { ...video("Watch first", "7v7-striker-intro-v2"), alt: { label: "Coach Marcus", src: "builtin/7v7-striker-coach-crop.mp4", poster: "builtin/7v7-striker-coach-crop.jpg" } },
       video("With the ball", "7v7-striker-with-ball-v2"),
       choice("7v7-striker-choice-high",
         "Your team is building out from the back. Where should you, the #10, be?",
