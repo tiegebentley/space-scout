@@ -57,9 +57,9 @@ export const AROUND_PRESS_LESSONS: Lesson[] = [
     difficulty: "intermediate",
     category: "positioning",
     steps: [
-      video("Watch first", "7v7-ap-intro-n"),
+      { ...video("Watch first", "7v7-ap-intro-n"), alt: { label: "Coach Marcus", src: "builtin/7v7-lp-intro-coach-crop.mp4", poster: "builtin/7v7-lp-intro-coach-crop.jpg" } },
       // ── KEEPER STARTS ──
-      video("Keeper Starts", "7v7-ap-keeper-starts-n"),
+      { ...video("Keeper Starts", "7v7-ap-keeper-starts-n"), alt: { label: "Coach Marcus", src: "builtin/7v7-lp-keeper-starts-coach-crop.mp4", poster: "builtin/7v7-lp-keeper-starts-coach-crop.jpg" } },
       choice("7v7-ap-choice-start",
         "Our goal kick, and the keeper is taking it. You're the #3. Where do you start?",
         [["Just inside the box, flat with the #2", true], ["Out by the sideline", false], ["Up by the build-out line", false]],
@@ -93,7 +93,7 @@ export const AROUND_PRESS_LESSONS: Lesson[] = [
         objective: { type: "passCount", label: "#3 takes it and plays forward", fromRole: "lcb", toRoles: FORWARD, target: 3 },
       },
       // ── DEFENDER STARTS ──
-      video("Defender Starts", "7v7-ap-defender-starts-n"),
+      { ...video("Defender Starts", "7v7-ap-defender-starts-n"), alt: { label: "Coach Marcus", src: "builtin/7v7-lp-defender-starts-coach-crop.mp4", poster: "builtin/7v7-lp-defender-starts-coach-crop.jpg" } },
       choice("7v7-ap-choice-when2",
         "Before our goal kick, their 10 is waiting in the middle, where they can get to either of our defenders. Which start?",
         [["Defender Starts: the #3 taps it to the keeper", true], ["Keeper Starts: the keeper plays it out to the #3", false], ["A long kick up the field", false]],
