@@ -33,7 +33,7 @@ export const SEVEN_V_SEVEN_ROLE_LESSONS: Lesson[] = [
     difficulty: "beginner",
     category: "positioning",
     steps: [
-      video("Watch first", "7v7-wingers-intro"),
+      { ...video("Watch first", "7v7-wingers-intro"), alt: { label: "Coach Marcus", src: "builtin/7v7-wingers-coach-crop.mp4", poster: "builtin/7v7-wingers-coach-crop.jpg" } },
       video("With the ball", "7v7-wingers-with-ball"),
       choice("7v7-wingers-choice-width",
         "Your #3 has the ball. Where should you, the #11, be?",
@@ -106,7 +106,7 @@ export const SEVEN_V_SEVEN_ROLE_LESSONS: Lesson[] = [
     difficulty: "beginner",
     category: "positioning",
     steps: [
-      video("Watch first", "7v7-center-mid-intro-v3"),
+      { ...video("Watch first", "7v7-center-mid-intro-v3"), alt: { label: "Coach Marcus", src: "builtin/7v7-center-mid-coach-crop.mp4", poster: "builtin/7v7-center-mid-coach-crop.jpg" } },
       video("With the ball", "7v7-center-mid-with-ball-v2"),
       choice("7v7-center-mid-choice-angle",
         "Your #3 has the ball and a red player is between you. Where should you, the #6, move?",
