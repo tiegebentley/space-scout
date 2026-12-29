@@ -78,11 +78,11 @@ export const BUILD_OUT_LINE_LESSON: Lesson = {
         youAre: "home",
         attackDir: "right",
         buildoutLines: true,
-        question: "Goal kick. Your two defenders are standing too close together. Drag #3 and #2 out WIDE so the keeper has an easy pass.",
+        question: "Goal kick. Your two defenders are standing too close together. Drag #3 and #2 out WIDE to stretch our shape and give the keeper passing options.",
         instruction: "Drag #3 toward the left touchline and #2 toward the right, both still on your side of the line.",
         optimalNote: "Wide and deep: two safe passes for the keeper, far from the red players.",
         explanation:
-          "When the defenders split wide, the keeper has two easy passes and the reds can't cover both. Stay behind (on your side of) the build-out line so you have time to take a good first touch before they arrive.",
+          "When the defenders stretch wide, the keeper has two passing options and the reds can't cover both. Stay behind (on your side of) the build-out line so you have time to take a good first touch before they arrive.",
         nudges: [
           "Wide means close to the sideline.",
           "Stay between your goal line and the yellow line so the pass is short and safe.",
@@ -154,7 +154,7 @@ export const BUILD_OUT_LINE_LESSON: Lesson = {
         youAre: "home",
         attackDir: "right",
         buildoutLines: true,
-        question: "Your #10 is past halfway but hasn't crossed THEIR build-out line. Can she be offside?",
+        question: "Your #10 is past halfway but hasn't crossed THEIR build-out line. Can they be offside?",
         optimalNote: "No. In 7v7, offside is only called past the build-out line.",
         explanation:
           "The build-out line has a second job: in 7v7, a player can only be offside between the other team's build-out line and their goal line. Between halfway and that line, you can't be offside, so the #10 can wait there for the pass.",
@@ -162,7 +162,7 @@ export const BUILD_OUT_LINE_LESSON: Lesson = {
         answer: { mode: "choice", objectId: null },
         choices: [
           { text: "No, offside only starts past the build-out line", correct: true },
-          { text: "Yes, she's past halfway and ahead of the defender", correct: false },
+          { text: "Yes, they're past halfway and ahead of the defender", correct: false },
           { text: "Yes, there's no offside line in 7v7 at all", correct: false },
         ],
         board: {
